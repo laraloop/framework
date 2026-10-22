@@ -1,0 +1,25 @@
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+.laraloop-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  width: 100%;
+}
+.laraloop-page-header {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-block: 16px 32px;
+}
+.laraloop-form {
+  max-width: 640px;
+  padding-block: 8px 32px;
+}
+.laraloop-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-block: 24px;
+}

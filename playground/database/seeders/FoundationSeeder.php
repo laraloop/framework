@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class FoundationSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $editor = User::factory()->create(['name' => 'Editor', 'email' => 'editor@example.test']);
+        $reader = User::factory()->create(['name' => 'Reader', 'email' => 'reader@example.test', 'can_manage_posts' => false]);
+        User::factory()->create(['name' => 'Blocked', 'email' => 'blocked@example.test', 'can_access_panel' => false]);
+        User::factory()->create(['name' => 'No resource', 'email' => 'no-resource@example.test', 'can_view_posts' => false]);
+        User::factory()->create(['name' => 'Empty', 'email' => 'empty@example.test']);
+        foreach (range(1, 25) as $number) {
+            Post::factory()->create(['user_id' => $editor->id, 'title' => sprintf('Foundation post %02d', $number), 'status' => $number % 2 === 0 ? 'published' : 'draft', 'published_on' => $number % 2 === 0 ? '2026-10-22' : null, 'is_featured' => $number % 2 === 0]);
+        }
+        Post::factory()->create(['user_id' => $reader->id, 'title' => 'Read-only post', 'status' => 'published', 'published_on' => '2026-10-21', 'is_featured' => true]);
+    }
+}

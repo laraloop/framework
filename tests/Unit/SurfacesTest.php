@@ -1,0 +1,55 @@
+<?php
+
+namespace Laraloop\Tests\Unit;
+
+use Laraloop\Details\Entries\BooleanEntry;
+use Laraloop\Details\Entries\DateEntry;
+use Laraloop\Details\Entries\TextEntry;
+use Laraloop\Forms\Fields\Checkbox;
+use Laraloop\Forms\Fields\Date;
+use Laraloop\Forms\Fields\Text;
+use Laraloop\Forms\Form;
+use Laraloop\Forms\FormContext;
+use Laraloop\Tables\Columns\BooleanColumn;
+use Laraloop\Tables\Columns\DateColumn;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tests\Fixtures\Post;
+use Laraloop\Tests\TestCase;
+
+class SurfacesTest extends TestCase
+{
+    public function test_columns_do_not_retain_record_and_date_has_separate_canonical_value(): void
+    {
+        $column = DateColumn::make('published_on')->formatUsing(fn ($value, $record) => $record->title);
+        $a = new Post(['title' => 'Alpha', 'published_on' => '2026-10-22']);
+        $b = new Post(['title' => 'Beta', 'published_on' => null]);
+        $this->assertSame(['text' => 'Alpha', 'datetime' => '2026-10-22'], $column->cellData($a));
+        $this->assertSame(['text' => 'Beta', 'datetime' => null], $column->cellData($b));
+        $this->assertSame(['text' => 'Alpha', 'datetime' => '2026-10-22'], $column->cellData($a));
+        $this->assertSame(['text' => null, 'datetime' => null], DateEntry::make('published_on')->toData($b)->content);
+    }
+
+    public function test_custom_text_formatter_precedes_default_conversion(): void
+    {
+        $record = new Post;
+        $record->setAttribute('title', (object) ['label' => 'Structured title']);
+        $formatter = fn ($value) => $value->label;
+        $this->assertSame(['text' => 'Structured title'], TextColumn::make('title')->formatUsing($formatter)->cellData($record));
+        $this->assertSame(['text' => 'Structured title'], TextEntry::make('title')->formatUsing($formatter)->toData($record)->content);
+    }
+
+    public function test_absence_is_not_false_and_dtos_do_not_expose_models_or_rules(): void
+    {
+        $record = new Post(['title' => null, 'is_featured' => null]);
+        $this->assertSame(['text' => null], TextColumn::make('title')->cellData($record));
+        $this->assertSame(['value' => null], BooleanColumn::make('is_featured')->cellData($record));
+        $record->is_featured = false;
+        $this->assertSame(['value' => false], BooleanEntry::make('is_featured')->toData($record)->content);
+        $form = Form::make()->fields([Text::make('title')->rules(['nullable']), Checkbox::make('is_featured'), Date::make('published_on')->rules(['nullable'])]);
+        $data = $form->toData(new FormContext('create', $record))->toArray();
+        $this->assertSame('', $data['values']->title);
+        $this->assertFalse($data['values']->is_featured);
+        $this->assertNull($data['values']->published_on);
+        $this->assertArrayNotHasKey('rules', $data['fields'][0]);
+    }
+}

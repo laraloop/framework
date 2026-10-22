@@ -1,0 +1,53 @@
+{
+  "name": "laraloop/laraloop",
+  "description": "PHP-first administration with Inertia and Astryx.",
+  "type": "library",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "composer-runtime-api": "^2.2",
+    "illuminate/support": "^13.0",
+    "illuminate/database": "^13.0",
+    "illuminate/auth": "^13.0",
+    "illuminate/validation": "^13.0",
+    "inertiajs/inertia-laravel": "^3.5"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^11.3",
+    "phpunit/phpunit": "^12.5",
+    "laravel/pint": "^1.32",
+    "larastan/larastan": "^3.13",
+    "phpstan/phpstan": "^2.3"
+  },
+  "autoload": {
+    "psr-4": {
+      "Laraloop\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Laraloop\\Tests\\": "tests/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Laraloop\\LaraloopServiceProvider"
+      ]
+    }
+  },
+  "config": {
+    "sort-packages": true,
+    "platform": {
+      "php": "8.3.33"
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "quality": [
+      "pint --test",
+      "phpstan analyse --memory-limit=1G"
+    ],
+    "format": "pint"
+  }
+}

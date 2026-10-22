@@ -1,0 +1,70 @@
+import { test as base, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { ResourceIndexPage } from './pages/ResourceIndexPage';
+import { ResourceFormPage } from './pages/ResourceFormPage';
+import { ResourceDetailPage } from './pages/ResourceDetailPage';
+import { app, database, environment } from './environment.mjs';
+type Fixtures = {
+  account: string;
+  seeded: void;
+  indexPage: ResourceIndexPage;
+  formPage: ResourceFormPage;
+  detailPage: ResourceDetailPage;
+};
+type DatabaseState = {
+  environment: string;
+  connection: string;
+  database: string;
+  configCached: boolean;
+};
+function artisan(args: string[]) {
+  return execFileSync('php', ['artisan', ...args], {
+    cwd: app,
+    env: environment,
+    encoding: 'utf8',
+  });
+}
+function verify(state: DatabaseState) {
+  expect(state.environment).toBe('browser-testing');
+  expect(state.connection).toBe('sqlite');
+  expect(state.configCached).toBe(false);
+  expect(realpathSync(state.database)).toBe(realpathSync(database));
+}
+export const test = base.extend<Fixtures>({
+  account: ['editor', { option: true }],
+  seeded: [
+    async ({ request }, use) => {
+      const cli = JSON.parse(artisan(['foundation:database'])) as DatabaseState;
+      const response = await request.get('/_browser/environment');
+      expect(response.ok()).toBe(true);
+      const http = (await response.json()) as DatabaseState;
+      verify(cli);
+      verify(http);
+      expect(http.database).toBe(cli.database);
+      // The Artisan command independently rechecks the opened DB immediately before reset.
+      verify(
+        JSON.parse(
+          artisan(['foundation:database', '--reset']),
+        ) as DatabaseState,
+      );
+      await use();
+    },
+    { auto: true },
+  ],
+  page: async ({ page, account, seeded }, use) => {
+    void seeded;
+    await page.goto('/login');
+    await page
+      .getByLabel('Email', { exact: true })
+      .fill(`${account}@example.test`);
+    await page.getByLabel('Password', { exact: true }).fill('password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL('/admin/posts');
+    await use(page);
+  },
+  indexPage: async ({ page }, use) => use(new ResourceIndexPage(page)),
+  formPage: async ({ page }, use) => use(new ResourceFormPage(page)),
+  detailPage: async ({ page }, use) => use(new ResourceDetailPage(page)),
+});
+export { expect };

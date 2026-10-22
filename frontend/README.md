@@ -1,0 +1,69 @@
+# @laraloop/core
+
+Compiled React/Inertia runtime for the Laraloop PHP package. The public package contains ESM,
+TypeScript declarations and prepared Astryx/Neutral CSS. Import from the package, never from `src`.
+
+```tsx
+import { createLaraloopApp } from '@laraloop/core';
+import '@laraloop/core/style.css';
+
+void createLaraloopApp();
+```
+
+The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
+dependencies from `package.json`. Vite compiles the host entry; a StyleX transformation plugin
+is not required. The runtime renders the three generic pages and an Astryx AppShell.
+
+## Local renderers
+
+```tsx
+import { createLaraloopApp, type FieldRendererProps } from '@laraloop/core';
+import '@laraloop/core/style.css';
+import { TextArea } from '@astryxdesign/core';
+
+function Paragraph({
+  field,
+  value,
+  onChange,
+  error,
+  disabled,
+}: FieldRendererProps<string>) {
+  return (
+    <TextArea
+      label={field.label}
+      htmlName={field.name}
+      value={value}
+      onChange={onChange}
+      isDisabled={disabled}
+      status={error ? { type: 'error', message: error } : undefined}
+    />
+  );
+}
+
+void createLaraloopApp({
+  configure({ registerField }) {
+    registerField('example:paragraph', { form: Paragraph });
+  },
+});
+```
+
+The PHP field must emit this type and the matching value/props contract.
+`configure` also provides `registerColumn(type, { cell })` and
+`registerEntry(type, { content })`. Their public props are `CellProps<TCell, TProps>` and
+`EntryRendererProps<TContent, TProps>`. Core and extensions share the same registries.
+Registries are isolated per app bootstrap; duplicates and missing types throw readable errors.
+Registration does not grant server permissions. Generic TypeScript parameters are not runtime
+validation of a PHP payload.
+
+Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
+`EntryData`, `DetailData`, and `RegistryConfigurator`. The [PHP package](../README.md) describes
+server configuration, authorization and value semantics.
+
+## Build and qualify
+
+From the monorepo root, `pnpm build:core` emits `dist/index.js`, declarations and `dist/style.css`.
+`pnpm test:consumer` builds and packs the package, then installs that tarball in a new temporary
+consumer with its peers. It runs TypeScript and Vite without a workspace or source aliases.
+This is a development archive, not a published release. Commercial distribution remains separate.
+
+For development, follow the [Playground guide](../../../apps/playground/README.md).
