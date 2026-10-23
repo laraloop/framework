@@ -13,3 +13,5 @@ export type {
   EntryRendererProps,
   DetailData,
 } from './details/types';
+
+export type { FilterEditorProps, FilterRegistration } from './filters/types';

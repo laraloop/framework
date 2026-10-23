@@ -29,6 +29,6 @@ class TestPanel extends Panel
             $query->where('user_id', $request->user()->id);
         };
 
-        return [PostResource::make()->query($scope), PostResource::make('published')->routeSlug('published')->query($scope)->indexQuery(fn ($query) => $query->where('status', 'published')), ReplacementResource::make()->routeSlug('replacement')->query($scope)];
+        return [QueryResource::make()->query($scope)->indexQuery(fn ($query) => $query->orderBy('id', 'desc')), PostResource::make()->query($scope), PostResource::make('published')->routeSlug('published')->query($scope)->indexQuery(fn ($query) => $query->where('status', 'published')), ReplacementResource::make()->routeSlug('replacement')->query($scope)];
     }
 }

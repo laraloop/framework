@@ -3,6 +3,7 @@ export type ColumnData<TProps = Record<string, unknown>> = {
   type: string;
   label: string;
   props: TProps;
+  sortable: boolean;
 };
 export type CellProps<TCell = unknown, TProps = Record<string, unknown>> = {
   column: ColumnData<TProps>;

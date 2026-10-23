@@ -9,6 +9,8 @@ export type PageProps = {
     yes: string;
     no: string;
     empty: string;
+    resetCriteria: string;
+    invalidCriteria: string;
     index: string;
     create: string;
     edit: string;

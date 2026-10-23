@@ -13,6 +13,7 @@ use Laraloop\Forms\FormContext;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Resources\ResourceConfiguration;
+use Laraloop\Tables\Query\TableQuery;
 
 final class ResourceController
 {
@@ -59,6 +60,8 @@ final class ResourceController
                 'yes' => __('Yes'),
                 'no' => __('No'),
                 'empty' => __('No records yet'),
+                'resetCriteria' => __('Reset criteria'),
+                'invalidCriteria' => __('Correct the criteria to display records.'),
                 'index' => __('All records'),
                 'create' => __('Create'),
                 'edit' => __('Edit'),
@@ -87,18 +90,24 @@ final class ResourceController
     public function index(Request $request): Response
     {
         [$panel, $config] = $this->context($request);
-        $query = $config->newQuery($request, true);
-        $records = $query->orderBy($query->getModel()->getQualifiedKeyName())->paginate(20);
-        $table = $config->resource->table()->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
-        foreach ($records->items() as $index => $record) {
-            $table->rows[$index]->links = $this->recordLinks($panel, $config, $record);
+        $definition = $config->resource->table();
+        $criteria = new TableQuery($definition, $request);
+        $table = null;
+        if ($criteria->data->valid()) {
+            $query = $config->newQuery($request, true);
+            $criteria->apply($query);
+            $records = $query->paginate(20, page: $criteria->page);
+            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
+            foreach ($records->items() as $index => $record) {
+                $table->rows[$index]->links = $this->recordLinks($panel, $config, $record);
+            }
         }
         $links = ['index' => $this->url($panel, $config, 'index')];
         if ($this->access->allows('create', $config->resource->model())) {
             $links['create'] = $this->url($panel, $config, 'create');
         }
 
-        return Inertia::render('ResourceIndex', [...$this->page($panel, $config), 'table' => $table->toArray(), 'links' => $links]);
+        return Inertia::render('ResourceIndex', [...$this->page($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links]);
     }
 
     public function show(Request $request): Response

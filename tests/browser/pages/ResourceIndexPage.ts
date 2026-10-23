@@ -10,6 +10,45 @@ export class ResourceIndexPage {
   get titles() {
     return this.rows.locator('td:first-child');
   }
+  get search() {
+    return this.page.getByRole('combobox', { name: 'Search', exact: true });
+  }
+  get apply() {
+    return this.page.getByRole('button', { name: 'Apply', exact: true });
+  }
+  async addFilter(label: string) {
+    await this.search.fill(label);
+    await this.search.press('Enter');
+  }
+  async operator(label: string) {
+    await this.page
+      .getByRole('combobox', { name: 'Operator', exact: true })
+      .click();
+    await this.page.getByRole('option', { name: label, exact: true }).click();
+  }
+  async selectValue(label: string) {
+    await this.page
+      .getByRole('combobox', { name: 'Value', exact: true })
+      .click();
+    await this.page.getByRole('option', { name: label, exact: true }).click();
+  }
+  async editFilter(label: string) {
+    await this.page.getByRole('button', { name: label, exact: true }).click();
+  }
+  async removeFilter(label: string) {
+    await this.page
+      .getByRole('button', { name: `Remove ${label}`, exact: true })
+      .click();
+  }
+  criteria() {
+    return JSON.parse(
+      new URL(this.page.url()).searchParams.get('filters') ?? '[]',
+    ) as {
+      field: string;
+      operator: string;
+      value: { type: string; value?: unknown };
+    }[];
+  }
   async goto() {
     await this.page.goto(this.path);
   }

@@ -122,3 +122,43 @@ a passing mobile screenshot is in ignored `storage/app/foundation-mobile.png`.
 The consumer check uses a temporary directory, installs the packed frontend with its peers,
 and runs TypeScript/Vite. It does not publish anything. See the
 [developer report](../../specs/001-foundation/review.md) for evidence and environment limits.
+
+## Table query scenario
+
+Posts now exposes native PowerSearch with text search, Status (single/multiple), Featured and
+Published on filters. Title and Published on headers sort in SQL; Title ascending is the default.
+Type text and confirm its suggestion to search. Type a field label and select it to open its editor.
+Single Select and operators without values confirm immediately; multiple choices, date ranges and
+the segmented extension use native Apply. Cancel leaves the list unchanged. Use the token to edit
+or remove a condition. Date tokens intentionally display the native “date range” summary.
+
+Try pagination, reload and browser Back/Forward after changing criteria. Invalid direct URLs show
+errors under PowerSearch without running the list query. For example, `?filters=%7B` offers
+**Reset criteria**. Extended posts uses a local segmented Status filter alongside the existing
+TextArea field extension. The segmented choice is sent only on Apply; removing its token clears it.
+
+The manual database is preserved: its current contents determine available results. Do not reseed
+it for this feature. Browser tests select `TableQuerySeeder` through the fixture's `seeder` option;
+Foundation tests retain their default scenario. The protected `foundation:database --reset`
+command accepts only `--seeder=FoundationSeeder` or `--seeder=TableQuerySeeder` and still refuses
+any database other than the designated browser SQLite. The scenario has 27 editor-owned posts,
+including duplicate titles, independent status/boolean combinations and fixed dates around
+20–22 October 2026, plus a matching record belonging to another user.
+
+Final qualification includes formatting and a quality gate **after** building:
+
+```sh
+composer --working-dir=packages/laraloop test
+composer --working-dir=apps/playground test
+pnpm test:ts
+pnpm format
+pnpm build
+pnpm quality:check
+pnpm test:browser
+pnpm test:consumer
+```
+
+The browser suite includes both Foundation and Table query. Its mobile evidence is saved to
+ignored `storage/app/table-query-mobile.png`. The consumer check also compiles a typed custom
+filter registration from the packed public exports. See the
+[Table query developer report](../../specs/002-table-query/review.md) for executed checks and limits.

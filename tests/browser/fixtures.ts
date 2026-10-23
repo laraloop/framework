@@ -7,6 +7,7 @@ import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string;
+  seeder: 'FoundationSeeder' | 'TableQuerySeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;
@@ -33,8 +34,9 @@ function verify(state: DatabaseState) {
 }
 export const test = base.extend<Fixtures>({
   account: ['editor', { option: true }],
+  seeder: ['FoundationSeeder', { option: true }],
   seeded: [
-    async ({ request }, use) => {
+    async ({ request, seeder }, use) => {
       const cli = JSON.parse(artisan(['foundation:database'])) as DatabaseState;
       const response = await request.get('/_browser/environment');
       expect(response.ok()).toBe(true);
@@ -45,7 +47,7 @@ export const test = base.extend<Fixtures>({
       // The Artisan command independently rechecks the opened DB immediately before reset.
       verify(
         JSON.parse(
-          artisan(['foundation:database', '--reset']),
+          artisan(['foundation:database', '--reset', `--seeder=${seeder}`]),
         ) as DatabaseState,
       );
       await use();

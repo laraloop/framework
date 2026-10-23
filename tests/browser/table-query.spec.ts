@@ -1,0 +1,235 @@
+import { test, expect } from './fixtures';
+import { ResourceIndexPage } from './pages/ResourceIndexPage';
+test.use({ seeder: 'TableQuerySeeder' });
+
+test('criteria, SQL sort, pagination and Inertia history agree', async ({
+  page,
+  indexPage,
+}) => {
+  await expect(indexPage.titles.first()).toHaveText('Atlas duplicate');
+  await indexPage.search.fill('Atlas');
+  expect(new URL(page.url()).search).toBe('');
+  await indexPage.search.press('Enter');
+  await expect.poll(() => indexPage.criteria().length).toBe(1);
+  await expect(indexPage.search).toBeFocused();
+  await indexPage.next();
+  await expect(indexPage.titles).toHaveText([
+    'Atlas post 21',
+    'Atlas post 22',
+    'Atlas post 23',
+    'Atlas post 24',
+    'Atlas post 25',
+    'Atlas post 26',
+  ]);
+  await page
+    .getByRole('button', {
+      name: 'Sort by Title, sorted ascending',
+      exact: true,
+    })
+    .click();
+  await expect(indexPage.titles.first()).toHaveText('Atlas post 26');
+  expect(new URL(page.url()).searchParams.get('page')).toBeNull();
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('-title');
+  await page
+    .getByRole('button', {
+      name: 'Sort by Title, sorted descending',
+      exact: true,
+    })
+    .click();
+  await expect(indexPage.titles.first()).toHaveText('Atlas duplicate');
+  await indexPage.addFilter('Status');
+  await expect(indexPage.apply).toBeDisabled();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(indexPage.criteria()).toHaveLength(1);
+  await indexPage.addFilter('Status');
+  await indexPage.selectValue('Published');
+  await expect(indexPage.rows).toHaveCount(18);
+  expect(indexPage.criteria()).toHaveLength(2);
+  const publishedURL = page.url();
+  await indexPage.editFilter('Status: is');
+  await indexPage.operator('is one of');
+  await page
+    .getByRole('combobox', { name: 'Values', exact: true })
+    .fill('Draft');
+  await page.getByRole('option', { name: 'Draft', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Values', exact: true })
+    .fill('Published');
+  await page.getByRole('option', { name: 'Published', exact: true }).click();
+  await indexPage.apply.click();
+  await expect(indexPage.rows).toHaveCount(20);
+  expect(indexPage.criteria()[1].value.value).toEqual(['draft', 'published']);
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Status: is one of', exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(publishedURL);
+  await expect(indexPage.rows).toHaveCount(18);
+  await page.goForward();
+  await expect(indexPage.rows).toHaveCount(20);
+  await indexPage.removeFilter('Status: is one of');
+  await expect.poll(() => indexPage.criteria().length).toBe(1);
+  await indexPage.editFilter('Search: contains');
+  await page
+    .getByRole('textbox', { name: 'Value', exact: true })
+    .fill('Atlas duplicate');
+  await indexPage.apply.click();
+  await expect(indexPage.rows).toHaveCount(2); // The identical foreign-owner record stays excluded.
+  await indexPage.removeFilter('Search: contains');
+  await expect.poll(() => indexPage.criteria().length).toBe(0);
+});
+
+test('consecutive confirmations preserve criteria while the earlier visit is pending', async ({
+  page,
+  indexPage,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let captured!: () => void;
+  const started = new Promise<void>((resolve) => {
+    captured = resolve;
+  });
+  let count = 0;
+  await page.route('**/admin/posts?*', async (route) => {
+    if (++count === 1) {
+      captured();
+      await gate;
+    }
+    await route.continue();
+  });
+  try {
+    await indexPage.addFilter('Atlas');
+    await started;
+    await indexPage.addFilter('Status');
+    await indexPage.selectValue('Published');
+    await expect(indexPage.rows).toHaveCount(18);
+    expect(indexPage.criteria().map((condition) => condition.field)).toEqual([
+      '__search',
+      'status',
+    ]);
+  } finally {
+    release();
+  }
+  await page.unrouteAll({ behavior: 'wait' });
+  await expect(indexPage.rows).toHaveCount(18);
+});
+
+test('native dates, recoverable server errors and malformed document URLs', async ({
+  page,
+  indexPage,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-10-22T12:00:00Z'));
+  await indexPage.addFilter('Published on');
+  await expect(indexPage.apply).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Open calendar', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Tuesday, October 20, 2026', exact: true })
+    .click();
+  await expect(indexPage.apply).toBeDisabled();
+  expect(new URL(page.url()).search).toBe('');
+  await page
+    .getByRole('button', { name: 'Thursday, October 22, 2026', exact: true })
+    .click();
+  await expect(indexPage.apply).toBeEnabled();
+  await indexPage.apply.click();
+  await expect(indexPage.rows).toHaveCount(10);
+  await expect(page.getByText('date range', { exact: true })).toBeVisible();
+  await indexPage.editFilter('Published on: between');
+  await indexPage.operator('is null'); // Native empty operators confirm immediately.
+  await expect(indexPage.rows).toHaveCount(6);
+  await indexPage.removeFilter('Published on: is null');
+  await expect(indexPage.rows).toHaveCount(20);
+  const invalid = [
+    {
+      field: 'status',
+      operator: 'is',
+      value: { type: 'enum', value: 'unknown' },
+      isReadOnly: true,
+    },
+  ];
+  await page.goto(
+    `/admin/posts?${new URLSearchParams({ filters: JSON.stringify(invalid) })}`,
+  );
+  await expect(
+    page
+      .getByRole('main')
+      .getByText('Status: The selected Status is invalid.', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByText('No records yet', { exact: true })).toHaveCount(
+    0,
+  );
+  await indexPage.editFilter('Status: is');
+  await indexPage.selectValue('Published');
+  await expect(indexPage.rows).toHaveCount(18);
+  await page.goto('/admin/posts?filters=%7B');
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(
+        'These criteria cannot be displayed. Reset criteria to recover.',
+        { exact: true },
+      ),
+  ).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('filters')).toBe('{');
+  await page
+    .getByRole('button', { name: 'Reset criteria', exact: true })
+    .click();
+  await expect(page).toHaveURL('/admin/posts');
+  await indexPage.addFilter('Nothing matches');
+  await expect(page.getByText('No records yet', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Reset criteria', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('segmented custom editor keeps native confirmation, summary and mobile keyboard access', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const extended = new ResourceIndexPage(page, '/admin/extended-posts');
+  await extended.goto();
+  await extended.addFilter('Status');
+  const draft = page.getByRole('radio', { name: 'Draft', exact: true });
+  await expect(draft).toBeFocused();
+  await draft.press('Space');
+  expect(new URL(page.url()).search).toBe('');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(extended.search).toBeFocused();
+  await extended.addFilter('Status');
+  await draft.press('Space');
+  await extended.apply.click();
+  await expect(extended.rows).toHaveCount(9);
+  expect(extended.criteria()[0].value).toEqual({
+    type: 'custom',
+    value: '"draft"',
+  });
+  await extended.editFilter('Status: is');
+  await draft.press('ArrowRight');
+  await expect(
+    page.getByRole('radio', { name: 'Published', exact: true }),
+  ).toBeChecked();
+  await extended.apply.click();
+  await expect(extended.rows).toHaveCount(18);
+  await expect(
+    page.getByRole('button', { name: 'Status: is', exact: true }).locator('..'),
+  ).toContainText('Published');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: 'apps/playground/storage/app/table-query-mobile.png',
+    fullPage: true,
+  });
+  await extended.removeFilter('Status: is');
+  await expect(extended.rows).toHaveCount(20);
+  expect(extended.criteria()).toHaveLength(0);
+});

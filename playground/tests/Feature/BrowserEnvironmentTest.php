@@ -11,6 +11,18 @@ use Tests\TestCase;
 
 class BrowserEnvironmentTest extends TestCase
 {
+    public function test_unknown_seeder_is_rejected_before_any_reset(): void
+    {
+        $this->artisan('foundation:database', ['--reset' => true, '--seeder' => 'UnknownSeeder'])
+            ->expectsOutput('Unknown browser seeder.')->assertFailed();
+    }
+
+    public function test_table_query_seeder_does_not_bypass_database_guard(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->artisan('foundation:database', ['--reset' => true, '--seeder' => 'TableQuerySeeder'])->run();
+    }
+
     public function test_reset_refuses_an_actual_external_sqlite_file_in_browser_environment(): void
     {
         $external = tempnam(sys_get_temp_dir(), 'laraloop-guard-');

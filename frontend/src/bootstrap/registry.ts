@@ -1,3 +1,4 @@
+import type { FilterRegistration } from '../filters/types';
 import type { ComponentType } from 'react';
 import type { FieldRendererProps } from '../forms/types';
 import type { CellProps } from '../tables/types';
@@ -21,10 +22,18 @@ function registry<T>(surface: string) {
   };
 }
 export function createRegistries() {
+  const filters = registry<FilterRegistration>('filter');
   const fields = registry<ComponentType<FieldRendererProps>>('field');
   const columns = registry<ComponentType<CellProps>>('column');
   const entries = registry<ComponentType<EntryRendererProps>>('entry');
   return {
+    registerFilter<TProps>(
+      type: string,
+      registration: FilterRegistration<TProps>,
+    ) {
+      filters.register(type, registration as unknown as FilterRegistration);
+    },
+    filter: filters.resolve,
     registerField<TValue, TProps>(
       type: string,
       renderer: { form: ComponentType<FieldRendererProps<TValue, TProps>> },
@@ -62,5 +71,5 @@ export function createRegistries() {
 export type Registries = ReturnType<typeof createRegistries>;
 export type RegistryConfigurator = Pick<
   Registries,
-  'registerField' | 'registerColumn' | 'registerEntry'
+  'registerField' | 'registerColumn' | 'registerEntry' | 'registerFilter'
 >;

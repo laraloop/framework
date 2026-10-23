@@ -1,0 +1,123 @@
+<?php
+
+namespace Laraloop\Tests\Feature;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Query\TableQuery;
+use Laraloop\Tables\Table;
+use Laraloop\Tests\Fixtures\Post;
+use Laraloop\Tests\Fixtures\TestPanel;
+use Laraloop\Tests\TestCase;
+
+class TableQueryTest extends TestCase
+{
+    private function condition(string $field, string $operator, mixed $value = null, string $type = 'enum'): array
+    {
+        return ['field' => $field, 'operator' => $operator, 'value' => ['type' => $type, ...($type === 'empty' ? [] : ['value' => $value])]];
+    }
+
+    private function url(array $conditions = [], array $params = []): string
+    {
+        return '/admin/query?'.http_build_query(['filters' => json_encode($conditions), ...$params]);
+    }
+
+    public function test_search_conjunction_repeated_conditions_callback_and_scope(): void
+    {
+        $this->actingAs($this->user());
+        $a = $this->record(['title' => 'Exact phrase', 'status' => 'published', 'is_featured' => false]);
+        $b = $this->record(['title' => 'Other', 'creation_note' => 'Exact phrase', 'status' => 'published', 'is_featured' => false]);
+        $this->record(['title' => 'Exact phrase', 'status' => 'draft', 'is_featured' => true]);
+        $foreign = $this->record(['user_id' => 2, 'title' => 'Exact phrase', 'status' => 'published']);
+        $conditions = [$this->condition('__search', 'contains', 'Exact phrase', 'string'), $this->condition('status', 'is_not', 'draft'), $this->condition('is_featured', 'is', '0')];
+        $response = $this->page($this->url($conditions, ['sort' => 'title']));
+        $response->assertOk()->assertJsonPath('props.table.pagination.total', 2)->assertJsonPath('props.table.rows.0.key', (string) $a->id)->assertJsonPath('props.table.rows.1.key', (string) $b->id);
+        $this->page($this->url([...$conditions, $this->condition('status', 'is', 'draft')]))->assertJsonPath('props.table.pagination.total', 0)->assertJsonPath('props.tableQuery.valid', true);
+        $this->page($this->url([$this->condition('special', 'is', '1')]))->assertJsonPath('props.table.pagination.total', 3);
+        $this->page('/admin/query/'.$foreign->id)->assertNotFound();
+        $this->page('/admin/query/'.$a->id.'?filters=invalid')->assertOk();
+        $this->page('/admin/query/'.$b->id.'/edit?filters=invalid')->assertOk();
+        $this->page('/admin/posts')->assertJsonPath('props.tableQuery.filters', [])->assertJsonCount(0, 'props.tableQuery.config.fields');
+        $this->record(['title' => 'Literal %_']);
+        $this->page($this->url([$this->condition('__search', 'contains', '%_', 'string')]))->assertJsonPath('props.table.pagination.total', 1);
+    }
+
+    public function test_sql_negations_nulls_and_inclusive_date_boundaries(): void
+    {
+        $this->actingAs($this->user());
+        foreach ([null, '2026-10-19', '2026-10-20', '2026-10-22', '2026-10-23'] as $i => $date) {
+            $this->record(['published_on' => $date, 'creation_note' => $i === 0 ? null : ($i === 1 ? 'note' : 'other')]);
+        }
+        $range = ['start' => ['type' => 'ABSOLUTE', 'unixSeconds' => strtotime('2026-10-20 UTC')], 'end' => ['type' => 'ABSOLUTE', 'unixSeconds' => strtotime('2026-10-22 UTC')]];
+        foreach ([['between', 2], ['not_between', 2]] as [$operator, $total]) {
+            $this->page($this->url([$this->condition('published_on', $operator, $range, 'date_range')]))->assertJsonPath('props.table.pagination.total', $total);
+        }
+        $range['start'] = $range['end'];
+        $this->page($this->url([$this->condition('published_on', 'between', $range, 'date_range')]))->assertJsonPath('props.table.pagination.total', 1);
+        foreach (['is_not' => 'note', 'is_not_one_of' => ['note'], 'is_one_of' => ['note']] as $operator => $value) {
+            $this->page($this->url([$this->condition('creation_note', $operator, $value, is_array($value) ? 'enum_list' : 'enum')]))->assertJsonPath('props.table.pagination.total', $operator === 'is_one_of' ? 1 : 3);
+        }
+        foreach (['is_null' => 1, 'is_not_null' => 4] as $operator => $total) {
+            $this->page($this->url([$this->condition('published_on', $operator, type: 'empty')]))->assertJsonPath('props.table.pagination.total', $total);
+        }
+    }
+
+    public function test_sort_precedes_pagination_replaces_prior_order_and_ties_use_primary_key(): void
+    {
+        $this->actingAs($this->user());
+        for ($i = 0; $i < 23; $i++) {
+            $this->record(['title' => 'Same']);
+        }
+        $last = $this->record(['title' => 'A first']);
+        $this->page($this->url([], ['sort' => 'title']))->assertJsonPath('props.table.rows.0.key', (string) $last->id)->assertJsonPath('props.table.rows.1.key', '1')->assertJsonPath('props.tableQuery.effectiveSort', ['key' => 'title', 'direction' => 'asc']);
+        $this->page($this->url([], ['sort' => 'title', 'page' => 2]))->assertJsonCount(4, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', '20');
+        $this->page($this->url())->assertJsonPath('props.table.rows.0.key', '1')->assertJsonPath('props.tableQuery.requestedSort', null)->assertJsonPath('props.tableQuery.effectiveSort.direction', 'desc');
+    }
+
+    public function test_default_sort_metadata_for_hidden_and_non_interactive_attributes(): void
+    {
+        $table = Table::make()->columns([TextColumn::make('title')]);
+        $criteria = new TableQuery($table, Request::create('/'));
+        $query = Post::query();
+        $criteria->apply($query);
+        $this->assertSame(['key' => null, 'direction' => 'asc'], $criteria->data->effectiveSort);
+        $this->assertCount(1, $query->getQuery()->orders);
+        $table->defaultSort('title', 'desc');
+        $criteria = new TableQuery($table, Request::create('/'));
+        $criteria->apply(Post::query());
+        $this->assertSame(['key' => 'title', 'direction' => 'desc'], $criteria->data->effectiveSort);
+        $this->assertNull($criteria->data->requestedSort);
+    }
+
+    public function test_invalid_criteria_never_build_or_select_the_list_and_remain_recoverable(): void
+    {
+        $this->actingAs($this->user());
+        $this->record();
+        $cases = [
+            ['filters' => ''], ['filters' => '{'], ['filters' => '{}'], ['filters' => ['bad']],
+            ['filters' => '[{}]'],
+            ['filters' => '[{"field":"published_on","operator":"between","value":{"type":"date_range","value":{"start":{"type":"ABSOLUTE","unixSeconds":1e400},"end":{"type":"ABSOLUTE","unixSeconds":1e400}}}}]'],
+            ['page' => (string) PHP_INT_MAX], ['filters' => json_encode([$this->condition('user_id', 'is', '2')])],
+            ['filters' => json_encode([$this->condition('status', 'SQL', 'draft')])],
+            ['filters' => json_encode([$this->condition('status', 'is', 'draft', 'string')])],
+            ['filters' => json_encode([$this->condition('status', 'is', 'invalid')])],
+            ['sort' => 'status'], ['sort' => 'title desc'], ['sort' => ['title']], ['page' => 0], ['page' => 'bad'], ['page' => [1]],
+        ];
+        foreach ($cases as $params) {
+            TestPanel::$queryCalls = 0;
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->page('/admin/query?'.http_build_query($params))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.effectiveSort', null);
+            $this->assertSame(0, TestPanel::$queryCalls, json_encode($params));
+            $this->assertSame([], array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], '"posts"')));
+        }
+        $condition = [...$this->condition('status', 'is', 'invalid'), 'isReadOnly' => true];
+        $this->page($this->url([$condition]))->assertJsonPath('props.tableQuery.filters.0.value.value', 'invalid')->assertJsonMissingPath('props.tableQuery.filters.0.isReadOnly')->assertJsonPath('props.tableQuery.errors.0.condition', 0);
+        $this->get('/admin/query?filters=invalid')->assertOk()->assertSee('ResourceIndex');
+        $this->actingAs($this->user(['view_posts' => false]));
+        TestPanel::$queryCalls = 0;
+        $this->page($this->url([$this->condition('status', 'is', 'published')]))->assertForbidden();
+        $this->assertSame(0, TestPanel::$queryCalls);
+    }
+}

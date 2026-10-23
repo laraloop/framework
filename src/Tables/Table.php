@@ -9,11 +9,87 @@ use InvalidArgumentException;
 use Laraloop\Tables\Columns\Column;
 use Laraloop\Tables\Data\RowData;
 use Laraloop\Tables\Data\TableData;
+use Laraloop\Tables\Filters\Filter;
+use Laraloop\Tables\Filters\SearchFilter;
 
 final class Table
 {
     /** @var list<Column> */
     private array $columns = [];
+
+    public const SEARCH_KEY = '__search';
+
+    /** @var list<string> */
+    private array $searchAttributes = [];
+
+    /** @var list<Filter> */
+    private array $filters = [];
+
+    /** @var array{attribute:string, direction:'asc'|'desc'}|null */
+    private ?array $defaultSort = null;
+
+    /** @param list<string> $attributes */
+    public function searchable(array $attributes): self
+    {
+        $this->searchAttributes = $attributes;
+
+        return $this;
+    }
+
+    public function defaultSort(string $attribute, string $direction = 'asc'): self
+    {
+        if (! in_array($direction, ['asc', 'desc'], true)) {
+            throw new InvalidArgumentException('Invalid default sort direction.');
+        }
+        $this->defaultSort = ['attribute' => $attribute, 'direction' => $direction];
+
+        return $this;
+    }
+
+    /** @param list<Filter> $filters */
+    public function filters(array $filters): self
+    {
+        $keys = array_map(fn (Filter $filter) => $filter->name, $filters);
+        if (in_array(self::SEARCH_KEY, $keys, true) || count($keys) !== count(array_unique($keys))) {
+            throw new InvalidArgumentException('Duplicate or reserved filter key.');
+        }
+        $this->filters = $filters;
+
+        return $this;
+    }
+
+    /** @return list<Column> */
+    public function getColumns(): array
+    {
+        return $this->columns;
+    }
+
+    /** @return array{attribute:string, direction:'asc'|'desc'}|null */
+    public function getDefaultSort(): ?array
+    {
+        return $this->defaultSort;
+    }
+
+    /** @return array<string, Filter> */
+    public function getFilters(): array
+    {
+        $filters = $this->filters;
+        if ($this->searchAttributes !== []) {
+            $filters[] = SearchFilter::make(self::SEARCH_KEY)->label(__('Search'))->attributes($this->searchAttributes);
+        }
+
+        return array_column($filters, null, 'name');
+    }
+
+    /** @return array<string, mixed> */
+    public function searchConfig(): array
+    {
+        return [
+            'name' => __('Search and filter'),
+            'fields' => array_values(array_map(fn (Filter $filter) => $filter->toData(), $this->getFilters())),
+            ...($this->searchAttributes === [] ? [] : ['contentSearchFieldKey' => self::SEARCH_KEY]),
+        ];
+    }
 
     public static function make(): self
     {

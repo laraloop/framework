@@ -59,6 +59,15 @@ Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowDa
 `EntryData`, `DetailData`, and `RegistryConfigurator`. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
+## Custom filter editors
+
+`configure` also exposes `registerFilter<TProps>(key, { Editor, getString })` for PowerSearch
+custom values. `FilterEditorProps<TProps>` includes the native `value`, `onChange`, `isDisabled`
+and `placeholder` plus the PHP configuration in `props`. `FilterRegistration<TProps>` types the
+whole registration; `getString(value, props)` supplies the token summary. Values retain their
+native JSON-string representation. Native filter controls do not require registration.
+See the [Table query API and segmented example](../README.md#table-search-sorting-and-filters).
+
 ## Build and qualify
 
 From the monorepo root, `pnpm build:core` emits `dist/index.js`, declarations and `dist/style.css`.

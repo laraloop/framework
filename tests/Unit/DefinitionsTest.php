@@ -4,6 +4,9 @@ namespace Laraloop\Tests\Unit;
 
 use Illuminate\Http\Request;
 use Laraloop\Panels\PanelRegistry;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Filters\BooleanFilter;
+use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Defaults;
 use Laraloop\Tests\Fixtures\PostResource;
 use Laraloop\Tests\Fixtures\TestPanel;
@@ -35,6 +38,24 @@ class DefinitionsTest extends TestCase
         $this->actingAs($this->user());
         $this->page('/admin/posts', ['X-Locale' => 'it'])->assertJsonPath('props.resource.label', 'Articoli')->assertJsonPath('props.panel.label', 'Amministrazione');
         $this->page('/admin/posts')->assertJsonPath('props.resource.label', 'Posts');
+    }
+
+    public function test_table_definitions_separate_sort_metadata_and_reject_filter_collisions(): void
+    {
+        $column = TextColumn::make('title')->sortable();
+        $table = Table::make()->columns([$column])->searchable(['title']);
+        $data = $table->toData([], ['page' => 1, 'perPage' => 20, 'total' => 0])->toArray();
+        $this->assertTrue($data['columns'][0]['sortable']);
+        $this->assertEquals((object) [], $data['columns'][0]['props']);
+        $this->assertSame('__search', $table->searchConfig()['contentSearchFieldKey']);
+        foreach ([['status', 'status'], ['__search']] as $keys) {
+            try {
+                $table->filters(array_map(fn ($key) => BooleanFilter::make($key), $keys));
+                $this->fail('Expected a filter collision.');
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString('filter key', $exception->getMessage());
+            }
+        }
     }
 
     public function test_duplicate_registrations_are_rejected(): void

@@ -11,6 +11,20 @@ abstract class Column
 {
     protected ?string $label = null;
 
+    private bool $sortable = false;
+
+    public function sortable(bool $sortable = true): static
+    {
+        $this->sortable = $sortable;
+
+        return $this;
+    }
+
+    public function isSortable(): bool
+    {
+        return $this->sortable;
+    }
+
     final public function __construct(public readonly string $key) {}
 
     public static function make(string $key): static
@@ -29,7 +43,7 @@ abstract class Column
 
     public function toData(): ColumnData
     {
-        return new ColumnData($this->key, $this->type(), $this->label ?? $this->key);
+        return new ColumnData($this->key, $this->type(), $this->label ?? $this->key, sortable: $this->sortable);
     }
 
     protected function resolveValue(Model $record): mixed

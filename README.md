@@ -129,3 +129,78 @@ composer --working-dir=packages/laraloop quality
 ```
 
 See the [delivery report](../../specs/001-foundation/review.md) for the tested environment and limits.
+
+## Table search, sorting and filters
+
+Configure the generic Index entirely in PHP:
+
+```php
+use Laraloop\Tables\Columns\{TextColumn, DateColumn};
+use Laraloop\Tables\Filters\{SelectFilter, BooleanFilter, DateRangeFilter};
+use Laraloop\Tables\Table;
+
+public function table(): Table
+{
+    return Table::make()
+        ->columns([
+            TextColumn::make('title')->label(__('Title'))->sortable(),
+            DateColumn::make('published_on')->label(__('Published on'))->sortable(),
+        ])
+        ->searchable(['title'])
+        ->defaultSort('title', 'asc')
+        ->filters([
+            SelectFilter::make('status')->label(__('Status'))
+                ->options(['draft' => __('Draft'), 'published' => __('Published')])
+                ->operators(['is', 'is_not', 'is_one_of', 'is_not_one_of']),
+            BooleanFilter::make('is_featured')->label(__('Featured')),
+            DateRangeFilter::make('published_on')->label(__('Published on'))
+                ->operators(['between', 'not_between', 'is_null']),
+        ]);
+}
+```
+
+`searchable()` searches the whole phrase across declared attributes using a grouped OR.
+Multiple conditions, including repeated filters, combine with AND. `%` and `_` in search text
+are literal characters. Matching case and collation follow the database. Filter keys must be
+unique and cannot use the reserved search key `__search`.
+
+`operators()` is optional: Select and Boolean expose only `is` by default; DateRange exposes
+only `between`. An explicit list exposes exactly those operators and starts with its first one.
+Select supports `is`, `is_not`, `is_one_of`, `is_not_one_of`; Boolean supports `is`; DateRange
+supports `between`, `not_between`. All three also support explicitly enabled `is_null` and
+`is_not_null`. Negations follow SQL NULL semantics and do not include NULL records.
+Missing values, empty lists, undeclared options and reversed ranges are errors. `"0"` is a valid
+Select choice and Boolean `"0"` becomes false. DATE endpoints are inclusive UTC calendar days;
+relative dates and application timestamps are outside this contract.
+
+`defaultSort(attribute, direction)` accepts a trusted PHP attribute, including a hidden one.
+Only `sortable()` columns accept browser sort parameters. The final order replaces previous
+query orders and appends the primary key ascending as a tie breaker, unless it is already the
+primary order. Without a default, ordering uses the primary key ascending. Pagination stays
+at 20 rows, performed in SQL after validation and all criteria.
+
+`applyUsing(Closure)` replaces a filter's SQL behavior while retaining its description and
+Laravel validation. It receives the scoped Eloquent builder, normalized value and operator.
+For example, `BooleanFilter::make('has_comments')->applyUsing(fn ($query, bool $value) =>
+$value ? $query->whereHas('comments') : $query->whereDoesntHave('comments'))` does not require a
+`has_comments` column. Callbacks add clauses to the supplied builder; do not replace it, execute
+it or paginate. Laraloop nests their clauses so an OR does not escape preceding scope constraints.
+
+PowerSearch owns drafts, popovers, Apply/Cancel and tokens. Confirmed changes use Inertia GETs:
+`filters` is the JSON native condition list, `sort=title` / `sort=-title` selects direction, and
+`page` selects a positive page. Filter/sort changes return to page 1; pagination keeps criteria.
+Back/Forward restores Inertia props; reload requests the current URL again. Invalid criteria
+return an HTTP 200 Index with native errors and no list query/count. Editable conditions stay
+available; structurally unreadable input offers an explicit reset. List filters never govern
+Detail/Edit access: common scope and policies still do.
+
+For a custom editor, subclass a Filter and override protected `valueDefinition(string $operator)`
+to return `['type' => 'custom', 'editor' => 'app:my-filter', 'props' => [...]]` for selected operators.
+The host registers `{ Editor, getString }` through `configure({ registerFilter })`.
+`FilterEditorProps<TProps>` preserves the native custom editor props and adds the PHP `props`;
+`FilterRegistration<TProps>` types the registration. Values are JSON strings; the backend decodes
+them before the inherited `validationRules()` and normalization. `getString(value, props)` renders
+the token summary. Native controls require no frontend registry entry.
+See the [segmented PHP filter](../../apps/playground/app/Laraloop/Filters/SegmentedSelectFilter.php)
+and [React editor](../../apps/playground/resources/js/extensions/SegmentedSelectEditor.tsx).
+No editor is loaded from a browser-supplied module name; registrations belong to each app runtime.
