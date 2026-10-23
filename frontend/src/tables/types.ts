@@ -1,3 +1,4 @@
+import type { ActionData } from '../actions/types';
 export type ColumnData<TProps = Record<string, unknown>> = {
   key: string;
   type: string;
@@ -12,7 +13,7 @@ export type CellProps<TCell = unknown, TProps = Record<string, unknown>> = {
 export type RowData = {
   key: string;
   cells: Record<string, unknown>;
-  links: { view?: string; edit?: string };
+  actions: ActionData[];
 };
 export type TableData = {
   columns: ColumnData[];

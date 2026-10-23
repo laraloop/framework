@@ -3,12 +3,12 @@ import {
   AppShell as AstryxAppShell,
   TopNav,
   Text,
-  HStack,
   SideNav,
   SideNavItem,
   Heading,
 } from '@astryxdesign/core';
 import { Head, Link } from '@inertiajs/react';
+import { Feedback } from '../notifications/Feedback';
 import type { PageProps } from '../pages/types';
 export function AppShell({
   page,
@@ -49,11 +49,12 @@ export function AppShell({
       >
         <div className="laraloop-page">
           <div className="laraloop-page-header">
-            <Heading level={1}>{title}</Heading>
-            <HStack gap={2} wrap="wrap">
-              {actions}
-            </HStack>
+            <Heading level={1} tabIndex={-1} data-action-focus-fallback>
+              {title}
+            </Heading>
+            <div className="laraloop-header-actions">{actions}</div>
           </div>
+          <Feedback />
           {children}
         </div>
       </AstryxAppShell>

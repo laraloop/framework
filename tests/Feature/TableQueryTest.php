@@ -102,7 +102,7 @@ class TableQueryTest extends TestCase
             ['filters' => json_encode([$this->condition('status', 'SQL', 'draft')])],
             ['filters' => json_encode([$this->condition('status', 'is', 'draft', 'string')])],
             ['filters' => json_encode([$this->condition('status', 'is', 'invalid')])],
-            ['sort' => 'status'], ['sort' => 'title desc'], ['sort' => ['title']], ['page' => 0], ['page' => 'bad'], ['page' => [1]],
+            ['sort' => ''], ['page' => ''], ['sort' => 'status'], ['sort' => 'title desc'], ['sort' => ['title']], ['page' => 0], ['page' => 'bad'], ['page' => [1]],
         ];
         foreach ($cases as $params) {
             TestPanel::$queryCalls = 0;

@@ -11,8 +11,12 @@ export class ResourceDetailPage {
     await this.editLink.click();
   }
   async index() {
-    await this.page
-      .getByRole('link', { name: 'All records', exact: true })
-      .click();
+    const link = this.page.getByRole('link', {
+      name: 'All records',
+      exact: true,
+    });
+    const url = await link.getAttribute('href');
+    await link.click();
+    if (url) await this.page.waitForURL(url);
   }
 }

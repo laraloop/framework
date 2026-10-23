@@ -2,6 +2,9 @@
 
 namespace Laraloop\Tests\Fixtures;
 
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
@@ -25,6 +28,11 @@ class PostResource extends Resource
     protected static string $slug = 'posts';
 
     protected static string $model = Post::class;
+
+    public function actions(): array
+    {
+        return [CreateAction::make()->icon('laraloop:create'), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit')];
+    }
 
     public function label(): string
     {

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Laraloop\Forms\Fields;
 
-use Illuminate\Database\Eloquent\Model;
-
 class Text extends Field
 {
     public function type(): string
@@ -18,8 +16,8 @@ class Text extends Field
         return ['string'];
     }
 
-    public function resolve(Model $record): string
+    public function prepareValue(mixed $value): string
     {
-        return (string) parent::resolve($record);
+        return (string) $value;
     }
 }

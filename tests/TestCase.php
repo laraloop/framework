@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\ServiceProvider;
 use Laraloop\LaraloopServiceProvider;
+use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\Fixtures\TestPanel;
 use Laraloop\Tests\Fixtures\TestProvider;
@@ -22,6 +23,7 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     protected function defineEnvironment($app): void
     {
         TestPanel::$queryCalls = 0;
+        ActionResource::$definitions = [];
         $app['config']->set('database.default', 'sqlite');
         $app['config']->set('database.connections.sqlite', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
         $app['config']->set('session.driver', 'array');

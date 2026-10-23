@@ -15,3 +15,14 @@ export type {
 } from './details/types';
 
 export type { FilterEditorProps, FilterRegistration } from './filters/types';
+
+export type { LaraloopTheme } from './bootstrap/theme';
+export type {
+  ActionData,
+  ActionOrigin,
+  ActionTarget,
+  ActionInvocation,
+  ActionSubmission,
+  ActionFormData,
+  BulkSelection,
+} from './actions/types';

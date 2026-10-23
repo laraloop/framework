@@ -1,12 +1,26 @@
 import { Button } from '@astryxdesign/core';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { ActionList } from '../actions/ActionList';
+import { useActions } from '../actions/useActions';
 import { AppShell } from '../layout/AppShell';
 import { Detail } from '../details/ResourceDetail';
 import type { DetailData } from '../details/types';
 import type { PageProps } from './types';
-export function ResourceDetail(
-  page: PageProps & { detail: DetailData; recordKey: string },
-) {
+type Props = PageProps & { detail: DetailData; recordKey: string };
+export function ResourceDetail(page: Props) {
+  return (
+    <DetailInstance
+      key={`${page.panel.key}|${page.resource.key}|${page.recordKey}`}
+      {...page}
+    />
+  );
+}
+function DetailInstance(page: Props) {
+  const actions = useActions({
+    origin: { page: 'detail' },
+    originUrl: usePage().url,
+    ui: page.ui,
+  });
   return (
     <AppShell
       page={page}
@@ -19,13 +33,18 @@ export function ResourceDetail(
             as={Link}
             variant="secondary"
           />
-          {page.links.edit && (
-            <Button label={page.ui.edit} href={page.links.edit} as={Link} />
-          )}
+          <ActionList
+            actions={page.actions.header}
+            onAction={actions.open}
+            disabled={actions.processing}
+            moreLabel={page.ui.moreActions}
+          />
         </>
       }
     >
+      {actions.error}
       <Detail detail={page.detail} />
+      {actions.surface}
     </AppShell>
   );
 }

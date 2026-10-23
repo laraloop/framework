@@ -23,6 +23,12 @@ class BrowserEnvironmentTest extends TestCase
         $this->artisan('foundation:database', ['--reset' => true, '--seeder' => 'TableQuerySeeder'])->run();
     }
 
+    public function test_action_seeder_does_not_bypass_database_guard(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->artisan('foundation:database', ['--reset' => true, '--seeder' => 'ResourceActionsSeeder'])->run();
+    }
+
     public function test_reset_refuses_an_actual_external_sqlite_file_in_browser_environment(): void
     {
         $external = tempnam(sys_get_temp_dir(), 'laraloop-guard-');

@@ -23,3 +23,31 @@
   justify-content: flex-end;
   padding-block: 24px;
 }
+
+/* Finite slots let native OverflowList measure without widening the page or table. */
+.laraloop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: min(100%, 520px);
+}
+.laraloop-actions {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.laraloop-selection {
+  min-width: 0;
+  width: 100%;
+}
+
+/* The single native Toolbar slot must fill the row so PowerSearch can reserve its clear control. */
+.laraloop-table-toolbar [role='toolbar'] > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.laraloop-table-controls {
+  width: 100%;
+  min-width: 0;
+}

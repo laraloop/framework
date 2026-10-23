@@ -1,3 +1,4 @@
+import { Send } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
 import '@laraloop/core/style.css';
 import { ParagraphTitle } from './extensions/ParagraphTitle';
@@ -7,6 +8,7 @@ import {
     type SegmentedSelectOptions,
 } from './extensions/SegmentedSelectEditor';
 void createLaraloopApp({
+    theme: { icons: { 'app:publish': <Send /> } },
     configure({ registerField, registerFilter }) {
         registerFilter<SegmentedSelectOptions>('app:segmented-select', {
             Editor: SegmentedSelectEditor,

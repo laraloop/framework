@@ -56,7 +56,8 @@ Registration does not grant server permissions. Generic TypeScript parameters ar
 validation of a PHP payload.
 
 Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
-`EntryData`, `DetailData`, and `RegistryConfigurator`. The [PHP package](../README.md) describes
+`EntryData`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row
+links; page actions provide header/bulk catalogs while the structural Index link remains separate. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
 ## Custom filter editors
@@ -76,3 +77,25 @@ consumer with its peers. It runs TypeScript and Vite without a workspace or sour
 This is a development archive, not a published release. Commercial distribution remains separate.
 
 For development, follow the [Playground guide](../../../apps/playground/README.md).
+
+## Action icons and feedback
+
+The bootstrap provides `laraloop:create`, `laraloop:view` and `laraloop:edit`, alongside native
+Astryx icons. Override or add icons through the native theme contract:
+
+```tsx
+import { createLaraloopApp } from '@laraloop/core';
+import { Send } from 'lucide-react';
+import '@laraloop/core/style.css';
+
+void createLaraloopApp({ theme: { icons: { 'app:publish': <Send /> } } });
+```
+
+Declare `lucide-react` directly in the host when importing it. The core bundles its three imports
+and does not require a new Lucide peer. `LaraloopTheme` exposes only `icons`. Native Theme and
+LayerProvider supply layers and toast; no additional icon registry is needed.
+
+Public action types are `ActionData`, `ActionOrigin`, `ActionTarget`, `ActionInvocation`,
+`ActionSubmission`, `ActionFormData` and `BulkSelection`. Actions use the existing Form renderers.
+Selection is local to the page; parameters, confirmation and feedback use native Astryx surfaces.
+See the [PHP action API](../README.md#resource-actions) for permissions and execution semantics.

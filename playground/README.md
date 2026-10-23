@@ -1,6 +1,6 @@
 # Laraloop Playground
 
-A real Laravel host for the Foundation, with SQLite posts, session authentication and policies.
+A real Laravel host for Laraloop, with SQLite posts, session authentication and policies.
 Use synthetic local data only. All commands below run from the monorepo root.
 
 ## Requirements and installation
@@ -140,7 +140,8 @@ TextArea field extension. The segmented choice is sent only on Apply; removing i
 The manual database is preserved: its current contents determine available results. Do not reseed
 it for this feature. Browser tests select `TableQuerySeeder` through the fixture's `seeder` option;
 Foundation tests retain their default scenario. The protected `foundation:database --reset`
-command accepts only `--seeder=FoundationSeeder` or `--seeder=TableQuerySeeder` and still refuses
+command accepts `--seeder=FoundationSeeder`, `--seeder=TableQuerySeeder` or
+`--seeder=ResourceActionsSeeder` and still refuses
 any database other than the designated browser SQLite. The scenario has 27 editor-owned posts,
 including duplicate titles, independent status/boolean combinations and fixed dates around
 20–22 October 2026, plus a matching record belonging to another user.
@@ -158,7 +159,33 @@ pnpm test:browser
 pnpm test:consumer
 ```
 
-The browser suite includes both Foundation and Table query. Its mobile evidence is saved to
+The browser suite includes Foundation, Table query and Resource Actions. Its mobile evidence is saved to
 ignored `storage/app/table-query-mobile.png`. The consumer check also compiles a typed custom
 filter registration from the packed public exports. See the
 [Table query developer report](../../specs/002-table-query/review.md) for executed checks and limits.
+
+## Resource Actions scenario
+
+The same PostResource now declares Create/View/Edit and record, standalone and bulk commands:
+
+- **Feature** is a direct record command; **Publish** opens a Date parameter Form and preserves
+  its values after validation errors. Already published posts show a disabled action and reason.
+- **New draft** is standalone. **Open host** performs a full document navigation.
+- **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
+- Select visible rows, cross pages or change sort, then choose **Select all results** if desired.
+  Unchecking a row in global mode excludes it. **Publish all selected** blocks on any denial;
+  **Publish selected** skips denied records and reports their count. **Clear selection** restores search.
+- Narrow header/row/bulk spaces expose **More actions**. Use keyboard navigation and Escape;
+  opening a Form from overflow keeps it mounted independently of the trigger.
+
+Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
+The browser fixture selects `ResourceActionsSeeder` explicitly: 26 numbered owned posts, two
+already published (02 and 24), one owned post outside the numbered search, and a foreign match.
+Reset still requires the verified, designated browser database. A separate exploration preview
+and its restart instructions are recorded in the [003 developer report](../../specs/003-resource-actions/review.md).
+
+The four Action journeys cover parameters/unsaved Edit state, standalone/destructive navigation,
+bulk selection and denials, preparation cancellation/late response/session recovery, keyboard,
+mobile overflow and flash history. A 200 HTML preparation response is rejected as a load failure.
+The screenshot is saved to ignored `storage/app/resource-actions-mobile.png`.
+The tarball consumer includes Action types and host icon overrides alongside Field/Filter smoke checks.

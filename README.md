@@ -87,7 +87,7 @@ with the primary key appended as a stable ordering criterion. There is no delete
 
 ## Values and persistence
 
-`FormContext` contains the operation (`create` or `edit`) and model. Override `createForm()`
+`FormContext` contains the operation (`create`, `edit` or `action`); CRUD requires a model. Override `createForm()`
 or `editForm()` to replace the common form completely. `onlyOnCreate()` / `onlyOnEdit()` remove
 a field from presentation, validation and assignment for the other operation.
 
@@ -98,7 +98,7 @@ empty-string normalization applies on submission. Only participating validated f
 through Eloquent attributes; the controller saves once after complete validation. The host remains
 responsible for ownership/defaults, policies, casts and model events.
 
-Validation uses normal Laravel/Inertia redirects. The form retains invalid input, focuses the first
+CRUD validation uses normal Laravel/Inertia redirects and the `laraloopResource` error bag. The form retains invalid input, focuses the first
 invalid control, and resynchronizes with server-confirmed values after success. Switching panel,
 registration, operation or record creates a distinct form instance. Astryx owns native DateInput
 draft behavior; there is no general client validator or blur coordinator.
@@ -204,3 +204,83 @@ the token summary. Native controls require no frontend registry entry.
 See the [segmented PHP filter](../../apps/playground/app/Laraloop/Filters/SegmentedSelectFilter.php)
 and [React editor](../../apps/playground/resources/js/extensions/SegmentedSelectEditor.tsx).
 No editor is loaded from a browser-supplied module name; registrations belong to each app runtime.
+
+## Resource actions
+
+Declare every action in `Resource::actions(): array` (empty by default), including navigation:
+
+```php
+use App\Models\Post;
+use Laraloop\Actions\{Action, CreateAction, ViewAction, EditAction};
+use Laraloop\Forms\Fields\Date;
+use Laraloop\Forms\Form;
+
+public function actions(): array
+{
+    return [
+        CreateAction::make()->icon('laraloop:create'),
+        ViewAction::make()->icon('laraloop:view')->iconButton(),
+        EditAction::make()->icon('laraloop:edit'),
+        Action::make('publish')->label(__('Publish'))->authorize('publish')
+            ->disabledWhenUnauthorized()->onPages('index', 'detail', 'edit')
+            ->form(Form::make()->fields([
+                Date::make('published_on')->rules(['required']),
+            ]))
+            ->fillForm(fn (Post $record): array => ['published_on' => $record->published_on])
+            ->action(function (Post $record, array $data): void {
+                $record->update(['status' => 'published', 'published_on' => $data['published_on']]);
+            })
+            ->successMessage(__('Post published.')),
+    ];
+}
+```
+
+Names contain ASCII letters, digits, underscore or hyphen and are unique within a Resource.
+Labels are supplied as translated text; custom actions otherwise use their name. Default targets
+are records; `bulk()` receives an Eloquent Collection and `standalone()` receives no model.
+Command callbacks receive `(Model $record, array $data)`, `(Collection $records, array $data)` or
+`(array $data)` respectively. They return nothing or a Laravel RedirectResponse. Form/fillForm
+factories receive the record, Collection or no arguments. There is no implicit injection.
+
+Custom record actions appear on Index and Detail by default; `onPages(...)` replaces that list.
+View defaults to Index, Edit to Index/Detail, and Create, standalone and bulk to Index only.
+`url(string|Closure)` creates a document link; Create/View/Edit use Inertia and the current
+registration's generated URLs. A link cannot have a Form or confirmation. `destructive()`
+implies confirmation; `requiresConfirmation()` adds it separately. Parameters and confirmation
+share one native Dialog. `dialogTitle()`, `dialogDescription()`, `confirmLabel()` and
+`cancelLabel()` customize text. There is no predefined delete action; callbacks own their effects
+and redirect after removing the originating record.
+
+`authorize()` uses the declared model policy ability. Standalone commands require an explicit
+ability. Otherwise record/bulk actions use `runAction`, or `runDestructiveAction` when destructive;
+only a missing method without a Gate decision falls back to `update` or `delete`. A denied record
+action is hidden unless `disabledWhenUnauthorized()` is enabled; a custom denial message is
+shown accessibly. Special denial statuses, including 404, remain hidden and are preserved by the
+endpoint. UI visibility is never authorization: GET preparation and POST execution check again.
+
+`GET {base}/_actions/{action}/form` returns authorized parameters on demand, without effects.
+`POST {base}/_actions/{action}` reconstructs and validates the Form and invokes the callback once.
+`fillForm()` is explicit and defaults to an empty array: an attribute with the same name is never
+read or saved implicitly. `Form::toData($context, $values)` prepares supplied values even for `[]`.
+Field extensions can override `prepareValue(mixed $value): mixed` for both explicit parameters
+and CRUD; existing `resolve(Model)` overrides still work in CRUD. `onlyOnCreate()`/`onlyOnEdit()`
+do not participate in actions. Only validated fields reach the callback; `_action` is reserved.
+The `laraloopAction` error bag preserves parameters after errors and leaves unsaved Edit values intact.
+
+Bulk selection uses explicit route keys across pages, or confirmed Index criteria plus exclusions.
+Explicit keys resolve in the common query; all results use common + Index queries with validated
+Table criteria, without pagination. No list of every ID is downloaded. Every record is authorized
+before the single callback: the default blocks all on any denial; `skipUnauthorizedRecords()`
+removes denied records and reports their count. Missing/out-of-scope explicit keys stop execution,
+even with skip enabled. Empty selections never mean all. The collection is resolved again at POST;
+there is no built-in cap, chunking, transaction, queue or retry. Callbacks own those policies.
+
+`Laraloop\Notifications\Notification::make($message)->success()->toast()` uses native Inertia
+flash. `warning()`, `error()` and `banner()` are also available; default tone is info. One entry
+per destination is kept. Success appears only after the callback returns; a callback toast takes
+precedence over the generic success. Excluded records use a warning Banner, without claiming a
+modified-record count. Feedback is not replayed by Back/Forward.
+
+The [Playground catalog](../../apps/playground/app/Laraloop/PostResource.php) demonstrates record,
+standalone, destructive and bulk actions. See the [003 report](../../specs/003-resource-actions/review.md)
+for qualification and remaining limits.

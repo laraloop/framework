@@ -8,7 +8,7 @@ export class ResourceIndexPage {
     return this.page.locator('tbody tr');
   }
   get titles() {
-    return this.rows.locator('td:first-child');
+    return this.rows.locator('td:nth-child(2)');
   }
   get search() {
     return this.page.getByRole('combobox', { name: 'Search', exact: true });
@@ -48,6 +48,45 @@ export class ResourceIndexPage {
       operator: string;
       value: { type: string; value?: unknown };
     }[];
+  }
+  row(title: string) {
+    return this.rows.filter({
+      has: this.page.getByRole('cell', { name: title, exact: true }),
+    });
+  }
+  async select(title: string, selected = true) {
+    await this.row(title).getByRole('checkbox').setChecked(selected);
+  }
+  async action(label: string, title?: string) {
+    if (!title) await this.page.waitForURL((url) => url.pathname === this.path);
+    const scope = title
+      ? this.row(title)
+      : this.page.locator('.laraloop-header-actions');
+    const trigger = scope
+      .getByRole('button', { name: label, exact: true })
+      .or(scope.getByRole('link', { name: label, exact: true }));
+    if (await trigger.isVisible()) await trigger.click();
+    else {
+      await scope
+        .getByRole('button', { name: 'More actions', exact: true })
+        .click();
+      await this.page
+        .getByRole('menuitem', { name: label, exact: true })
+        .click();
+    }
+  }
+  async bulkAction(label: string) {
+    const toolbar = this.page.getByRole('toolbar', { name: 'Table actions' });
+    const trigger = toolbar.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible()) await trigger.click();
+    else {
+      await toolbar
+        .getByRole('button', { name: 'More actions', exact: true })
+        .click();
+      await this.page
+        .getByRole('menuitem', { name: label, exact: true })
+        .click();
+    }
   }
   async goto() {
     await this.page.goto(this.path);

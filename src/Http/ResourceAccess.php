@@ -13,24 +13,51 @@ final class ResourceAccess
     public function __construct(private readonly Gate $gate) {}
 
     /** @param class-string<Model>|Model $subject */
-    public function allows(string $ability, string|Model $subject): bool
+    public function decision(string $ability, string|Model $subject, bool $useActionFallback = false): Response
     {
         $policy = $this->gate->getPolicyFor($subject);
         if ($policy === null) {
-            return false;
+            return Response::deny(__('Not allowed'));
         }
         // raw() preserves a missing decision, unlike allows()/inspect().
         $result = $this->gate->raw($ability, $subject);
         if ($result !== null) {
-            return $result instanceof Response ? $result->allowed() : (bool) $result;
+            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('Not allowed')));
         }
 
-        return $ability === 'viewAny' && ! method_exists($policy, 'viewAny');
+        if (! method_exists($policy, $ability)) {
+            if ($ability === 'viewAny') {
+                return Response::allow();
+            }
+            $fallback = $useActionFallback ? match ($ability) {
+                'runAction' => 'update',
+                'runDestructiveAction' => 'delete',
+                default => null,
+            } : null;
+            if ($fallback !== null) {
+                return $this->decision($fallback, $subject);
+            }
+        }
+
+        return Response::deny(__('Not allowed'));
+    }
+
+    public static function message(Response $decision): string
+    {
+        $message = $decision->message();
+
+        return is_string($message) && $message !== '' ? $message : __('Not allowed');
+    }
+
+    /** @param class-string<Model>|Model $subject */
+    public function allows(string $ability, string|Model $subject, bool $useActionFallback = false): bool
+    {
+        return $this->decision($ability, $subject, $useActionFallback)->allowed();
     }
 
     /** @param class-string<Model>|Model $subject */
     public function authorize(string $ability, string|Model $subject): void
     {
-        abort_unless($this->allows($ability, $subject), 403);
+        $this->decision($ability, $subject)->authorize();
     }
 }

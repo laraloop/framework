@@ -42,7 +42,7 @@ class ResourceTest extends TestCase
     {
         $this->actingAs($this->user());
         $post = $this->record(['is_featured' => true, 'published_on' => '2026-10-22', 'creation_note' => 'Keep']);
-        $this->from('/admin/posts/'.$post->id.'/edit')->patch('/admin/posts/'.$post->id, ['title' => 'Changed', 'status' => 'invalid', 'is_featured' => false, 'published_on' => null])->assertSessionHasErrors('status');
+        $this->from('/admin/posts/'.$post->id.'/edit')->patch('/admin/posts/'.$post->id, ['title' => 'Changed', 'status' => 'invalid', 'is_featured' => false, 'published_on' => null])->assertSessionHasErrors('status', errorBag: 'laraloopResource');
         $this->assertSame('First post', $post->fresh()->title);
         $this->assertTrue($post->fresh()->is_featured);
         $this->patch('/admin/posts/'.$post->id, ['title' => 'Saved', 'status' => 'draft', 'is_featured' => false, 'published_on' => null, 'user_id' => 99, 'id' => 800, 'creation_note' => 'Overwrite'])->assertRedirect('/admin/posts/'.$post->id.'/edit');
@@ -76,7 +76,7 @@ class ResourceTest extends TestCase
             $this->patch('/admin/posts/'.$post->id, ['title' => 'Attack'])->assertForbidden();
         }
         $this->actingAs($this->user(['manage_posts' => false]));
-        $this->page('/admin/posts/'.$post->id)->assertOk()->assertJsonMissingPath('props.links.edit');
+        $this->page('/admin/posts/'.$post->id)->assertOk()->assertJsonCount(0, 'props.actions.header');
         $this->page('/admin/posts/create')->assertForbidden();
         $this->page('/admin/posts/'.$post->id.'/edit')->assertForbidden();
         $this->post('/admin/posts', ['title' => 'Attack'])->assertForbidden();
@@ -109,7 +109,7 @@ class ResourceTest extends TestCase
         $this->actingAs($this->user());
         $post = $this->record();
         Gate::policy(Post::class, MissingMethodsPolicy::class);
-        $this->page('/admin/posts')->assertOk()->assertJsonMissingPath('props.links.create');
+        $this->page('/admin/posts')->assertOk()->assertJsonCount(0, 'props.actions.header');
         $this->page('/admin/posts/'.$post->id)->assertForbidden();
         $this->page('/admin/posts/create')->assertForbidden();
         Gate::before(fn ($user, $ability) => $ability === 'viewAny' ? false : null);

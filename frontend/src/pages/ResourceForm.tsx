@@ -1,8 +1,10 @@
 import { useRef } from 'react';
 import { Button, VStack, Text } from '@astryxdesign/core';
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { AppShell } from '../layout/AppShell';
-import { useRuntime } from '../bootstrap/context';
+import { FormFields } from '../forms/FormFields';
+import { ActionList } from '../actions/ActionList';
+import { useActions } from '../actions/useActions';
 import type { FormData, FieldValue } from '../forms/types';
 import type { PageProps } from './types';
 type Props = PageProps & {
@@ -15,7 +17,11 @@ export function ResourceForm(page: Props) {
   return <FormInstance key={page.formKey} {...page} />;
 }
 function FormInstance(page: Props) {
-  const runtime = useRuntime();
+  const actions = useActions({
+    origin: page.operation === 'edit' ? { page: 'edit' } : null,
+    originUrl: usePage().url,
+    ui: page.ui,
+  });
   const form = useForm<Record<string, FieldValue>>(page.form.values);
   const element = useRef<HTMLFormElement>(null);
   return (
@@ -30,25 +36,25 @@ function FormInstance(page: Props) {
             as={Link}
             variant="secondary"
           />
-          {page.links.view && (
-            <Button
-              label={page.ui.view}
-              href={page.links.view}
-              as={Link}
-              variant="secondary"
-            />
-          )}
+          <ActionList
+            actions={page.actions.header}
+            onAction={actions.open}
+            disabled={form.processing || actions.processing}
+            moreLabel={page.ui.moreActions}
+          />
         </>
       }
     >
+      {actions.error}
       <form
         ref={element}
         className="laraloop-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (form.processing) return;
+          if (form.processing || actions.processing) return;
           form.submit(page.submit.method, page.submit.url, {
+            errorBag: 'laraloopResource',
             onSuccess: (response) => {
               const confirmed = response.props as unknown as Props;
               if (confirmed.formKey === page.formKey) {
@@ -71,24 +77,18 @@ function FormInstance(page: Props) {
               <Text>{page.ui.errors}</Text>
             </div>
           )}
-          {page.form.fields.map((field) => {
-            const Renderer = runtime.field(field.type);
-            return (
-              <Renderer
-                key={field.name}
-                field={field}
-                value={form.data[field.name]}
-                onChange={(value) => form.setData(field.name, value)}
-                error={form.errors[field.name]}
-                disabled={form.processing}
-              />
-            );
-          })}
+          <FormFields
+            fields={page.form.fields}
+            values={form.data}
+            errors={form.errors}
+            onChange={(name, value) => form.setData(name, value)}
+            processing={form.processing || actions.processing}
+          />
           <div>
             <Button
               label={page.ui.save}
               type="submit"
-              isDisabled={form.processing}
+              isDisabled={form.processing || actions.processing}
               isLoading={form.processing}
             />
           </div>
@@ -99,6 +99,7 @@ function FormInstance(page: Props) {
           )}
         </VStack>
       </form>
+      {actions.surface}
     </AppShell>
   );
 }

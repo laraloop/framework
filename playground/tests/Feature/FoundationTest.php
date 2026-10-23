@@ -78,7 +78,7 @@ class FoundationTest extends TestCase
         $this->assertTrue($post->is_featured);
         $this->assertSame('2026-10-22', $post->published_on->format('Y-m-d'));
         $this->assertSame(1, $saved);
-        $this->from('/admin/posts/1/edit')->patch('/admin/posts/1', ['title' => '', 'status' => 'draft', 'published_on' => '2026-02-31', 'is_featured' => 'no'])->assertSessionHasErrors(['title', 'published_on', 'is_featured']);
+        $this->from('/admin/posts/1/edit')->patch('/admin/posts/1', ['title' => '', 'status' => 'draft', 'published_on' => '2026-02-31', 'is_featured' => 'no'])->assertSessionHasErrors(['title', 'published_on', 'is_featured'], errorBag: 'laraloopResource');
         $this->assertSame(1, $saved);
         $this->patch('/admin/posts/1', ['title' => 'Updated', 'status' => 'draft', 'published_on' => '', 'is_featured' => false])->assertRedirect('/admin/posts/1/edit');
         $post->refresh();

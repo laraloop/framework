@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class PostPolicy
 {
@@ -27,5 +28,29 @@ class PostPolicy
     public function update(User $user, Post $post): bool
     {
         return $user->can_manage_posts && $post->user_id === $user->id;
+    }
+
+    public function publish(User $user, Post $post): Response
+    {
+        if (! $this->update($user, $post)) {
+            return Response::deny();
+        }
+
+        return $post->status === 'draft' ? Response::allow() : Response::deny(__('This post is already published.'));
+    }
+
+    public function publishMany(User $user, Post $post): Response
+    {
+        return $this->publish($user, $post);
+    }
+
+    public function createDraft(User $user): bool
+    {
+        return $this->create($user);
+    }
+
+    public function delete(User $user, Post $post): bool
+    {
+        return $this->update($user, $post);
     }
 }

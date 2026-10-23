@@ -12,6 +12,7 @@ class TestProvider extends ServiceProvider
     {
         Gate::define('accessLaraloopPanel', fn (User $user) => $user->panel !== false);
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::policy(RoutePost::class, PostPolicy::class);
         $panels->register(TestPanel::make());
     }
 }

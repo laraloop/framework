@@ -7,7 +7,7 @@ import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string;
-  seeder: 'FoundationSeeder' | 'TableQuerySeeder';
+  seeder: 'FoundationSeeder' | 'TableQuerySeeder' | 'ResourceActionsSeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;

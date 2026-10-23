@@ -1,0 +1,344 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Laraloop\Actions;
+
+use Closure;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
+use Laraloop\Forms\Form;
+
+class Action
+{
+    protected string $target = 'record';
+
+    protected ?string $navigation = null;
+
+    protected ?string $ability = null;
+
+    protected ?string $label = null;
+
+    protected ?string $icon = null;
+
+    protected bool $iconOnly = false;
+
+    protected bool $destructive = false;
+
+    protected bool $confirmation = false;
+
+    protected bool $skipUnauthorized = false;
+
+    protected bool $disabledUnauthorized = false;
+
+    /** @var list<string>|null */
+    protected ?array $pages = null;
+
+    private bool $conflictingTargets = false;
+
+    private ?Closure $callback = null;
+
+    private string|Closure|null $url = null;
+
+    private Form|Closure|null $form = null;
+
+    /** @var array<string, mixed>|Closure|null */
+    private array|Closure|null $values = null;
+
+    private ?string $dialogTitle = null;
+
+    private ?string $dialogDescription = null;
+
+    private ?string $confirmLabel = null;
+
+    private ?string $cancelLabel = null;
+
+    private ?string $successMessage = null;
+
+    final public function __construct(public readonly string $name)
+    {
+        if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name)) {
+            throw new InvalidArgumentException('Invalid action name.');
+        }
+        $this->setUp();
+    }
+
+    protected function setUp(): void {}
+
+    public static function make(string $name): static
+    {
+        return new static($name);
+    }
+
+    public function label(string $label): static
+    {
+        $this->label = $label;
+
+        return $this;
+    }
+
+    public function icon(string $icon): static
+    {
+        $this->icon = $icon;
+
+        return $this;
+    }
+
+    public function iconButton(): static
+    {
+        $this->iconOnly = true;
+
+        return $this;
+    }
+
+    public function authorize(string $ability): static
+    {
+        $this->ability = $ability;
+
+        return $this;
+    }
+
+    public function action(Closure $callback): static
+    {
+        $this->callback = $callback;
+
+        return $this;
+    }
+
+    public function url(string|Closure $url): static
+    {
+        $this->url = $url;
+
+        return $this;
+    }
+
+    public function form(Form|Closure $form): static
+    {
+        $this->form = $form;
+
+        return $this;
+    }
+
+    /** @param array<string, mixed>|Closure $values */
+    public function fillForm(array|Closure $values): static
+    {
+        $this->values = $values;
+
+        return $this;
+    }
+
+    public function skipUnauthorizedRecords(): static
+    {
+        $this->skipUnauthorized = true;
+
+        return $this;
+    }
+
+    public function disabledWhenUnauthorized(): static
+    {
+        $this->disabledUnauthorized = true;
+
+        return $this;
+    }
+
+    public function onPages(string ...$pages): static
+    {
+        $this->pages = array_values($pages);
+
+        return $this;
+    }
+
+    public function requiresConfirmation(): static
+    {
+        $this->confirmation = true;
+
+        return $this;
+    }
+
+    public function destructive(): static
+    {
+        $this->destructive = true;
+        $this->confirmation = true;
+
+        return $this;
+    }
+
+    public function dialogTitle(string $title): static
+    {
+        $this->dialogTitle = $title;
+
+        return $this;
+    }
+
+    public function dialogDescription(string $description): static
+    {
+        $this->dialogDescription = $description;
+
+        return $this;
+    }
+
+    public function confirmLabel(string $label): static
+    {
+        $this->confirmLabel = $label;
+
+        return $this;
+    }
+
+    public function cancelLabel(string $label): static
+    {
+        $this->cancelLabel = $label;
+
+        return $this;
+    }
+
+    public function successMessage(string $message): static
+    {
+        $this->successMessage = $message;
+
+        return $this;
+    }
+
+    public function bulk(): static
+    {
+        return $this->changeTarget('bulk');
+    }
+
+    public function standalone(): static
+    {
+        return $this->changeTarget('standalone');
+    }
+
+    private function changeTarget(string $target): static
+    {
+        $this->conflictingTargets = $this->conflictingTargets || ($this->target !== 'record' && $this->target !== $target);
+        $this->target = $target;
+
+        return $this;
+    }
+
+    public function validate(): void
+    {
+        $link = $this->isLink();
+        $invalid = $this->conflictingTargets
+            || ($this->navigation !== null && ($this->callback !== null || $this->url !== null || $this->target !== ($this->navigation === 'create' ? 'standalone' : 'record')))
+            || ($this->navigation !== null && $this->ability !== match ($this->navigation) {
+                'create' => 'create', 'show' => 'view', default => 'update'
+            })
+            || ($this->navigation === null && (($this->callback === null) === ($this->url === null)))
+            || ($link && ($this->target === 'bulk' || $this->form !== null || $this->confirmation))
+            || ($this->values !== null && $this->form === null)
+            || ($this->target === 'standalone' && $this->ability === null)
+            || ($this->ability !== null && trim($this->ability) === '')
+            || ($this->pages !== null && ($this->target !== 'record' || array_diff($this->pages, ['index', 'detail', 'edit']) !== []))
+            || ($this->skipUnauthorized && $this->target !== 'bulk')
+            || ($this->disabledUnauthorized && $this->target !== 'record')
+            || ($this->iconOnly && ($this->icon === null || trim($this->icon) === ''));
+        if ($invalid) {
+            throw new InvalidArgumentException('Invalid action configuration: '.$this->name);
+        }
+    }
+
+    public function target(): string
+    {
+        return $this->target;
+    }
+
+    public function isLink(): bool
+    {
+        return $this->navigation !== null || $this->url !== null;
+    }
+
+    public function navigation(): ?string
+    {
+        return $this->navigation;
+    }
+
+    public function hasForm(): bool
+    {
+        return $this->form !== null;
+    }
+
+    public function skipsUnauthorized(): bool
+    {
+        return $this->skipUnauthorized;
+    }
+
+    public function showsUnauthorized(): bool
+    {
+        return $this->disabledUnauthorized;
+    }
+
+    public function usesDefaultAuthorization(): bool
+    {
+        return $this->ability === null;
+    }
+
+    public function ability(): string
+    {
+        return $this->ability ?? ($this->destructive ? 'runDestructiveAction' : 'runAction');
+    }
+
+    public function successText(): string
+    {
+        return $this->successMessage ?? __('Operation completed');
+    }
+
+    public function labelText(): string
+    {
+        return $this->label ?? $this->name;
+    }
+
+    /** @return list<string> */
+    public function pages(): array
+    {
+        return $this->pages ?? ($this->target !== 'record' || $this->navigation === 'show' ? ['index'] : ['index', 'detail']);
+    }
+
+    /** @return array<string, mixed> */
+    public function presentation(): array
+    {
+        return ['key' => $this->name, 'label' => $this->labelText(), 'icon' => $this->icon, 'iconOnly' => $this->iconOnly, 'destructive' => $this->destructive, 'target' => $this->target];
+    }
+
+    /** @return array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null */
+    public function dialog(): ?array
+    {
+        return $this->hasForm() || $this->confirmation ? [
+            'title' => $this->dialogTitle ?? $this->labelText(),
+            'description' => $this->dialogDescription ?? ($this->confirmation ? __('Confirm this operation.') : ''),
+            'confirmLabel' => $this->confirmLabel ?? $this->labelText(),
+            'cancelLabel' => $this->cancelLabel ?? __('Cancel'),
+        ] : null;
+    }
+
+    /** @param Model|Collection<int, Model>|null $subject */
+    public function destination(Model|Collection|null $subject): string
+    {
+        return $this->url instanceof Closure ? ($subject === null ? ($this->url)() : ($this->url)($subject)) : (string) $this->url;
+    }
+
+    /** @param Model|Collection<int, Model>|null $subject */
+    public function parameterForm(Model|Collection|null $subject): ?Form
+    {
+        return $this->form instanceof Closure ? ($subject === null ? ($this->form)() : ($this->form)($subject)) : $this->form;
+    }
+
+    /** @param Model|Collection<int, Model>|null $subject
+     * @return array<string, mixed> */
+    public function initialValues(Model|Collection|null $subject): array
+    {
+        return $this->values instanceof Closure ? ($subject === null ? ($this->values)() : ($this->values)($subject)) : ($this->values ?? []);
+    }
+
+    /** @param Model|Collection<int, Model>|null $subject
+     * @param array<string, mixed> $data */
+    public function run(Model|Collection|null $subject, array $data): mixed
+    {
+        if ($this->callback === null) {
+            throw new InvalidArgumentException('Cannot execute a navigation action.');
+        }
+
+        return $subject === null ? ($this->callback)($data) : ($this->callback)($subject, $data);
+    }
+}

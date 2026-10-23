@@ -24,17 +24,19 @@ final class TableQuery
     /** @var list<array{filter:Filter, value:mixed, operator:string}> */
     private array $criteria = [];
 
-    public function __construct(private readonly Table $table, Request $request)
+    /** @param Request|array<string, mixed> $parameters */
+    public function __construct(private readonly Table $table, Request|array $parameters)
     {
+        $parameters = $parameters instanceof Request ? $parameters->query() : $parameters;
         $this->data = new TableQueryData($table->searchConfig());
-        $page = $request->query('page', 1);
+        $page = array_key_exists('page', $parameters) ? $parameters['page'] : 1;
         $pageValidator = Validator::make(['page' => $page], ['page' => ['required', 'integer', 'min:1', 'max:'.intdiv(PHP_INT_MAX, 20)]]);
         $this->page = $pageValidator->fails() ? 1 : (int) $page;
         if ($pageValidator->fails()) {
             $this->error(null, __('Invalid page. Reset criteria to recover.'));
         }
-        if ($request->query->has('sort')) {
-            $sort = $request->query('sort');
+        if (array_key_exists('sort', $parameters)) {
+            $sort = $parameters['sort'];
             $columns = array_filter($table->getColumns(), fn ($column) => $column->isSortable());
             $allowed = array_column($columns, 'key');
             if (! is_string($sort) || ! in_array(str_starts_with($sort, '-') ? substr($sort, 1) : $sort, $allowed, true)) {
@@ -43,10 +45,10 @@ final class TableQuery
                 $this->data->requestedSort = $sort;
             }
         }
-        if (! $request->query->has('filters')) {
+        if (! array_key_exists('filters', $parameters)) {
             return;
         }
-        $json = $request->query('filters');
+        $json = $parameters['filters'];
         if (! is_string($json)) {
             $this->unrepresentable(null);
 
@@ -99,6 +101,16 @@ final class TableQuery
         if (! $representable) {
             $this->data->filters = [];
         }
+    }
+
+    /** @param array<string, mixed> $parameters */
+    public static function fromParameters(Table $table, array $parameters): self
+    {
+        if (array_key_exists('sort', $parameters) && $parameters['sort'] === null) {
+            unset($parameters['sort']);
+        }
+
+        return new self($table, $parameters);
     }
 
     /** Shape guards protect native renderers; application rules remain in Filter.

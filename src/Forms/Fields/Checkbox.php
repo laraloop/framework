@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Laraloop\Forms\Fields;
 
-use Illuminate\Database\Eloquent\Model;
-
 class Checkbox extends Field
 {
     public function type(): string
@@ -18,8 +16,8 @@ class Checkbox extends Field
         return ['boolean'];
     }
 
-    public function resolve(Model $record): bool
+    public function prepareValue(mixed $value): bool
     {
-        return (bool) parent::resolve($record);
+        return (bool) $value;
     }
 }

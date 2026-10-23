@@ -88,7 +88,12 @@ abstract class Field
 
     public function resolve(Model $record): mixed
     {
-        return $record->getAttribute($this->name);
+        return $this->prepareValue($record->getAttribute($this->name));
+    }
+
+    public function prepareValue(mixed $value): mixed
+    {
+        return $value;
     }
 
     public function fill(Model $record, mixed $value): void

@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Laraloop;
 
 use App\Models\Post;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Laraloop\Actions\Action;
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
@@ -31,6 +37,56 @@ class PostResource extends Resource
     protected static string $slug = 'posts';
 
     protected static string $model = Post::class;
+
+    public function actions(): array
+    {
+        return [
+            CreateAction::make()->icon('laraloop:create'),
+            ViewAction::make()->icon('laraloop:view')->iconButton()->onPages('index', 'edit'),
+            EditAction::make()->icon('laraloop:edit'),
+            Action::make('feature')->label(__('Feature'))->action(function (Post $record, array $data): void {
+                $record->update(['is_featured' => true]);
+            })->successMessage(__('Post featured.')),
+            Action::make('publish')->label(__('Publish'))->icon('app:publish')->authorize('publish')
+                ->disabledWhenUnauthorized()->onPages('index', 'detail', 'edit')
+                ->form(Form::make()->fields([Date::make('published_on')->label(__('Published on'))->rules(['required'])]))
+                ->fillForm(fn (Post $record): array => ['published_on' => $record->published_on])
+                ->action(function (Post $record, array $data): void {
+                    $record->update(['status' => 'published', 'published_on' => $data['published_on']]);
+                })->successMessage(__('Post published.')),
+            Action::make('publish-many')->label(__('Publish selected'))->bulk()->authorize('publishMany')->skipUnauthorizedRecords()->requiresConfirmation()
+                ->action(function (Collection $records, array $data): void {
+                    foreach ($records as $record) {
+                        $record->update(['status' => 'published']);
+                    }
+                }),
+            Action::make('publish-all-selected')->label(__('Publish all selected'))->bulk()->authorize('publishMany')->requiresConfirmation()
+                ->action(function (Collection $records, array $data): void {
+                    foreach ($records as $record) {
+                        $record->update(['status' => 'published']);
+                    }
+                }),
+            Action::make('feature-selected')->label(__('Feature selected'))->bulk()->action(function (Collection $records, array $data): void {
+                foreach ($records as $record) {
+                    $record->update(['is_featured' => true]);
+                }
+            }),
+            Action::make('new-draft')->label(__('New draft'))->standalone()->authorize('createDraft')
+                ->form(Form::make()->fields([Text::make('title')->label(__('Title'))->rules(['required', 'max:200'])]))->fillForm(['title' => ''])
+                ->action(function (array $data): void {
+                    Post::create(['title' => $data['title'], 'status' => 'draft']);
+                })
+                ->successMessage(__('Draft created.')),
+            Action::make('open-host')->label(__('Open host'))->standalone()->authorize('viewAny')->url('/host'),
+            Action::make('remove')->label(__('Remove'))->onPages('detail')->destructive()
+                ->dialogDescription(__('Remove this post from the database.'))
+                ->action(function (Post $record, array $data): RedirectResponse {
+                    $record->delete();
+
+                    return redirect('/admin/posts');
+                })->successMessage(__('Post removed.')),
+        ];
+    }
 
     public function label(): string
     {

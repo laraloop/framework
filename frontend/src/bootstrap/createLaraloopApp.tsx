@@ -1,7 +1,8 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { Theme } from '@astryxdesign/core/theme';
-import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+import { LayerProvider } from '@astryxdesign/core';
+import { createTheme, type LaraloopTheme } from './theme';
 import { createRuntime } from './runtime';
 import { RuntimeContext } from './context';
 import type { RegistryConfigurator } from './registry';
@@ -9,9 +10,13 @@ import { ResourceIndex } from '../pages/ResourceIndex';
 import { ResourceForm } from '../pages/ResourceForm';
 import { ResourceDetail } from '../pages/ResourceDetail';
 export function createLaraloopApp(
-  options: { configure?: (registry: RegistryConfigurator) => void } = {},
+  options: {
+    configure?: (registry: RegistryConfigurator) => void;
+    theme?: LaraloopTheme;
+  } = {},
 ) {
   const runtime = createRuntime(options.configure);
+  const theme = createTheme(options.theme);
   const pages = { ResourceIndex, ResourceForm, ResourceDetail };
   return createInertiaApp({
     resolve(name) {
@@ -20,10 +25,12 @@ export function createLaraloopApp(
     },
     setup({ el, App, props }) {
       createRoot(el).render(
-        <Theme theme={neutralTheme} mode="light">
-          <RuntimeContext value={runtime}>
-            <App {...props} />
-          </RuntimeContext>
+        <Theme theme={theme} mode="light">
+          <LayerProvider>
+            <RuntimeContext value={runtime}>
+              <App {...props} />
+            </RuntimeContext>
+          </LayerProvider>
         </Theme>,
       );
     },

@@ -34,19 +34,27 @@ final class Form
     /** @return list<Field> */
     private function participating(FormContext $context): array
     {
-        return array_values(array_filter($this->fields, fn (Field $field) => $field->participates($context)));
-    }
-
-    public function toData(FormContext $context): FormData
-    {
-        $fields = [];
-        $values = [];
-        foreach ($this->participating($context) as $field) {
-            $fields[] = $field->toData();
-            $values[$field->name] = $field->resolve($context->record);
+        $fields = array_values(array_filter($this->fields, fn (Field $field) => $field->participates($context)));
+        if ($context->operation === 'action' && in_array('_action', array_column($fields, 'name'), true)) {
+            throw new InvalidArgumentException('_action is reserved for action errors.');
         }
 
-        return new FormData($fields, $values);
+        return $fields;
+    }
+
+    /** @param array<string, mixed>|null $values */
+    public function toData(FormContext $context, ?array $values = null): FormData
+    {
+        $fields = [];
+        $prepared = [];
+        foreach ($this->participating($context) as $field) {
+            $fields[] = $field->toData();
+            $prepared[$field->name] = $values !== null || $context->record === null
+                ? $field->prepareValue($values[$field->name] ?? null)
+                : $field->resolve($context->record);
+        }
+
+        return new FormData($fields, $prepared);
     }
 
     /** @param array<string, mixed> $input
@@ -66,6 +74,9 @@ final class Form
     /** @param array<string, mixed> $validated */
     public function fill(FormContext $context, array $validated): void
     {
+        if ($context->record === null) {
+            throw new InvalidArgumentException('Cannot fill a form without a record.');
+        }
         foreach ($this->participating($context) as $field) {
             if (array_key_exists($field->name, $validated)) {
                 $field->fill($context->record, $validated[$field->name]);

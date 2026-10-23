@@ -2,17 +2,20 @@ import {
   Table,
   EmptyState,
   Pagination,
-  Button,
   HStack,
   Icon,
 } from '@astryxdesign/core';
 import type { TableQueryData } from '../filters/types';
 import {
   useTableSortable,
+  useTableSelection,
+  pixel,
   proportional,
   type TableColumn,
 } from '@astryxdesign/core/Table';
-import { Link } from '@inertiajs/react';
+import { ActionList } from '../actions/ActionList';
+import type { ActionData, BulkSelection } from '../actions/types';
+import { isSelected, selectKeys } from '../actions/selection';
 import { useRuntime } from '../bootstrap/context';
 import type { TableData, RowData } from './types';
 import type { PageProps } from '../pages/types';
@@ -22,14 +25,46 @@ export function ResourceTable({
   onSort,
   effectiveSort,
   ui,
+  selection,
+  onSelection,
+  onAction,
+  disabled,
 }: {
   table: TableData;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
   onPage: (page: number) => void;
   ui: PageProps['ui'];
+  selection?: BulkSelection;
+  onSelection: (value: BulkSelection) => void;
+  onAction: (action: ActionData) => void;
+  disabled: boolean;
 }) {
   const runtime = useRuntime();
+  const currentSelection = selection ?? { mode: 'ids' as const, ids: [] };
+  const checked = (item: RowData) => isSelected(currentSelection, item.key);
+  const selectionPlugin = useTableSelection<RowData>({
+    getIsItemSelected: checked,
+    getIsAllSelected: () => table.rows.length > 0 && table.rows.every(checked),
+    getIsIndeterminate: () =>
+      table.rows.some(checked) && !table.rows.every(checked),
+    getIsItemEnabled: () => !disabled,
+    getRowLabel: (item) => `#${item.key}`,
+    onSelectItem: ({ item, isSelected: selected }) => {
+      if (!disabled)
+        onSelection(selectKeys(currentSelection, [item.key], selected));
+    },
+    onSelectAll: ({ isAllSelected }) => {
+      if (!disabled)
+        onSelection(
+          selectKeys(
+            currentSelection,
+            table.rows.map((row) => row.key),
+            isAllSelected,
+          ),
+        );
+    },
+  });
   const sortPlugin = useTableSortable<RowData>({
     sort: effectiveSort?.key
       ? [
@@ -58,36 +93,23 @@ export function ResourceTable({
     },
   }));
   columns.push({
-    key: '_links',
+    key: '_actions',
     header: '',
-    width: proportional(1, { minWidth: 150 }),
+    width: pixel(210),
     renderCell: (item) => (
-      <HStack gap={1}>
-        {item.links.view && (
-          <Button
-            label={ui.view}
-            href={item.links.view}
-            as={Link}
-            variant="ghost"
-            size="sm"
-          />
-        )}
-        {item.links.edit && (
-          <Button
-            label={ui.edit}
-            href={item.links.edit}
-            as={Link}
-            variant="ghost"
-            size="sm"
-          />
-        )}
-      </HStack>
+      <ActionList
+        actions={item.actions}
+        onAction={onAction}
+        disabled={disabled}
+        moreLabel={ui.moreActions}
+      />
     ),
   });
   return (
     <>
       <Table
         plugins={{
+          ...(selection ? { selection: selectionPlugin } : {}),
           sort: {
             ...sortPlugin,
             transformHeaderCell: (props, column, index, columns) => {
