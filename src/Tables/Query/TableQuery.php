@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use JsonException;
 use Laraloop\Tables\Data\TableQueryData;
 use Laraloop\Tables\Filters\Filter;
+use Laraloop\Tables\Filters\PowerSearchValue;
 use Laraloop\Tables\Table;
 use LogicException;
 
@@ -84,7 +85,7 @@ final class TableQuery
             /** @var array<string, mixed> $value */
             $value = $conditions[$index]['value'];
             $operatorDefinition = array_values(array_filter($filter->toData()['operators'], fn ($operator) => $operator['key'] === $condition->operator))[0];
-            if (! $this->representable($value, $operatorDefinition['value']['type'])) {
+            if (! PowerSearchValue::representable($value, $operatorDefinition['value']['type'])) {
                 $this->unrepresentable($index);
                 $representable = false;
 
@@ -111,28 +112,6 @@ final class TableQuery
         }
 
         return new self($table, $parameters);
-    }
-
-    /** Shape guards protect native renderers; application rules remain in Filter.
-     * @param array<string, mixed> $value */
-    private function representable(array $value, string $type): bool
-    {
-        if (($value['type'] ?? null) !== $type) {
-            return false;
-        }
-
-        return match ($type) {
-            'empty' => true,
-            'string', 'enum', 'custom' => is_string($value['value'] ?? null),
-            'enum_list' => is_array($value['value'] ?? null) && array_is_list($value['value']) && count(array_filter($value['value'], 'is_string')) === count($value['value']),
-            'date_range' => $this->absoluteDate($value['value']['start'] ?? null) && $this->absoluteDate($value['value']['end'] ?? null),
-            default => false,
-        };
-    }
-
-    private function absoluteDate(mixed $part): bool
-    {
-        return is_array($part) && ($part['type'] ?? null) === 'ABSOLUTE' && (is_int($part['unixSeconds'] ?? null) || is_float($part['unixSeconds'] ?? null)) && $part['unixSeconds'] >= -62135596800 && $part['unixSeconds'] <= 253402214400;
     }
 
     private function error(?int $condition, string $message): void

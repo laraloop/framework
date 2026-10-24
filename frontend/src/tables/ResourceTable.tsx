@@ -1,4 +1,11 @@
 import {
+  ACTION_COLUMN_KEY,
+  columnIdentity,
+  dataColumnKey,
+  hasRowActions,
+} from './columns';
+import type { TableView } from './useTableView';
+import {
   Table,
   EmptyState,
   Pagination,
@@ -8,6 +15,8 @@ import {
 import type { TableQueryData } from '../filters/types';
 import {
   useTableSortable,
+  useTableColumnSettings,
+  useTableStickyColumns,
   useTableSelection,
   pixel,
   proportional,
@@ -21,6 +30,7 @@ import type { TableData, RowData } from './types';
 import type { PageProps } from '../pages/types';
 export function ResourceTable({
   table,
+  view,
   onPage,
   onSort,
   effectiveSort,
@@ -31,6 +41,7 @@ export function ResourceTable({
   disabled,
 }: {
   table: TableData;
+  view: TableView;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
   onPage: (page: number) => void;
@@ -83,37 +94,51 @@ export function ResourceTable({
     isMultiSortEnabled: false,
   });
   const columns: TableColumn<RowData>[] = table.columns.map((column) => ({
-    key: column.key,
-    header: column.label,
-    sortable: column.sortable,
+    ...columnIdentity(column),
     width: proportional(1, { minWidth: 140 }),
     renderCell: (item) => {
       const Cell = runtime.column(column.type);
       return <Cell column={column} cell={item.cells[column.key]} />;
     },
   }));
-  columns.push({
-    key: '_actions',
-    header: '',
-    width: pixel(210),
-    renderCell: (item) => (
-      <ActionList
-        actions={item.actions}
-        onAction={onAction}
-        disabled={disabled}
-        moreLabel={ui.moreActions}
-      />
-    ),
+  const showActions = hasRowActions(table.rows);
+  if (showActions)
+    columns.push({
+      key: ACTION_COLUMN_KEY,
+      header: '',
+      width: pixel(210),
+      renderCell: (item) => (
+        <ActionList
+          actions={item.actions}
+          onAction={onAction}
+          disabled={disabled}
+          moreLabel={ui.moreActions}
+        />
+      ),
+    });
+  const columnSettings = useTableColumnSettings<RowData>({
+    ...view.settings.columnSettingsConfig,
+    activeColumnKeys: [
+      ...view.settings.activeColumnKeys,
+      ...(showActions ? [ACTION_COLUMN_KEY] : []),
+    ],
   });
+  const sticky = useTableStickyColumns<RowData>(view.edges);
   return (
     <>
       <Table
+        density={view.density}
         plugins={{
+          columnSettings,
           ...(selection ? { selection: selectionPlugin } : {}),
           sort: {
             ...sortPlugin,
             transformHeaderCell: (props, column, index, columns) => {
-              if (!column.sortable && effectiveSort?.key === column.key) {
+              if (
+                !column.sortable &&
+                effectiveSort?.key != null &&
+                dataColumnKey(effectiveSort.key) === column.key
+              ) {
                 // A trusted default can target a visible column without enabling user sorting.
                 return {
                   ...props,
@@ -151,6 +176,7 @@ export function ResourceTable({
               );
             },
           },
+          sticky,
         }}
         data={table.rows}
         columns={columns}
@@ -161,7 +187,7 @@ export function ResourceTable({
         }
         emptyState={<EmptyState title={ui.empty} />}
       />
-      <div className="laraloop-pagination">
+      <HStack hAlign="end" paddingBlock={6}>
         {table.pagination.total > table.pagination.perPage && (
           <Pagination
             page={table.pagination.page}
@@ -170,7 +196,7 @@ export function ResourceTable({
             onChange={onPage}
           />
         )}
-      </div>
+      </HStack>
     </>
   );
 }

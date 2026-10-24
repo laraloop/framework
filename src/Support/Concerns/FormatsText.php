@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Laraloop\Support;
+namespace Laraloop\Support\Concerns;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;

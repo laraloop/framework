@@ -5,6 +5,7 @@ namespace Laraloop\Tests\Unit;
 use Illuminate\Validation\ValidationException;
 use Laraloop\Tables\Filters\BooleanFilter;
 use Laraloop\Tables\Filters\DateRangeFilter;
+use Laraloop\Tables\Filters\Operator;
 use Laraloop\Tables\Filters\SelectFilter;
 use Laraloop\Tests\TestCase;
 
@@ -13,26 +14,26 @@ class FilterTest extends TestCase
     public function test_select_catalog_lists_zero_and_explicit_initial_operator(): void
     {
         $filter = SelectFilter::make('status')->options(['0' => 'Zero', 'draft' => 'Draft']);
-        $this->assertSame(['is'], $filter->getOperators());
-        $filter->operators(['is_not', 'is', 'is_one_of', 'is_null']);
-        $this->assertSame('is_not', $filter->toData()['defaultOperator']);
-        $this->assertSame('0', $filter->validate(['type' => 'enum', 'value' => '0'], 'is'));
-        $this->assertSame(['0', 'draft'], $filter->validate(['type' => 'enum_list', 'value' => ['0', 'draft']], 'is_one_of'));
-        $this->assertNull($filter->validate(['type' => 'empty'], 'is_null'));
+        $this->assertSame([Operator::IS], $filter->getOperators());
+        $filter->operators([Operator::IS_NOT, Operator::IS, Operator::IS_ONE_OF, Operator::IS_NULL]);
+        $this->assertSame(Operator::IS_NOT, $filter->toData()['defaultOperator']);
+        $this->assertSame('0', $filter->validate(['type' => 'enum', 'value' => '0'], Operator::IS));
+        $this->assertSame(['0', 'draft'], $filter->validate(['type' => 'enum_list', 'value' => ['0', 'draft']], Operator::IS_ONE_OF));
+        $this->assertNull($filter->validate(['type' => 'empty'], Operator::IS_NULL));
         foreach ([['type' => 'enum_list', 'value' => []], ['type' => 'enum_list', 'value' => ['unknown']]] as $value) {
-            $this->assertInvalid(fn () => $filter->validate($value, 'is_one_of'));
+            $this->assertInvalid(fn () => $filter->validate($value, Operator::IS_ONE_OF));
         }
-        $this->assertInvalid(fn () => $filter->validate(['type' => 'empty', 'value' => 'draft'], 'is_null'));
+        $this->assertInvalid(fn () => $filter->validate(['type' => 'empty', 'value' => 'draft'], Operator::IS_NULL));
         $this->expectException(\InvalidArgumentException::class);
-        $filter->operators(['between']);
+        $filter->operators([Operator::BETWEEN]);
     }
 
     public function test_boolean_is_explicit_and_custom_json_reuses_rules_without_mutating_definition(): void
     {
         $boolean = BooleanFilter::make('featured');
-        $this->assertFalse($boolean->validate(['type' => 'enum', 'value' => '0'], 'is'));
-        $this->assertTrue($boolean->validate(['type' => 'enum', 'value' => '1'], 'is'));
-        $this->assertInvalid(fn () => $boolean->validate(['type' => 'enum', 'value' => 'false'], 'is'));
+        $this->assertFalse($boolean->validate(['type' => 'enum', 'value' => '0'], Operator::IS));
+        $this->assertTrue($boolean->validate(['type' => 'enum', 'value' => '1'], Operator::IS));
+        $this->assertInvalid(fn () => $boolean->validate(['type' => 'enum', 'value' => 'false'], Operator::IS));
         $custom = new class('status') extends SelectFilter
         {
             protected function valueDefinition(string $operator): array
@@ -42,9 +43,9 @@ class FilterTest extends TestCase
         };
         $custom->options(['draft' => 'Draft']);
         $before = $custom->toData();
-        $this->assertSame('draft', $custom->validate(['type' => 'custom', 'value' => '"draft"'], 'is'));
+        $this->assertSame('draft', $custom->validate(['type' => 'custom', 'value' => '"draft"'], Operator::IS));
         foreach (['draft', 'null', 'false', '"other"', '["draft"]'] as $value) {
-            $this->assertInvalid(fn () => $custom->validate(['type' => 'custom', 'value' => $value], 'is'));
+            $this->assertInvalid(fn () => $custom->validate(['type' => 'custom', 'value' => $value], Operator::IS));
         }
         $this->assertSame($before, $custom->toData());
         $customBoolean = new class('featured') extends BooleanFilter
@@ -54,7 +55,7 @@ class FilterTest extends TestCase
                 return ['type' => 'custom'];
             }
         };
-        $this->assertFalse($customBoolean->validate(['type' => 'custom', 'value' => 'false'], 'is'));
+        $this->assertFalse($customBoolean->validate(['type' => 'custom', 'value' => 'false'], Operator::IS));
     }
 
     public function test_date_range_keeps_utc_day_and_rejects_incomplete_inverted_or_non_day_values(): void
@@ -63,10 +64,10 @@ class FilterTest extends TestCase
         $filter = DateRangeFilter::make('published_on');
         $day = strtotime('2026-10-22 UTC');
         $range = fn ($start, $end) => ['type' => 'date_range', 'value' => ['start' => ['type' => 'ABSOLUTE', 'unixSeconds' => $start], 'end' => ['type' => 'ABSOLUTE', 'unixSeconds' => $end]]];
-        $this->assertSame(['start' => '2026-10-22', 'end' => '2026-10-22'], $filter->validate($range($day, $day), 'between'));
-        $this->assertInvalid(fn () => $filter->validate($range($day, $day - 86400), 'between'));
-        $this->assertInvalid(fn () => $filter->validate($range($day + 1, $day + 86400), 'between'));
-        $this->assertInvalid(fn () => $filter->validate(['type' => 'date_range', 'value' => ['start' => ['type' => 'NOW']]], 'between'));
+        $this->assertSame(['start' => '2026-10-22', 'end' => '2026-10-22'], $filter->validate($range($day, $day), Operator::BETWEEN));
+        $this->assertInvalid(fn () => $filter->validate($range($day, $day - 86400), Operator::BETWEEN));
+        $this->assertInvalid(fn () => $filter->validate($range($day + 1, $day + 86400), Operator::BETWEEN));
+        $this->assertInvalid(fn () => $filter->validate(['type' => 'date_range', 'value' => ['start' => ['type' => 'NOW']]], Operator::BETWEEN));
     }
 
     private function assertInvalid(callable $callback): void

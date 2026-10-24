@@ -159,7 +159,7 @@ pnpm test:browser
 pnpm test:consumer
 ```
 
-The browser suite includes Foundation, Table query and Resource Actions. Its mobile evidence is saved to
+The browser suite includes Foundation, Table query, Resource Actions and UI consolidation. Its mobile evidence is saved to
 ignored `storage/app/table-query-mobile.png`. The consumer check also compiles a typed custom
 filter registration from the packed public exports. See the
 [Table query developer report](../../specs/002-table-query/review.md) for executed checks and limits.
@@ -181,11 +181,34 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
 The browser fixture selects `ResourceActionsSeeder` explicitly: 26 numbered owned posts, two
 already published (02 and 24), one owned post outside the numbered search, and a foreign match.
-Reset still requires the verified, designated browser database. A separate exploration preview
-and its restart instructions are recorded in the [003 developer report](../../specs/003-resource-actions/review.md).
+Reset still requires the verified, designated browser database. The current preview and environment
+are recorded in the [004 developer report](../../specs/004-ui-consolidation/review.md); temporary
+exploration assets from earlier sessions are not assumed to remain available.
 
-The four Action journeys cover parameters/unsaved Edit state, standalone/destructive navigation,
+The Action journeys cover parameters/unsaved Edit state, standalone/destructive navigation,
 bulk selection and denials, preparation cancellation/late response/session recovery, keyboard,
 mobile overflow and flash history. A 200 HTML preparation response is rejected as a load failure.
 The screenshot is saved to ignored `storage/app/resource-actions-mobile.png`.
 The tarball consumer includes Action types and host icon overrides alongside Field/Filter smoke checks.
+
+## UI consolidation scenario
+
+The same compiled preview now uses a persistent, collapsible Astryx shell. PostResource declares
+`icon(): ?string` as `app:posts`, registered with Lucide Newspaper in the host theme.
+Use existing manual data on port 8000; these presentation checks need no reseeding:
+
+1. Collapse the sidebar, open a Detail, move to Edit and return to Index. The sidebar stays collapsed.
+2. Scroll the list and try Back/Forward; navigation and the page heading remain in the shell.
+3. Open **View options**. Hide Status, move Published on with the arrows, change density and enable
+   either sticky edge. The last visible data column cannot be hidden. Checkbox and commands stay fixed
+   in their technical positions and do not appear in Columns.
+4. Search, sort and change page. View settings remain; switching Resource resets them. Selecting rows
+   reveals the existing bulk toolbar; clearing selection restores View options.
+5. At a narrow viewport, use native navigation and the View options bottom sheet. Sticky is temporarily
+   disabled. Returning to a wide viewport restores the chosen edges.
+
+The UI journeys reuse ResourceActionsSeeder on the isolated browser database. A DTO-only response
+fixture covers colliding column names and absent row commands without adding a test-only Resource,
+migration or API. Server authorization and queries remain covered by the PHP and existing journeys.
+The [004 developer report](../../specs/004-ui-consolidation/review.md) records actual qualification,
+preview state and UI items awaiting Human review.

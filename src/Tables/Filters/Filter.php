@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 abstract class Filter
@@ -74,9 +73,28 @@ abstract class Filter
     /** @return array<string, mixed> */
     public function toData(): array
     {
-        $labels = ['contains' => __('contains'), 'is' => __('is'), 'is_not' => __('is not'), 'is_one_of' => __('is one of'), 'is_not_one_of' => __('is not one of'), 'between' => __('between'), 'not_between' => __('not between'), 'is_null' => __('is null'), 'is_not_null' => __('is not null')];
+        $labels = [
+            Operator::CONTAINS => __('contains'),
+            Operator::IS => __('is'),
+            Operator::IS_NOT => __('is not'),
+            Operator::IS_ONE_OF => __('is one of'),
+            Operator::IS_NOT_ONE_OF => __('is not one of'),
+            Operator::BETWEEN => __('between'),
+            Operator::NOT_BETWEEN => __('not between'),
+            Operator::IS_NULL => __('is null'),
+            Operator::IS_NOT_NULL => __('is not null'),
+        ];
 
-        return ['key' => $this->name, 'label' => $this->getLabel(), 'defaultOperator' => $this->getOperators()[0], 'operators' => array_map(fn (string $operator) => ['key' => $operator, 'label' => $labels[$operator] ?? $operator, 'value' => $this->valueDefinition($operator)], $this->getOperators())];
+        return [
+            'key' => $this->name,
+            'label' => $this->getLabel(),
+            'defaultOperator' => $this->getOperators()[0],
+            'operators' => array_map(fn (string $operator) => [
+                'key' => $operator,
+                'label' => $labels[$operator] ?? $operator,
+                'value' => $this->valueDefinition($operator),
+            ], $this->getOperators()),
+        ];
     }
 
     /** Rules use `value` as their root, including nested values.
@@ -87,31 +105,7 @@ abstract class Filter
     final public function validate(array $native, string $operator): mixed
     {
         $type = $this->valueDefinition($operator)['type'];
-        $rules = ['type' => ['required', Rule::in([$type])]];
-        if ($type === 'empty') {
-            $rules['value'] = ['prohibited'];
-        } elseif ($type === 'date_range') {
-            $rules += ['value' => ['required', 'array:start,end'], 'value.start' => ['required', 'array:type,unixSeconds'], 'value.end' => ['required', 'array:type,unixSeconds']];
-            foreach (['start', 'end'] as $part) {
-                $rules["value.$part.type"] = ['required', Rule::in(['ABSOLUTE'])];
-                $rules["value.$part.unixSeconds"] = ['required', 'integer', 'between:-62135596800,253402214400', function (string $attribute, mixed $value, Closure $fail): void {
-                    if (is_numeric($value) && (float) $value % 86400 !== 0) {
-                        $fail(__('The date must be a UTC calendar day.'));
-                    }
-                }];
-            }
-        } elseif ($type === 'enum_list') {
-            $rules += ['value' => ['present', 'array', 'list'], 'value.*' => ['string']];
-        } else {
-            $rules['value'] = ['present', 'string', ...($type === 'custom' ? ['json'] : [])];
-        }
-        Validator::make($native, $rules)->validate();
-        $value = $native['value'] ?? null;
-        if ($type === 'custom') {
-            $value = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
-        } elseif ($type === 'date_range') {
-            $value = ['start' => gmdate('Y-m-d', (int) $value['start']['unixSeconds']), 'end' => gmdate('Y-m-d', (int) $value['end']['unixSeconds'])];
-        }
+        $value = PowerSearchValue::decode($native, $type);
         Validator::make(['value' => $value], $this->validationRules($operator), [], ['value' => $this->getLabel()])->validate();
 
         return $this->normalize($value, $operator);
@@ -129,9 +123,9 @@ abstract class Filter
         $query->where(function (Builder $nested) use ($value, $operator): void {
             if ($this->applyCallback !== null) {
                 ($this->applyCallback)($nested, $value, $operator);
-            } elseif ($operator === 'is_null') {
+            } elseif ($operator === Operator::IS_NULL) {
                 $nested->whereNull($nested->getModel()->qualifyColumn($this->name));
-            } elseif ($operator === 'is_not_null') {
+            } elseif ($operator === Operator::IS_NOT_NULL) {
                 $nested->whereNotNull($nested->getModel()->qualifyColumn($this->name));
             } else {
                 $this->applyValue($nested, $value, $operator);

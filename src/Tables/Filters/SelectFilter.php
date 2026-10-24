@@ -22,17 +22,17 @@ class SelectFilter extends Filter
 
     protected function supportedOperators(): array
     {
-        return ['is', 'is_not', 'is_one_of', 'is_not_one_of', 'is_null', 'is_not_null'];
+        return [Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF, Operator::IS_NULL, Operator::IS_NOT_NULL];
     }
 
     protected function defaultOperator(): string
     {
-        return 'is';
+        return Operator::IS;
     }
 
     protected function valueDefinition(string $operator): array
     {
-        if (in_array($operator, ['is_null', 'is_not_null'], true)) {
+        if (in_array($operator, [Operator::IS_NULL, Operator::IS_NOT_NULL], true)) {
             return ['type' => 'empty'];
         }
         $values = [];
@@ -40,27 +40,27 @@ class SelectFilter extends Filter
             $values[] = ['value' => (string) $value, 'label' => $label];
         }
 
-        return ['type' => in_array($operator, ['is_one_of', 'is_not_one_of'], true) ? 'enum_list' : 'enum', 'values' => $values];
+        return ['type' => in_array($operator, [Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF], true) ? 'enum_list' : 'enum', 'values' => $values];
     }
 
     public function validationRules(string $operator): array
     {
-        if (in_array($operator, ['is_null', 'is_not_null'], true)) {
+        if (in_array($operator, [Operator::IS_NULL, Operator::IS_NOT_NULL], true)) {
             return ['value' => ['prohibited']];
         }
         $choice = ['required', 'string', Rule::in(array_map('strval', array_keys($this->options)))];
 
-        return in_array($operator, ['is_one_of', 'is_not_one_of'], true) ? ['value' => ['required', 'array', 'list', 'min:1'], 'value.*' => $choice] : ['value' => $choice];
+        return in_array($operator, [Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF], true) ? ['value' => ['required', 'array', 'list', 'min:1'], 'value.*' => $choice] : ['value' => $choice];
     }
 
     protected function applyValue(Builder $query, mixed $value, string $operator): void
     {
         $attribute = $query->getModel()->qualifyColumn($this->name);
         match ($operator) {
-            'is' => $query->where($attribute, '=', $value),
-            'is_not' => $query->where($attribute, '!=', $value),
-            'is_one_of' => $query->whereIn($attribute, $value),
-            'is_not_one_of' => $query->whereNotIn($attribute, $value),
+            Operator::IS => $query->where($attribute, '=', $value),
+            Operator::IS_NOT => $query->where($attribute, '!=', $value),
+            Operator::IS_ONE_OF => $query->whereIn($attribute, $value),
+            Operator::IS_NOT_ONE_OF => $query->whereNotIn($attribute, $value),
             default => throw new \InvalidArgumentException('Unsupported Select operator.'),
         };
     }

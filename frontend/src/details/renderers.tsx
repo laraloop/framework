@@ -6,7 +6,7 @@ import {
   type TextContent,
   type DateContent,
   type BooleanContent,
-} from '../layout/contents';
+} from '../presentation/values';
 export function TextEntryContent({ entry }: EntryRendererProps<TextContent>) {
   return <TextValue {...entry.content} />;
 }

@@ -6,10 +6,14 @@ test('real index, pagination and detail', async ({
   detailPage,
 }) => {
   await expect(indexPage.rows).toHaveCount(20);
-  await expect(indexPage.titles.first()).toHaveText('Foundation post 01');
+  await expect((await indexPage.column('Title')).first()).toHaveText(
+    'Foundation post 01',
+  );
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(5);
-  await expect(indexPage.titles.last()).toHaveText('Foundation post 25');
+  await expect((await indexPage.column('Title')).last()).toHaveText(
+    'Foundation post 25',
+  );
   await indexPage.view('Foundation post 25');
   await expect(detailPage.values).toHaveText([
     'Foundation post 25',
@@ -76,6 +80,9 @@ test.describe('empty dataset', () => {
     ).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Pagination', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator('th[data-column-key="laraloop:actions"]'),
     ).toHaveCount(0);
   });
 });

@@ -2,7 +2,7 @@ import { Button } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ActionList } from '../actions/ActionList';
 import { useActions } from '../actions/useActions';
-import { AppShell } from '../layout/AppShell';
+import { ResourcePage } from '../layout/ResourcePage';
 import { Detail } from '../details/ResourceDetail';
 import type { DetailData } from '../details/types';
 import type { PageProps } from './types';
@@ -22,7 +22,7 @@ function DetailInstance(page: Props) {
     ui: page.ui,
   });
   return (
-    <AppShell
+    <ResourcePage
       page={page}
       title={`${page.resource.label} · #${page.recordKey}`}
       actions={
@@ -45,6 +45,6 @@ function DetailInstance(page: Props) {
       {actions.error}
       <Detail detail={page.detail} />
       {actions.surface}
-    </AppShell>
+    </ResourcePage>
   );
 }

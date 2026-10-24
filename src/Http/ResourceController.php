@@ -14,13 +14,12 @@ use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
 use Laraloop\Forms\FormContext;
 use Laraloop\Panels\Panel;
-use Laraloop\Panels\PanelRegistry;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
 
 final class ResourceController
 {
-    public function __construct(private readonly PanelRegistry $panels, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions) {}
+    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions) {}
 
     private function record(Request $request, ResourceConfiguration $config, string $ability): Model
     {
@@ -28,50 +27,6 @@ final class ResourceController
         $this->access->authorize($ability, $record);
 
         return $record;
-    }
-
-    /** @return array<string, mixed> */
-    private function page(Panel $panel, ResourceConfiguration $config): array
-    {
-        $navigation = [];
-        foreach ($this->panels->resources($panel->key()) as $item) {
-            if ($this->access->allows('viewAny', $item->resource->model())) {
-                $navigation[] = ['key' => $item->key(), 'label' => $item->resource->label(), 'url' => $this->context->url($panel, $item, 'index')];
-            }
-        }
-
-        return [
-            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'navigation' => $navigation],
-            'resource' => ['key' => $config->key(), 'label' => $config->resource->label()],
-            'ui' => [
-                'yes' => __('Yes'),
-                'no' => __('No'),
-                'empty' => __('No records yet'),
-                'resetCriteria' => __('Reset criteria'),
-                'invalidCriteria' => __('Correct the criteria to display records.'),
-                'index' => __('All records'),
-                'create' => __('Create'),
-                'edit' => __('Edit'),
-                'view' => __('View'),
-                'save' => __('Save'),
-                'saved' => __('Saved'),
-                'errors' => __('Please check the highlighted fields.'),
-                'moreActions' => __('More actions'),
-                'close' => __('Close'),
-                'retry' => __('Retry'),
-                'recoverSession' => __('Sign in again'),
-                'loadFailed' => __('Unable to load this action.'),
-                'sessionExpired' => __('Your session has expired. Sign in again to continue.'),
-                'processing' => __('Processing…'),
-                'selected' => __(':count selected'),
-                'allSelected' => __('All results selected'),
-                'excluded' => __(':count excluded'),
-                'excludedByPolicy' => __(':count records excluded by authorization.'),
-                'selectAllResults' => __('Select all results'),
-                'clearSelection' => __('Clear selection'),
-                'tableActions' => __('Table actions'),
-            ],
-        ];
     }
 
     /** @return array{header:list<array<string, mixed>>, bulk:list<array<string, mixed>>} */
@@ -104,7 +59,7 @@ final class ResourceController
         }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
 
-        return Inertia::render('ResourceIndex', [...$this->page($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => $this->pageActions($panel, $config, 'index')]);
+        return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => $this->pageActions($panel, $config, 'index')]);
     }
 
     public function show(Request $request): Response
@@ -113,7 +68,7 @@ final class ResourceController
         $record = $this->record($request, $config, 'view');
 
         return Inertia::render('ResourceDetail', [
-            ...$this->page($panel, $config),
+            ...$this->pages->forResource($panel, $config),
             'recordKey' => (string) $record->getRouteKey(),
             'detail' => $config->resource->detail()->toData($record)->toArray(),
             'links' => ['index' => $this->context->url($panel, $config, 'index')],
@@ -142,7 +97,7 @@ final class ResourceController
         $form = $operation === 'create' ? $config->resource->createForm($context) : $config->resource->editForm($context);
 
         return Inertia::render('ResourceForm', [
-            ...$this->page($panel, $config),
+            ...$this->pages->forResource($panel, $config),
             'formKey' => $panel->key().'|'.$config->key().'|'.$operation.'|'.$record->getRouteKey(),
             'operation' => $operation,
             'recordKey' => $record->exists ? (string) $record->getRouteKey() : null,

@@ -219,24 +219,62 @@ class Action
 
     public function validate(): void
     {
-        $link = $this->isLink();
-        $invalid = $this->conflictingTargets
-            || ($this->navigation !== null && ($this->callback !== null || $this->url !== null || $this->target !== ($this->navigation === 'create' ? 'standalone' : 'record')))
-            || ($this->navigation !== null && $this->ability !== match ($this->navigation) {
-                'create' => 'create', 'show' => 'view', default => 'update'
-            })
-            || ($this->navigation === null && (($this->callback === null) === ($this->url === null)))
-            || ($link && ($this->target === 'bulk' || $this->form !== null || $this->confirmation))
-            || ($this->values !== null && $this->form === null)
-            || ($this->target === 'standalone' && $this->ability === null)
-            || ($this->ability !== null && trim($this->ability) === '')
-            || ($this->pages !== null && ($this->target !== 'record' || array_diff($this->pages, ['index', 'detail', 'edit']) !== []))
-            || ($this->skipUnauthorized && $this->target !== 'bulk')
-            || ($this->disabledUnauthorized && $this->target !== 'record')
-            || ($this->iconOnly && ($this->icon === null || trim($this->icon) === ''));
-        if ($invalid) {
-            throw new InvalidArgumentException('Invalid action configuration: '.$this->name);
+        if ($this->conflictingTargets) {
+            $this->invalid('bulk() and standalone() cannot be combined.');
         }
+        if ($this->navigation !== null) {
+            $target = $this->navigation === 'create' ? 'standalone' : 'record';
+            if ($this->callback !== null || $this->url !== null || $this->target !== $target) {
+                $this->invalid('Preset navigation cannot override its destination or target.');
+            }
+            $ability = match ($this->navigation) {
+                'create' => 'create',
+                'show' => 'view',
+                default => 'update',
+            };
+            if ($this->ability !== $ability) {
+                $this->invalid('Preset navigation cannot override its authorization ability.');
+            }
+        } elseif (($this->callback === null) === ($this->url === null)) {
+            $this->invalid('Declare exactly one of action() or url().');
+        }
+        if ($this->isLink()) {
+            if ($this->target === 'bulk') {
+                $this->invalid('Navigation cannot use bulk.');
+            }
+            if ($this->form !== null) {
+                $this->invalid('Navigation cannot declare a parameter Form.');
+            }
+            if ($this->confirmation) {
+                $this->invalid('Navigation cannot require confirmation.');
+            }
+        }
+        if ($this->values !== null && $this->form === null) {
+            $this->invalid('fillForm() requires a parameter Form.');
+        }
+        if ($this->target === 'standalone' && $this->ability === null) {
+            $this->invalid('Standalone commands require an explicit authorization ability.');
+        }
+        if ($this->ability !== null && trim($this->ability) === '') {
+            $this->invalid('The authorization ability cannot be empty.');
+        }
+        if ($this->pages !== null && ($this->target !== 'record' || array_diff($this->pages, ['index', 'detail', 'edit']) !== [])) {
+            $this->invalid('onPages() accepts index, detail and edit for record actions only.');
+        }
+        if ($this->skipUnauthorized && $this->target !== 'bulk') {
+            $this->invalid('skipUnauthorizedRecords() requires a bulk action.');
+        }
+        if ($this->disabledUnauthorized && $this->target !== 'record') {
+            $this->invalid('disabledWhenUnauthorized() requires a record action.');
+        }
+        if ($this->iconOnly && ($this->icon === null || trim($this->icon) === '')) {
+            $this->invalid('iconButton() requires a non-empty icon.');
+        }
+    }
+
+    private function invalid(string $reason): never
+    {
+        throw new InvalidArgumentException('Invalid action configuration: '.$this->name.'. '.$reason);
     }
 
     public function target(): string

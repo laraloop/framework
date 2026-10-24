@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { AppShell } from '../layout/AppShell';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { Theme } from '@astryxdesign/core/theme';
@@ -21,7 +23,9 @@ export function createLaraloopApp(
   return createInertiaApp({
     resolve(name) {
       if (!(name in pages)) throw new Error(`Unknown Laraloop page: ${name}`);
-      return pages[name as keyof typeof pages];
+      return Object.assign(pages[name as keyof typeof pages], {
+        layout: (page: ReactNode) => <AppShell>{page}</AppShell>,
+      });
     },
     setup({ el, App, props }) {
       createRoot(el).render(

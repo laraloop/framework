@@ -1,22 +1,14 @@
+import { ResourceTableToolbar } from '../tables/ResourceTableToolbar';
+import { TableViewOptions } from '../tables/TableViewOptions';
+import { useTableView } from '../tables/useTableView';
 import { useState } from 'react';
-import {
-  Button,
-  EmptyState,
-  VStack,
-  Toolbar,
-  Text,
-  HStack,
-} from '@astryxdesign/core';
+import { Button, EmptyState, VStack } from '@astryxdesign/core';
 import { router } from '@inertiajs/react';
 import { ActionList } from '../actions/ActionList';
 import { useActions } from '../actions/useActions';
-import {
-  datasetKey,
-  selectionActive,
-  selectionSummary,
-} from '../actions/selection';
+import { datasetKey, selectionActive } from '../actions/selection';
 import type { BulkSelection, ActionOrigin } from '../actions/types';
-import { AppShell } from '../layout/AppShell';
+import { ResourcePage } from '../layout/ResourcePage';
 import { ResourceTable } from '../tables/ResourceTable';
 import { TableFilters } from '../tables/TableFilters';
 import {
@@ -37,6 +29,7 @@ export function ResourceIndex(page: Props) {
   );
 }
 function IndexInstance(page: Props) {
+  const view = useTableView(page.table?.columns ?? []);
   // Keep only an in-flight selection so consecutive native confirmations compose.
   // Every server/history props change replaces it, including navigation to another resource.
   const [pending, setPending] = useState({
@@ -125,7 +118,7 @@ function IndexInstance(page: Props) {
     });
   };
   return (
-    <AppShell
+    <ResourcePage
       page={page}
       title={page.resource.label}
       actions={
@@ -139,52 +132,29 @@ function IndexInstance(page: Props) {
     >
       <VStack gap={4}>
         {actions.error}
-        <Toolbar
-          className="laraloop-table-toolbar"
-          label={page.ui.tableActions}
-          startContent={
-            <div className="laraloop-table-controls">
-              {selected ? (
-                <VStack gap={2} className="laraloop-selection">
-                  <Text>{selectionSummary(selection, page.ui)}</Text>
-                  <ActionList
-                    actions={page.actions.bulk}
-                    onAction={actions.open}
-                    disabled={busy}
-                    moreLabel={page.ui.moreActions}
-                  />
-                  <HStack gap={2} wrap="wrap">
-                    {selection.mode === 'ids' && (
-                      <Button
-                        label={page.ui.selectAllResults}
-                        variant="ghost"
-                        isDisabled={busy}
-                        onClick={() =>
-                          setSelection({ mode: 'all', excluded: [] })
-                        }
-                      />
-                    )}
-                    <Button
-                      label={page.ui.clearSelection}
-                      variant="ghost"
-                      isDisabled={busy}
-                      onClick={() => setSelection({ mode: 'ids', ids: [] })}
-                    />
-                  </HStack>
-                </VStack>
-              ) : (
-                <TableFilters
-                  query={page.tableQuery}
-                  filters={current.filters}
-                  onChange={(filters) => visit({ filters })}
-                />
-              )}
-            </div>
+        <ResourceTableToolbar
+          selection={selection}
+          actions={page.actions.bulk}
+          onAction={actions.open}
+          onSelectAll={() => setSelection({ mode: 'all', excluded: [] })}
+          onClear={() => setSelection({ mode: 'ids', ids: [] })}
+          disabled={busy}
+          ui={page.ui}
+          search={
+            <TableFilters
+              query={page.tableQuery}
+              filters={current.filters}
+              onChange={(filters) => visit({ filters })}
+            />
+          }
+          viewOptions={
+            page.table && <TableViewOptions view={view} ui={page.ui} />
           }
         />
         {page.table ? (
           <ResourceTable
             table={page.table}
+            view={view}
             onAction={actions.open}
             disabled={busy}
             selection={page.actions.bulk.length ? selection : undefined}
@@ -205,6 +175,6 @@ function IndexInstance(page: Props) {
         )}
         {actions.surface}
       </VStack>
-    </AppShell>
+    </ResourcePage>
   );
 }

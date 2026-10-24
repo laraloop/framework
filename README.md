@@ -85,6 +85,33 @@ The generated endpoints are `GET/POST /{panel}/{resource}`, `GET .../create`,
 Record lookup uses the Eloquent route key inside the common query. Lists paginate 20 records
 with the primary key appended as a stable ordering criterion. There is no delete endpoint.
 
+## Resource icons and table presentation
+
+Override the optional Resource method to add a navigation icon:
+
+```php
+public function icon(): ?string
+{
+    return 'app:posts';
+}
+```
+
+The default is `null`. Register `app:posts` in `createLaraloopApp({ theme: { icons } })`, using
+the same catalog as action icons. Authorized navigation retains its label in the collapsed sidebar.
+The shared shell persists across Inertia visits; its content owns scrolling and history restoration.
+
+The Index toolbar offers native PowerSearch and **View options**. Users can hide/show data columns,
+move them with arrows, choose compact/balanced/spacious density and freeze the first/last visible
+data column. At least one data column remains visible. Selection and action columns stay outside
+these settings; no action column is rendered when the current page has no visible row commands.
+PHP column names such as `_actions` remain valid and retain their public cell/sort identity.
+
+View settings stay local to the current Index across filters, sorting, pagination and commands.
+Changing Resource or leaving the Index resets them; reload does too. No URL, database or storage
+preference is added. On compact surfaces, sticky controls are disabled and sticky presentation is
+suspended, retaining the choice for wider viewports. Selection replaces the ordinary toolbar with
+bulk controls; its dataset is independent of the view.
+
 ## Values and persistence
 
 `FormContext` contains the operation (`create`, `edit` or `action`); CRUD requires a model. Override `createForm()`
@@ -136,7 +163,7 @@ Configure the generic Index entirely in PHP:
 
 ```php
 use Laraloop\Tables\Columns\{TextColumn, DateColumn};
-use Laraloop\Tables\Filters\{SelectFilter, BooleanFilter, DateRangeFilter};
+use Laraloop\Tables\Filters\{SelectFilter, BooleanFilter, DateRangeFilter, Operator};
 use Laraloop\Tables\Table;
 
 public function table(): Table
@@ -151,10 +178,10 @@ public function table(): Table
         ->filters([
             SelectFilter::make('status')->label(__('Status'))
                 ->options(['draft' => __('Draft'), 'published' => __('Published')])
-                ->operators(['is', 'is_not', 'is_one_of', 'is_not_one_of']),
+                ->operators([Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF]),
             BooleanFilter::make('is_featured')->label(__('Featured')),
             DateRangeFilter::make('published_on')->label(__('Published on'))
-                ->operators(['between', 'not_between', 'is_null']),
+                ->operators([Operator::BETWEEN, Operator::NOT_BETWEEN, Operator::IS_NULL]),
         ]);
 }
 ```
@@ -163,6 +190,9 @@ public function table(): Table
 Multiple conditions, including repeated filters, combine with AND. `%` and `_` in search text
 are literal characters. Matching case and collation follow the database. Filter keys must be
 unique and cannot use the reserved search key `__search`.
+
+`Operator` provides string constants for core operators; custom filters can still accept their own
+operator strings. This catalog does not validate or execute application queries.
 
 `operators()` is optional: Select and Boolean expose only `is` by default; DateRange exposes
 only `between`. An explicit list exposes exactly those operators and starts with its first one.
@@ -236,6 +266,7 @@ public function actions(): array
 ```
 
 Names contain ASCII letters, digits, underscore or hyphen and are unique within a Resource.
+Invalid combinations throw `InvalidArgumentException` with the action name and configuration reason.
 Labels are supplied as translated text; custom actions otherwise use their name. Default targets
 are records; `bulk()` receives an Eloquent Collection and `standalone()` receives no model.
 Command callbacks receive `(Model $record, array $data)`, `(Collection $records, array $data)` or

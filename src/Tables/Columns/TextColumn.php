@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Tables\Columns;
 
 use Illuminate\Database\Eloquent\Model;
-use Laraloop\Support\FormatsText;
+use Laraloop\Support\Concerns\FormatsText;
 
 class TextColumn extends Column
 {

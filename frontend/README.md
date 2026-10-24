@@ -78,17 +78,19 @@ This is a development archive, not a published release. Commercial distribution 
 
 For development, follow the [Playground guide](../../../apps/playground/README.md).
 
-## Action icons and feedback
+## Icons and feedback
 
 The bootstrap provides `laraloop:create`, `laraloop:view` and `laraloop:edit`, alongside native
 Astryx icons. Override or add icons through the native theme contract:
 
 ```tsx
 import { createLaraloopApp } from '@laraloop/core';
-import { Send } from 'lucide-react';
+import { Newspaper, Send } from 'lucide-react';
 import '@laraloop/core/style.css';
 
-void createLaraloopApp({ theme: { icons: { 'app:publish': <Send /> } } });
+void createLaraloopApp({
+  theme: { icons: { 'app:publish': <Send />, 'app:posts': <Newspaper /> } },
+});
 ```
 
 Declare `lucide-react` directly in the host when importing it. The core bundles its three imports
@@ -99,3 +101,16 @@ Public action types are `ActionData`, `ActionOrigin`, `ActionTarget`, `ActionInv
 `ActionSubmission`, `ActionFormData` and `BulkSelection`. Actions use the existing Form renderers.
 Selection is local to the page; parameters, confirmation and feedback use native Astryx surfaces.
 See the [PHP action API](../README.md#resource-actions) for permissions and execution semantics.
+
+## Persistent shell and Index view
+
+Resource navigation resolves its optional PHP `icon()` through the same `theme.icons` catalog.
+When no icon is declared, a label initial keeps the native collapsed item reachable, with its full accessible name.
+The Inertia layout keeps Astryx AppShell and the native collapsible SideNav mounted across pages;
+Resource pages own their heading, commands and scrollable LayoutContent. The shell fills the viewport.
+
+View options uses native Astryx column settings/sticky plugins, density, Popover and BottomSheet.
+Only data columns are configurable; the adapter isolates technical keys without changing public
+`ColumnData.key`, `RowData.cells` or server sort parameters. View state lives in the keyed Index,
+separate from criteria and selection, with no provider, remember/storage API or server request.
+See [presentation behavior](../README.md#resource-icons-and-table-presentation) for the defaults and limits.

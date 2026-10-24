@@ -67,6 +67,11 @@ abstract class Resource
         return $actions;
     }
 
+    public function icon(): ?string
+    {
+        return null;
+    }
+
     abstract public function label(): string;
 
     abstract public function table(): Table;

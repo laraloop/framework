@@ -6,7 +6,7 @@ import {
   type TextContent,
   type DateContent,
   type BooleanContent,
-} from '../layout/contents';
+} from '../presentation/values';
 export function TextCell({ cell }: CellProps<TextContent>) {
   return <TextValue {...cell} />;
 }

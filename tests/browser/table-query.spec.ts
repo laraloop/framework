@@ -6,14 +6,16 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   page,
   indexPage,
 }) => {
-  await expect(indexPage.titles.first()).toHaveText('Atlas duplicate');
+  await expect((await indexPage.column('Title')).first()).toHaveText(
+    'Atlas duplicate',
+  );
   await indexPage.search.fill('Atlas');
   expect(new URL(page.url()).search).toBe('');
   await indexPage.search.press('Enter');
   await expect.poll(() => indexPage.criteria().length).toBe(1);
   await expect(indexPage.search).toBeFocused();
   await indexPage.next();
-  await expect(indexPage.titles).toHaveText([
+  await expect(await indexPage.column('Title')).toHaveText([
     'Atlas post 21',
     'Atlas post 22',
     'Atlas post 23',
@@ -27,7 +29,9 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
       exact: true,
     })
     .click();
-  await expect(indexPage.titles.first()).toHaveText('Atlas post 26');
+  await expect((await indexPage.column('Title')).first()).toHaveText(
+    'Atlas post 26',
+  );
   expect(new URL(page.url()).searchParams.get('page')).toBeNull();
   expect(new URL(page.url()).searchParams.get('sort')).toBe('-title');
   await page
@@ -36,7 +40,9 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
       exact: true,
     })
     .click();
-  await expect(indexPage.titles.first()).toHaveText('Atlas duplicate');
+  await expect((await indexPage.column('Title')).first()).toHaveText(
+    'Atlas duplicate',
+  );
   await indexPage.addFilter('Status');
   await expect(indexPage.apply).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();

@@ -7,6 +7,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\Fixtures\PostPolicy;
+use Laraloop\Tests\Fixtures\RoutePost;
 use Laraloop\Tests\Fixtures\User;
 use Laraloop\Tests\TestCase;
 
@@ -20,6 +21,25 @@ class NullViewAnyPolicy
 }
 class ResourceTest extends TestCase
 {
+    public function test_common_page_data_resolves_icons_labels_and_authorized_navigation_per_request(): void
+    {
+        $this->actingAs($this->user());
+        $post = $this->record();
+        foreach (['/admin/posts', '/admin/posts/'.$post->id, '/admin/posts/'.$post->id.'/edit', '/admin/posts/create'] as $url) {
+            $props = $this->page($url)->assertOk()->json('props');
+            $navigation = collect($props['panel']['navigation']);
+            $this->assertNull($navigation->firstWhere('url', '/admin/posts')['icon']);
+            $this->assertSame('app:posts', $navigation->firstWhere('url', '/admin/query')['icon']);
+            $this->assertSame('Posts', $props['resource']['label']);
+            $this->assertSame('View options', $props['ui']['viewOptions']);
+        }
+        Gate::before(fn ($user, $ability, $arguments) => $ability === 'viewAny' && $arguments[0] === RoutePost::class ? false : null);
+        $italian = $this->withHeader('X-Locale', 'it')->page('/admin/posts')->assertOk();
+        $italian->assertJsonPath('props.panel.label', 'Amministrazione')->assertJsonPath('props.resource.label', 'Articoli');
+        $this->assertNotContains('/admin/route-actions', array_column($italian->json('props.panel.navigation'), 'url'));
+        $this->withHeader('X-Locale', 'en')->page('/admin/posts')->assertJsonPath('props.resource.label', 'Posts');
+    }
+
     public function test_common_scope_index_scope_stable_pagination_and_direct_detail(): void
     {
         $this->actingAs($this->user());

@@ -23,12 +23,12 @@ final class SearchFilter extends Filter
 
     protected function supportedOperators(): array
     {
-        return ['contains'];
+        return [Operator::CONTAINS];
     }
 
     protected function defaultOperator(): string
     {
-        return 'contains';
+        return Operator::CONTAINS;
     }
 
     protected function valueDefinition(string $operator): array

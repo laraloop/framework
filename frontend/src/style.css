@@ -1,53 +1,27 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/theme-neutral/theme.css';
-.laraloop-page {
-  max-width: 1120px;
-  margin: 0 auto;
-  width: 100%;
-}
-.laraloop-page-header {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-block: 16px 32px;
-}
-.laraloop-form {
-  max-width: 640px;
-  padding-block: 8px 32px;
-}
-.laraloop-pagination {
-  display: flex;
-  justify-content: flex-end;
-  padding-block: 24px;
+
+/* A definite viewport height lets nested native LayoutContent own scrolling,
+   independently of the host's HTML/root/Theme wrapper heights. */
+.laraloop-shell {
+  height: 100dvh;
 }
 
-/* Finite slots let native OverflowList measure without widening the page or table. */
+/* Finite slots let native OverflowList measure without widening the page or table.
+   HStack supplies width/gap; it does not expose a min-width prop. */
 .laraloop-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
-  width: min(100%, 520px);
 }
 .laraloop-actions {
   flex: 1;
   min-width: 0;
   width: 100%;
 }
-.laraloop-selection {
-  min-width: 0;
-  width: 100%;
-}
 
-/* The single native Toolbar slot must fill the row so PowerSearch can reserve its clear control. */
+/* Toolbar 0.7.2 has no slot sizing API. Its start slot must shrink and fill
+   around PowerSearch/bulk overflow; the end slot retains View Options. */
 .laraloop-table-toolbar [role='toolbar'] > :first-child {
   flex: 1;
-  min-width: 0;
-}
-.laraloop-table-controls {
-  width: 100%;
   min-width: 0;
 }

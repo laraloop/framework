@@ -3,7 +3,12 @@ export type PageProps = {
   panel: {
     key: string;
     label: string;
-    navigation: { key: string; label: string; url: string }[];
+    navigation: {
+      key: string;
+      label: string;
+      icon: string | null;
+      url: string;
+    }[];
   };
   resource: { key: string; label: string };
   ui: {
@@ -33,6 +38,17 @@ export type PageProps = {
     selectAllResults: string;
     clearSelection: string;
     tableActions: string;
+    viewOptions: string;
+    columns: string;
+    density: string;
+    compact: string;
+    balanced: string;
+    spacious: string;
+    stickyColumns: string;
+    startColumn: string;
+    endColumn: string;
+    moveUp: string;
+    moveDown: string;
   };
   links: { index: string };
   actions: { header: ActionData[]; bulk: ActionData[] };

@@ -7,8 +7,22 @@ export class ResourceIndexPage {
   get rows() {
     return this.page.locator('tbody tr');
   }
-  get titles() {
-    return this.rows.locator('td:nth-child(2)');
+  async column(label: string) {
+    const headers = await this.page.getByRole('columnheader').allTextContents();
+    const index = headers.findIndex((text) => text.trim() === label);
+    if (index < 0) throw new Error(`Column is not visible: ${label}`);
+    return this.rows.locator(`td:nth-child(${index + 1})`);
+  }
+  get content() {
+    return this.page.locator('[scroll-region]');
+  }
+  async collapseSidebar() {
+    await this.page
+      .getByRole('button', { name: 'Collapse sidebar', exact: true })
+      .press('Enter');
+  }
+  async navigate(label: string) {
+    await this.page.getByRole('link', { name: label, exact: true }).click();
   }
   get search() {
     return this.page.getByRole('combobox', { name: 'Search', exact: true });

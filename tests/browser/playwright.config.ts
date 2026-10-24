@@ -5,6 +5,7 @@ export default defineConfig({
     'foundation.spec.ts',
     'table-query.spec.ts',
     'resource-actions.spec.ts',
+    'ui-consolidation.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,

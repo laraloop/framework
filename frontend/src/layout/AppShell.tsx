@@ -5,59 +5,44 @@ import {
   Text,
   SideNav,
   SideNavItem,
-  Heading,
 } from '@astryxdesign/core';
-import { Head, Link } from '@inertiajs/react';
-import { Feedback } from '../notifications/Feedback';
+import { Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '../pages/types';
-export function AppShell({
-  page,
-  title,
-  children,
-  actions,
-}: {
-  page: PageProps;
-  title: string;
-  children: ReactNode;
-  actions?: ReactNode;
-}) {
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { panel, resource } = usePage<PageProps>().props;
   return (
-    <>
-      <Head title={`${title} · ${page.panel.label}`} />
-      <AstryxAppShell
-        height="auto"
-        contentPadding={6}
-        topNav={
-          <TopNav
-            label={page.panel.label}
-            heading={<Text weight="semibold">{page.panel.label}</Text>}
-          />
-        }
-        sideNav={
-          <SideNav aria-label="Resources">
-            {page.panel.navigation.map((item) => (
-              <SideNavItem
-                key={item.key}
-                label={item.label}
-                href={item.url}
-                as={Link}
-                isSelected={item.key === page.resource.key}
-              />
-            ))}
-          </SideNav>
-        }
-      >
-        <div className="laraloop-page">
-          <div className="laraloop-page-header">
-            <Heading level={1} tabIndex={-1} data-action-focus-fallback>
-              {title}
-            </Heading>
-            <div className="laraloop-header-actions">{actions}</div>
-          </div>
-          <Feedback />
-          {children}
-        </div>
-      </AstryxAppShell>
-    </>
+    <AstryxAppShell
+      key={panel.key}
+      className="laraloop-shell"
+      contentPadding={0}
+      topNav={
+        <TopNav
+          label={panel.label}
+          heading={<Text weight="semibold">{panel.label}</Text>}
+        />
+      }
+      sideNav={
+        <SideNav aria-label="Resources" collapsible>
+          {panel.navigation.map((item) => (
+            <SideNavItem
+              key={item.key}
+              label={item.label}
+              // Native SideNav hides iconless rail items; keep optional-icon Resources reachable.
+              icon={
+                item.icon ?? (
+                  <Text aria-hidden>{Array.from(item.label)[0]}</Text>
+                )
+              }
+              href={item.url}
+              as={Link}
+              isSelected={item.key === resource.key}
+            />
+          ))}
+        </SideNav>
+      }
+    >
+      {children}
+    </AstryxAppShell>
   );
 }

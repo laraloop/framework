@@ -1,22 +1,22 @@
 {
-    "name": "@laraloop/playground",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "dev": "vite --host 127.0.0.1",
-        "build": "vite build"
-    },
-    "dependencies": {
-        "@laraloop/core": "workspace:*",
-        "@astryxdesign/core": "0.7.2",
-        "@astryxdesign/theme-neutral": "0.7.2",
-        "@inertiajs/react": "^3.9.1",
-        "@stylexjs/stylex": "^0.19.1",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-        "lucide-react": "1.61.0"
-    },
-    "devDependencies": {
-        "laravel-vite-plugin": "3.2.0"
-    }
+  "name": "@laraloop/playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@laraloop/core": "workspace:*",
+    "@astryxdesign/core": "0.7.2",
+    "@astryxdesign/theme-neutral": "0.7.2",
+    "@inertiajs/react": "^3.9.1",
+    "@stylexjs/stylex": "^0.19.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "lucide-react": "1.61.0"
+  },
+  "devDependencies": {
+    "laravel-vite-plugin": "3.2.0"
+  }
 }

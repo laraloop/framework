@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use Laraloop\Actions\Action;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
+use Laraloop\Tables\Filters\Operator;
 use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\Fixtures\PostPolicy;
@@ -58,7 +59,7 @@ class BulkActionTest extends TestCase
             $seen = $records->modelKeys();
             $this->assertSame(['note' => 'Validated'], $data);
         })];
-        $input = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => 'contains', 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
+        $input = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk()->assertJsonPath('form.values.note', '1');
         $this->assertSame(0, $calls);
         $unexcluded = $input;

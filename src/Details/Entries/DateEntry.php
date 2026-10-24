@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Laraloop\Details\Entries;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraloop\Support\Concerns\FormatsText;
 use Laraloop\Support\DateValue;
-use Laraloop\Support\FormatsText;
 
 class DateEntry extends Entry
 {

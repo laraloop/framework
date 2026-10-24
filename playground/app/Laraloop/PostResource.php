@@ -27,6 +27,7 @@ use Laraloop\Tables\Columns\DateColumn;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Filters\BooleanFilter;
 use Laraloop\Tables\Filters\DateRangeFilter;
+use Laraloop\Tables\Filters\Operator;
 use Laraloop\Tables\Filters\SelectFilter;
 use Laraloop\Tables\Table;
 
@@ -93,6 +94,11 @@ class PostResource extends Resource
         return __('Posts');
     }
 
+    public function icon(): ?string
+    {
+        return 'app:posts';
+    }
+
     public function table(): Table
     {
         return Table::make()->columns([
@@ -103,13 +109,13 @@ class PostResource extends Resource
         ])->searchable(['title'])->defaultSort('title')->filters([
             $this->statusFilter(),
             BooleanFilter::make('is_featured')->label(__('Featured')),
-            DateRangeFilter::make('published_on')->label(__('Published on'))->operators(['between', 'not_between', 'is_null', 'is_not_null']),
+            DateRangeFilter::make('published_on')->label(__('Published on'))->operators([Operator::BETWEEN, Operator::NOT_BETWEEN, Operator::IS_NULL, Operator::IS_NOT_NULL]),
         ]);
     }
 
     protected function statusFilter(): SelectFilter
     {
-        return SelectFilter::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->operators(['is', 'is_not', 'is_one_of', 'is_not_one_of']);
+        return SelectFilter::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->operators([Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF]);
     }
 
     public function form(FormContext $context): Form

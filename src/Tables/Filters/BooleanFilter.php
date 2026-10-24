@@ -10,27 +10,27 @@ class BooleanFilter extends Filter
 {
     protected function supportedOperators(): array
     {
-        return ['is', 'is_null', 'is_not_null'];
+        return [Operator::IS, Operator::IS_NULL, Operator::IS_NOT_NULL];
     }
 
     protected function defaultOperator(): string
     {
-        return 'is';
+        return Operator::IS;
     }
 
     protected function valueDefinition(string $operator): array
     {
-        return $operator === 'is' ? ['type' => 'enum', 'values' => [['value' => '1', 'label' => __('Yes')], ['value' => '0', 'label' => __('No')]]] : ['type' => 'empty'];
+        return $operator === Operator::IS ? ['type' => 'enum', 'values' => [['value' => '1', 'label' => __('Yes')], ['value' => '0', 'label' => __('No')]]] : ['type' => 'empty'];
     }
 
     public function validationRules(string $operator): array
     {
-        return ['value' => $operator === 'is' ? ['required', 'boolean'] : ['prohibited']];
+        return ['value' => $operator === Operator::IS ? ['required', 'boolean'] : ['prohibited']];
     }
 
     protected function normalize(mixed $value, string $operator): mixed
     {
-        return $operator === 'is' ? (bool) $value : null;
+        return $operator === Operator::IS ? (bool) $value : null;
     }
 
     protected function applyValue(Builder $query, mixed $value, string $operator): void
