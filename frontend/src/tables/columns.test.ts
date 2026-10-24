@@ -53,19 +53,19 @@ describe('data and technical columns', () => {
     expect(moveColumn(keys, 'absent', 1)).toBe(keys);
     const moved = moveColumn(keys, keys[0], 1);
     expect(moved).toEqual([keys[1], keys[0], keys[2]]);
-    expect(stickyEdges(moved, true, true, false)).toEqual({
+    expect(stickyEdges(moved, true, true, false, true)).toEqual({
       startKeys: [keys[1]],
-      endKeys: [keys[2]],
+      endKeys: [ACTION_COLUMN_KEY],
     });
-    expect(stickyEdges([keys[1]], true, true, false)).toEqual({
+    expect(stickyEdges([keys[1]], true, true, false, true)).toEqual({
       startKeys: [keys[1]],
+      endKeys: [ACTION_COLUMN_KEY],
+    });
+    expect(stickyEdges([keys[1]], false, true, false, false)).toEqual({
+      startKeys: [],
       endKeys: [],
     });
-    expect(stickyEdges([keys[1]], false, true, false)).toEqual({
-      startKeys: [],
-      endKeys: [keys[1]],
-    });
-    expect(stickyEdges(moved, true, true, true)).toEqual({
+    expect(stickyEdges(moved, true, true, true, true)).toEqual({
       startKeys: [],
       endKeys: [],
     });

@@ -38,6 +38,19 @@ export class ResourceFormPage {
     await this.page.getByRole('button', { name: 'Save', exact: true }).click();
   }
   async view() {
-    await this.page.getByRole('link', { name: 'View', exact: true }).click();
+    const header = this.page.getByRole('group', {
+      name: 'Page actions',
+      exact: true,
+    });
+    const link = header.getByRole('link', { name: 'View', exact: true });
+    if (await link.isVisible()) await link.click();
+    else {
+      await header
+        .getByRole('button', { name: 'Actions', exact: true })
+        .click();
+      await this.page
+        .getByRole('menuitem', { name: 'View', exact: true })
+        .click();
+    }
   }
 }

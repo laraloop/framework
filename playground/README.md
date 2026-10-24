@@ -172,10 +172,11 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
   its values after validation errors. Already published posts show a disabled action and reason.
 - **New draft** is standalone. **Open host** performs a full document navigation.
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
-- Select visible rows, cross pages or change sort, then choose **Select all results** if desired.
+- Select visible rows, cross pages or change sort, then choose **Select all** to select every matching result, including other pages.
   Unchecking a row in global mode excludes it. **Publish all selected** blocks on any denial;
-  **Publish selected** skips denied records and reports their count. **Clear selection** restores search.
-- Narrow header/row/bulk spaces expose **More actions**. Use keyboard navigation and Escape;
+  **Publish selected** skips denied records and reports their count. **Unselect all** restores search.
+- Narrow header/bulk spaces expose **Actions** with a chevron; rows expose an ellipsis with
+  the **More actions** tooltip. Clear selection with the **Unselect all** X icon. Use keyboard navigation and Escape;
   opening a Form from overflow keeps it mounted independently of the trigger.
 
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
@@ -201,7 +202,8 @@ Use existing manual data on port 8000; these presentation checks need no reseedi
 2. Scroll the list and try Back/Forward; navigation and the page heading remain in the shell.
 3. Open **View options**. Hide Status, move Published on with the arrows, change density and enable
    either sticky edge. The last visible data column cannot be hidden. Checkbox and commands stay fixed
-   in their technical positions and do not appear in Columns.
+   in their technical positions and do not appear in Columns. Start pins the first visible data column
+   and selection checkbox; End pins only the action column and is unavailable without row commands.
 4. Search, sort and change page. View settings remain; switching Resource resets them. Selecting rows
    reveals the existing bulk toolbar; clearing selection restores View options.
 5. At a narrow viewport, use native navigation and the View options bottom sheet. Sticky is temporarily

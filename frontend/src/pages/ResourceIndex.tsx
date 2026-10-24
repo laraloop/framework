@@ -1,5 +1,6 @@
 import { ResourceTableToolbar } from '../tables/ResourceTableToolbar';
 import { TableViewOptions } from '../tables/TableViewOptions';
+import { hasRowActions } from '../tables/columns';
 import { useTableView } from '../tables/useTableView';
 import { useState } from 'react';
 import { Button, EmptyState, VStack } from '@astryxdesign/core';
@@ -29,7 +30,10 @@ export function ResourceIndex(page: Props) {
   );
 }
 function IndexInstance(page: Props) {
-  const view = useTableView(page.table?.columns ?? []);
+  const view = useTableView(
+    page.table?.columns ?? [],
+    hasRowActions(page.table?.rows ?? []),
+  );
   // Keep only an in-flight selection so consecutive native confirmations compose.
   // Every server/history props change replaces it, including navigation to another resource.
   const [pending, setPending] = useState({
@@ -126,53 +130,57 @@ function IndexInstance(page: Props) {
           actions={page.actions.header}
           onAction={actions.open}
           disabled={busy || !page.tableQuery.valid}
-          moreLabel={page.ui.moreActions}
+          moreLabel={page.ui.actions}
+          align="end"
+          compactOverflow={false}
         />
       }
     >
       <VStack gap={4}>
         {actions.error}
-        <ResourceTableToolbar
-          selection={selection}
-          actions={page.actions.bulk}
-          onAction={actions.open}
-          onSelectAll={() => setSelection({ mode: 'all', excluded: [] })}
-          onClear={() => setSelection({ mode: 'ids', ids: [] })}
-          disabled={busy}
-          ui={page.ui}
-          search={
-            <TableFilters
-              query={page.tableQuery}
-              filters={current.filters}
-              onChange={(filters) => visit({ filters })}
-            />
-          }
-          viewOptions={
-            page.table && <TableViewOptions view={view} ui={page.ui} />
-          }
-        />
-        {page.table ? (
-          <ResourceTable
-            table={page.table}
-            view={view}
+        <VStack gap={0}>
+          <ResourceTableToolbar
+            selection={selection}
+            actions={page.actions.bulk}
             onAction={actions.open}
+            onSelectAll={() => setSelection({ mode: 'all', excluded: [] })}
+            onClear={() => setSelection({ mode: 'ids', ids: [] })}
             disabled={busy}
-            selection={page.actions.bulk.length ? selection : undefined}
-            onSelection={setSelection}
             ui={page.ui}
-            effectiveSort={page.tableQuery.effectiveSort}
-            onSort={(sort) => visit({ sort })}
-            onPage={(number) => visit({ page: number })}
+            search={
+              <TableFilters
+                query={page.tableQuery}
+                filters={current.filters}
+                onChange={(filters) => visit({ filters })}
+              />
+            }
+            viewOptions={
+              page.table && <TableViewOptions view={view} ui={page.ui} />
+            }
           />
-        ) : (
-          <>
-            <EmptyState title={page.ui.invalidCriteria} />
-            <Button
-              label={page.ui.resetCriteria}
-              onClick={() => visit({ reset: true })}
+          {page.table ? (
+            <ResourceTable
+              table={page.table}
+              view={view}
+              onAction={actions.open}
+              disabled={busy}
+              selection={page.actions.bulk.length ? selection : undefined}
+              onSelection={setSelection}
+              ui={page.ui}
+              effectiveSort={page.tableQuery.effectiveSort}
+              onSort={(sort) => visit({ sort })}
+              onPage={(number) => visit({ page: number })}
             />
-          </>
-        )}
+          ) : (
+            <>
+              <EmptyState title={page.ui.invalidCriteria} />
+              <Button
+                label={page.ui.resetCriteria}
+                onClick={() => visit({ reset: true })}
+              />
+            </>
+          )}
+        </VStack>
         {actions.surface}
       </VStack>
     </ResourcePage>

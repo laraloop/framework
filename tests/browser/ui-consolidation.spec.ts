@@ -79,6 +79,81 @@ test('persistent shell keeps collapse, current navigation and native content scr
     page.getByRole('heading', { name: 'Posts', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  const heading = page.getByRole('heading', { name: 'Posts', exact: true });
+  const titleBox = (await heading.boundingBox())!;
+  const headerBox = (await indexPage.headerActions.boundingBox())!;
+  expect(
+    Math.abs(
+      titleBox.y + titleBox.height / 2 - headerBox.y - headerBox.height / 2,
+    ),
+  ).toBeLessThan(2);
+  expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  const searchBox = (await indexPage.search.boundingBox())!;
+  const tableBox = (await page.getByRole('table').boundingBox())!;
+  expect(tableBox.y - searchBox.y - searchBox.height).toBeLessThanOrEqual(16);
+  await indexPage.select('Action post 01');
+  // A single compact row keeps the overflow trigger usable beside selection controls.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(async () => {
+        const band = (await indexPage.toolbar.boundingBox())!;
+        const more = indexPage.toolbar.getByRole('button', {
+          name: 'Actions',
+          exact: true,
+        });
+        const button = await more.boundingBox();
+        const clear = (await indexPage.toolbar
+          .getByRole('button', { name: 'Unselect all', exact: true })
+          .boundingBox())!;
+        const summary = (await indexPage.toolbar
+          .getByText('1 selected', { exact: true })
+          .boundingBox())!;
+        return Boolean(
+          button &&
+          button.x >= band.x &&
+          button.x + button.width <= summary.x &&
+          Math.abs(button.y - clear.y) < 2 &&
+          clear.x + clear.width <= band.x + band.width,
+        );
+      })
+      .toBe(true);
+    const band = (await indexPage.toolbar.boundingBox())!;
+    expect((await page.getByRole('table').boundingBox())!.y).toBeCloseTo(
+      band.y + band.height,
+      0,
+    );
+    await indexPage.toolbar
+      .getByRole('button', { name: 'Actions', exact: true })
+      .press('Enter');
+    await expect(
+      page.getByRole('menuitem', { name: 'Publish selected', exact: true }),
+    ).toBeFocused();
+    await page.getByRole('menu').press('Escape');
+  }
+  await expect(
+    indexPage.toolbar.getByRole('button', {
+      name: 'Unselect all',
+      exact: true,
+    }),
+  ).toHaveText('');
+  await expect(
+    indexPage.toolbar.getByText('1 selected', { exact: true }),
+  ).toHaveAttribute('data-color', 'secondary');
+  await indexPage.selectAllResults();
+  await indexPage.select('Action post 01', false);
+  await indexPage.toolbar
+    .getByRole('button', { name: 'Actions', exact: true })
+    .click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Feature selected', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('menu').press('Escape');
+  await indexPage.clearSelection();
+  await expect(indexPage.search).toBeVisible();
+
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -93,6 +168,61 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(indexPage.rows).toHaveCount(20);
   const view = new TableViewOptions(page);
+  // Sticky must not shift cells before scrolling, including the native selection column.
+  await view.open();
+  await view.sticky('Start', true);
+  await view.sticky('End', true);
+  await view.close();
+  for (const width of [1280, 980]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() =>
+        page.locator('table').evaluate((table) => {
+          const rows = [
+            table.querySelector('thead tr')!,
+            table.querySelector('tbody tr')!,
+          ];
+          return rows.every((row) => {
+            const boxes = Array.from(row.children).map((cell) =>
+              cell.getBoundingClientRect(),
+            );
+            return Math.abs(boxes[1].right - boxes[2].left) < 1;
+          });
+        }),
+      )
+      .toBe(true);
+    const first = (await page
+      .locator('th[data-column-key="data:title"]')
+      .boundingBox())!;
+    const last = (await page
+      .locator('th[data-column-key="laraloop:actions"]')
+      .boundingBox())!;
+    const scroller = page.getByRole('group', { name: 'Table', exact: true });
+    await scroller.hover();
+    await page.mouse.wheel(450, 0);
+    if (width === 980) {
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollLeft))
+        .toBeGreaterThan(0);
+      expect(
+        (await page.locator('th[data-column-key="data:title"]').boundingBox())!
+          .x,
+      ).toBeCloseTo(first.x, 0);
+      expect(
+        (await page
+          .locator('th[data-column-key="laraloop:actions"]')
+          .boundingBox())!.x,
+      ).toBeCloseTo(last.x, 0);
+    }
+    await scroller.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await view.open();
+  await view.sticky('Start', false);
+  await view.sticky('End', false);
+  await view.close();
   const originalURL = page.url();
   const visits: string[] = [];
   const recordVisit = (request: { url(): string }) => {
@@ -100,6 +230,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   };
   page.on('request', recordVisit);
   await view.open();
+  await view.section('Columns');
   await expect(view.surface.getByRole('checkbox')).toHaveCount(4);
   await expect(
     view.surface.getByRole('button', { name: 'Move Title up', exact: true }),
@@ -118,7 +249,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await expect(view.column('Title')).toBeChecked();
   await expect(view.column('Title')).toBeDisabled();
   await view.sticky('Start', true);
-  await expect(view.column('End column')).toBeDisabled();
+  await expect(view.column('End column')).toBeEnabled();
   await view.visible('Published on', true);
   await view.visible('Featured', true);
   await view.move('Published on', 'up');
@@ -152,6 +283,9 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await expect(
     page.locator('th[data-column-key="laraloop:actions"]'),
   ).toHaveCSS('position', 'sticky');
+  await expect(
+    page.locator('th[data-column-key="data:is_featured"]'),
+  ).not.toHaveCSS('position', 'sticky');
   await expect(page.getByRole('columnheader').first()).toHaveAttribute(
     'data-density',
     'compact',
@@ -181,9 +315,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await expect
     .poll(() => new URL(page.url()).searchParams.get('sort'))
     .toBe('-title');
-  await page
-    .getByRole('button', { name: 'Select all results', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Select all', exact: true }).click();
   const excludedKey = (await indexPage
     .row('Action post 26')
     .getByRole('link', { name: 'View', exact: true })
@@ -270,6 +402,7 @@ test('frontend column adapter renders colliding public names and omits absent ro
   await page.route('**/admin/posts?**', async (route) => {
     const response = await route.fetch();
     const data = await response.json();
+    data.props.resource.label = 'Posts '.repeat(40);
     data.props.panel.navigation = data.props.panel.navigation.map(
       (item: { icon: string | null }) => ({ ...item, icon: null }),
     );
@@ -317,13 +450,38 @@ test('frontend column adapter renders colliding public names and omits absent ro
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Action post 01',
   );
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const trigger = indexPage.headerActions.getByRole('button', {
+      name: 'Actions',
+      exact: true,
+    });
+    await expect(trigger).toBeVisible();
+    await expect
+      .poll(async () => {
+        const title = (await page
+          .getByRole('heading', { level: 1 })
+          .boundingBox())!;
+        const button = (await trigger.boundingBox())!;
+        return (
+          title.x + title.width <= button.x && button.x + button.width <= width
+        );
+      })
+      .toBe(true);
+    await trigger.click();
+    await expect(
+      page.getByRole('menuitem', { name: 'New draft', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('menu').press('Escape');
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
   await indexPage.select('Action post 01');
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Clear selection', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Unselect all', exact: true }).click();
   const view = new TableViewOptions(page);
   await view.open();
+  await view.section('Sticky columns');
+  await expect(view.column('End column')).toBeDisabled();
   await view.visible('Status', false);
   await view.move('Title', 'down');
   await view.close();

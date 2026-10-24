@@ -101,8 +101,8 @@ the same catalog as action icons. Authorized navigation retains its label in the
 The shared shell persists across Inertia visits; its content owns scrolling and history restoration.
 
 The Index toolbar offers native PowerSearch and **View options**. Users can hide/show data columns,
-move them with arrows, choose compact/balanced/spacious density and freeze the first/last visible
-data column. At least one data column remains visible. Selection and action columns stay outside
+move them with arrows, choose compact/balanced/spacious density and freeze the first visible
+data column or the trailing action column. End is unavailable when there are no row commands. At least one data column remains visible. Selection and action columns stay outside
 these settings; no action column is rendered when the current page has no visible row commands.
 PHP column names such as `_actions` remain valid and retain their public cell/sort identity.
 
@@ -110,7 +110,11 @@ View settings stay local to the current Index across filters, sorting, paginatio
 Changing Resource or leaving the Index resets them; reload does too. No URL, database or storage
 preference is added. On compact surfaces, sticky controls are disabled and sticky presentation is
 suspended, retaining the choice for wider viewports. Selection replaces the ordinary toolbar with
-bulk controls; its dataset is independent of the view.
+a muted bulk band attached to the table: commands on the left, selection controls on the right.
+Both the page header and bulk band remain on one row; native OverflowList collects commands
+that do not fit. Header/bulk menus use **Actions** with a chevron; row menus use an ellipsis
+with the **More actions** tooltip. **Select all** selects every matching result across pages; the **Unselect all** icon
+restores search and view options. Its dataset is independent of the view.
 
 ## Values and persistence
 

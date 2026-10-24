@@ -33,11 +33,11 @@ export function stickyEdges(
   start: boolean,
   end: boolean,
   compact: boolean,
+  actions: boolean,
 ) {
   if (compact || keys.length === 0) return { startKeys: [], endKeys: [] };
   return {
     startKeys: start ? [keys[0]] : [],
-    // A sole data column cannot be pinned twice. Start takes precedence.
-    endKeys: end && (!start || keys.length > 1) ? [keys[keys.length - 1]] : [],
+    endKeys: end && actions ? [ACTION_COLUMN_KEY] : [],
   };
 }

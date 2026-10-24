@@ -6,9 +6,12 @@ export class TableViewOptions {
     return this.page.getByRole('dialog', { name: 'View options', exact: true });
   }
   async open() {
-    await this.page
-      .getByRole('button', { name: 'View options', exact: true })
-      .press('Enter');
+    const trigger = this.page.getByRole('button', {
+      name: 'View options',
+      exact: true,
+    });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.press('Enter');
     await expect(this.surface).toBeVisible();
   }
   async section(label: string) {

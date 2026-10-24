@@ -37,7 +37,9 @@ function DetailInstance(page: Props) {
             actions={page.actions.header}
             onAction={actions.open}
             disabled={actions.processing}
-            moreLabel={page.ui.moreActions}
+            moreLabel={page.ui.actions}
+            align="end"
+            compactOverflow={false}
           />
         </>
       }

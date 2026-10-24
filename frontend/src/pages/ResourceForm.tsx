@@ -40,7 +40,9 @@ function FormInstance(page: Props) {
             actions={page.actions.header}
             onAction={actions.open}
             disabled={form.processing || actions.processing}
-            moreLabel={page.ui.moreActions}
+            moreLabel={page.ui.actions}
+            align="end"
+            compactOverflow={false}
           />
         </>
       }

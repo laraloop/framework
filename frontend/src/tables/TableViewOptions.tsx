@@ -114,7 +114,7 @@ export function TableViewOptions({
             <CheckboxInput
               label={ui.endColumn}
               value={view.edges.endKeys.length > 0}
-              isDisabled={view.compact || (keys.length === 1 && view.start)}
+              isDisabled={view.compact || !view.actions}
               onChange={view.setEnd}
             />
           </>

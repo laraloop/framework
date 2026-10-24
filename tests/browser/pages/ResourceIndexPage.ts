@@ -13,6 +13,22 @@ export class ResourceIndexPage {
     if (index < 0) throw new Error(`Column is not visible: ${label}`);
     return this.rows.locator(`td:nth-child(${index + 1})`);
   }
+  get headerActions() {
+    return this.page.getByRole('group', { name: 'Page actions', exact: true });
+  }
+  get toolbar() {
+    return this.page.getByRole('group', { name: 'Table actions', exact: true });
+  }
+  async selectAllResults() {
+    await this.toolbar
+      .getByRole('button', { name: 'Select all', exact: true })
+      .click();
+  }
+  async clearSelection() {
+    await this.toolbar
+      .getByRole('button', { name: 'Unselect all', exact: true })
+      .click();
+  }
   get content() {
     return this.page.locator('[scroll-region]');
   }
@@ -73,16 +89,17 @@ export class ResourceIndexPage {
   }
   async action(label: string, title?: string) {
     if (!title) await this.page.waitForURL((url) => url.pathname === this.path);
-    const scope = title
-      ? this.row(title)
-      : this.page.locator('.laraloop-header-actions');
+    const scope = title ? this.row(title) : this.headerActions;
     const trigger = scope
       .getByRole('button', { name: label, exact: true })
       .or(scope.getByRole('link', { name: label, exact: true }));
     if (await trigger.isVisible()) await trigger.click();
     else {
       await scope
-        .getByRole('button', { name: 'More actions', exact: true })
+        .getByRole('button', {
+          name: title ? 'More actions' : 'Actions',
+          exact: true,
+        })
         .click();
       await this.page
         .getByRole('menuitem', { name: label, exact: true })
@@ -90,12 +107,12 @@ export class ResourceIndexPage {
     }
   }
   async bulkAction(label: string) {
-    const toolbar = this.page.getByRole('toolbar', { name: 'Table actions' });
+    const toolbar = this.toolbar;
     const trigger = toolbar.getByRole('button', { name: label, exact: true });
     if (await trigger.isVisible()) await trigger.click();
     else {
       await toolbar
-        .getByRole('button', { name: 'More actions', exact: true })
+        .getByRole('button', { name: 'Actions', exact: true })
         .click();
       await this.page
         .getByRole('menuitem', { name: label, exact: true })
@@ -106,7 +123,7 @@ export class ResourceIndexPage {
     await this.page.goto(this.path);
   }
   async create() {
-    await this.page.getByRole('link', { name: 'Create', exact: true }).click();
+    await this.action('Create');
   }
   async next() {
     await this.page

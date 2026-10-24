@@ -9,7 +9,7 @@ export type TableDensity = 'compact' | 'balanced' | 'spacious';
 const COMPACT_SURFACE_QUERY =
   '(max-width: 768px), (max-width: 1024px) and (pointer: coarse) and (hover: none)';
 
-export function useTableView(columns: readonly ColumnData[]) {
+export function useTableView(columns: readonly ColumnData[], actions: boolean) {
   const [activeKeys, setActiveKeys] = useState<readonly string[] | null>(null);
   const [density, setDensity] = useState<TableDensity>('balanced');
   const [start, setStart] = useState(false);
@@ -36,7 +36,8 @@ export function useTableView(columns: readonly ColumnData[]) {
     end,
     setEnd,
     compact,
-    edges: stickyEdges(keys, start, end, compact),
+    actions,
+    edges: stickyEdges(keys, start, end, compact, actions),
     move: (key: string, direction: -1 | 1) =>
       setActiveKeys(moveColumn(keys, key, direction)),
   };

@@ -25,6 +25,7 @@ export type PageProps = {
     saved: string;
     errors: string;
     moreActions: string;
+    actions: string;
     close: string;
     retry: string;
     recoverSession: string;
@@ -37,6 +38,7 @@ export type PageProps = {
     excludedByPolicy: string;
     selectAllResults: string;
     clearSelection: string;
+    pageActions: string;
     tableActions: string;
     viewOptions: string;
     columns: string;

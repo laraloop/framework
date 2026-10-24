@@ -33,7 +33,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await indexPage.action('Edit', 'Action post 04');
   await formPage.fillTitle('Unsaved CRUD title');
   await page
-    .locator('.laraloop-header-actions')
+    .getByRole('group', { name: 'Page actions', exact: true })
     .getByRole('button', { name: 'Publish', exact: true })
     .click();
   await expect(dialog.date).toHaveValue('2026-10-22');
@@ -61,7 +61,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await expect(indexPage.rows).toHaveCount(1);
   await indexPage.view('Action-created draft');
   await page
-    .locator('.laraloop-header-actions')
+    .getByRole('group', { name: 'Page actions', exact: true })
     .getByRole('button', { name: 'Remove', exact: true })
     .click();
   await expect(dialog.surface).toHaveAttribute('role', 'alertdialog');
@@ -71,7 +71,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await dialog.cancel();
   await expect(detailPage.values.first()).toHaveText('Action-created draft');
   await page
-    .locator('.laraloop-header-actions')
+    .getByRole('group', { name: 'Page actions', exact: true })
     .getByRole('button', { name: 'Remove', exact: true })
     .click();
   await dialog.submit('Remove');
@@ -108,9 +108,7 @@ test('explicit selection persists across pages and sort; global selection exclud
     .getByRole('button', { name: 'Sort by Title, sorted ascending' })
     .click();
   await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Select all results', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Select all', exact: true }).click();
   await indexPage.select('Action post 26', false);
   await expect(
     page.getByText('All results selected · 1 excluded', { exact: true }),
@@ -141,7 +139,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   ).toBeVisible();
   await expect(indexPage.search).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Clear selection', exact: true }),
+    page.getByRole('button', { name: 'Unselect all', exact: true }),
   ).toHaveCount(0);
   await expect(
     indexPage
@@ -241,15 +239,13 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
     .getByRole('button', { name: 'More actions', exact: true })
     .press('Enter');
   await expect(
-    page.getByRole('menuitem', { name: 'Feature', exact: true }),
-  ).toBeFocused();
-  await expect(
     page
       .getByRole('menuitem')
       .filter({ hasText: 'This post is already published.' }),
   ).toBeDisabled();
-  await page
-    .getByRole('menuitem', { name: 'Feature', exact: true })
+  await page.getByRole('menu').press('Escape');
+  await row
+    .getByRole('button', { name: 'Feature', exact: true })
     .press('Enter');
   await expect(
     row.getByRole('cell', { name: 'Yes', exact: true }),
@@ -276,9 +272,9 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
   ).toBe(true);
   await dialog.cancel();
   await indexPage.view('Action post 04');
-  const header = page.locator('.laraloop-header-actions');
+  const header = page.getByRole('group', { name: 'Page actions', exact: true });
   await header
-    .getByRole('button', { name: 'More actions', exact: true })
+    .getByRole('button', { name: 'Actions', exact: true })
     .press('Enter');
   await page
     .getByRole('menuitem', { name: 'Remove', exact: true })
@@ -295,9 +291,7 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
     'Publish all selected',
   );
   await dialog.cancel();
-  await page
-    .getByRole('button', { name: 'Clear selection', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Unselect all', exact: true }).click();
   await expect(indexPage.search).toBeVisible();
   await expect(
     page

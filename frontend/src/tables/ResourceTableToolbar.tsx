@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react';
-import { Button, HStack, Text, Toolbar, VStack } from '@astryxdesign/core';
+import {
+  Button,
+  HStack,
+  Icon,
+  IconButton,
+  Section,
+  StackItem,
+  Text,
+} from '@astryxdesign/core';
+import { stackItem } from '@astryxdesign/core/Layout';
 import { ActionList } from '../actions/ActionList';
 import { selectionActive, selectionSummary } from '../actions/selection';
 import type { ActionData, BulkSelection } from '../actions/types';
@@ -27,45 +36,65 @@ export function ResourceTableToolbar({
   viewOptions: ReactNode;
 }) {
   const selected = selectionActive(selection);
+  if (!selected) {
+    return (
+      <HStack
+        gap={2}
+        vAlign="center"
+        paddingBlockEnd={2}
+        role="group"
+        aria-label={ui.tableActions}
+      >
+        <StackItem size="fill">{search}</StackItem>
+        <StackItem>{viewOptions}</StackItem>
+      </HStack>
+    );
+  }
   return (
-    <Toolbar
-      className="laraloop-table-toolbar"
-      label={ui.tableActions}
-      gap={2}
-      startContent={
-        <VStack width="100%" gap={2}>
-          {selected ? (
-            <>
-              <Text>{selectionSummary(selection, ui)}</Text>
-              <ActionList
-                actions={actions}
-                onAction={onAction}
-                disabled={disabled}
-                moreLabel={ui.moreActions}
-              />
-              <HStack gap={2} wrap="wrap">
-                {selection.mode === 'ids' && (
-                  <Button
-                    label={ui.selectAllResults}
-                    variant="ghost"
-                    isDisabled={disabled}
-                    onClick={onSelectAll}
-                  />
-                )}
-                <Button
-                  label={ui.clearSelection}
-                  variant="ghost"
-                  isDisabled={disabled}
-                  onClick={onClear}
-                />
-              </HStack>
-            </>
-          ) : (
-            search
+    <Section
+      variant="muted"
+      paddingInline={3}
+      paddingBlock={1.5}
+      role="group"
+      aria-label={ui.tableActions}
+    >
+      <HStack gap={2} vAlign="center" minHeight={32}>
+        <ActionList
+          actions={actions}
+          onAction={onAction}
+          disabled={disabled}
+          moreLabel={ui.actions}
+          compactOverflow={false}
+        />
+        <HStack
+          gap={1}
+          vAlign="center"
+          hAlign="end"
+          xstyle={stackItem({ size: 'fill' })}
+        >
+          <Text type="supporting" color="secondary" maxLines={1}>
+            {selectionSummary(selection, ui)}
+          </Text>
+          {selection.mode === 'ids' && (
+            <Button
+              label={ui.selectAllResults}
+              variant="ghost"
+              size="sm"
+              isDisabled={disabled}
+              onClick={onSelectAll}
+            />
           )}
-        </VStack>
-      }
-      endContent={selected ? undefined : viewOptions}
-    />
+          <IconButton
+            label={ui.clearSelection}
+            tooltip={ui.clearSelection}
+            icon={<Icon icon="close" />}
+            variant="ghost"
+            size="sm"
+            isDisabled={disabled}
+            onClick={onClear}
+          />
+        </HStack>
+      </HStack>
+    </Section>
   );
 }

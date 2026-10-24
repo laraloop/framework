@@ -14,7 +14,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AstryxAppShell
       key={panel.key}
-      className="laraloop-shell"
       contentPadding={0}
       topNav={
         <TopNav
