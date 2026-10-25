@@ -1,17 +1,15 @@
 import { createRegistries } from './registry';
 import type { RegistryConfigurator } from './registry';
-import {
-  TextField,
-  SelectField,
-  DateField,
-  CheckboxField,
-} from '../forms/renderers';
-import { TextCell, DateCell, BooleanCell } from '../tables/renderers';
-import {
-  TextEntryContent,
-  DateEntryContent,
-  BooleanEntryContent,
-} from '../details/renderers';
+import { TextField } from '../forms/fields/TextField';
+import { SelectField } from '../forms/fields/SelectField';
+import { DateField } from '../forms/fields/DateField';
+import { CheckboxField } from '../forms/fields/CheckboxField';
+import { TextCell } from '../tables/columns/TextCell';
+import { DateCell } from '../tables/columns/DateCell';
+import { BooleanCell } from '../tables/columns/BooleanCell';
+import { TextEntryContent } from '../details/entries/TextEntryContent';
+import { DateEntryContent } from '../details/entries/DateEntryContent';
+import { BooleanEntryContent } from '../details/entries/BooleanEntryContent';
 export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {

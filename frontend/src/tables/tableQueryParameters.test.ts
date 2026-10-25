@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { tableQueryParameters } from './tableQuery';
+import { tableQueryParameters } from './tableQueryParameters';
 import type { PowerSearchFilter } from '@astryxdesign/core/PowerSearch';
 const filters: PowerSearchFilter[] = [
   { field: 'status', operator: 'is', value: { type: 'enum', value: 'draft' } },

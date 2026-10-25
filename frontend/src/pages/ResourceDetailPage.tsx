@@ -1,13 +1,15 @@
+import { ActionSurface } from '../actions/ActionSurface';
+import { ActionError } from '../actions/ActionError';
 import { Button } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ActionList } from '../actions/ActionList';
 import { useActions } from '../actions/useActions';
-import { ResourcePage } from '../layout/ResourcePage';
-import { Detail } from '../details/ResourceDetail';
+import { ResourceLayout } from '../layout/ResourceLayout';
+import { DetailEntries } from '../details/DetailEntries';
 import type { DetailData } from '../details/types';
 import type { PageProps } from './types';
 type Props = PageProps & { detail: DetailData; recordKey: string };
-export function ResourceDetail(page: Props) {
+export function ResourceDetailPage(page: Props) {
   return (
     <DetailInstance
       key={`${page.panel.key}|${page.resource.key}|${page.recordKey}`}
@@ -16,13 +18,12 @@ export function ResourceDetail(page: Props) {
   );
 }
 function DetailInstance(page: Props) {
+  const originUrl = usePage().url;
   const actions = useActions({
     origin: { page: 'detail' },
-    originUrl: usePage().url,
-    ui: page.ui,
   });
   return (
-    <ResourcePage
+    <ResourceLayout
       page={page}
       title={`${page.resource.label} · #${page.recordKey}`}
       actions={
@@ -44,9 +45,9 @@ function DetailInstance(page: Props) {
         </>
       }
     >
-      {actions.error}
-      <Detail detail={page.detail} />
-      {actions.surface}
-    </ResourcePage>
+      <ActionError message={actions.error} />
+      <DetailEntries detail={page.detail} />
+      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+    </ResourceLayout>
   );
 }

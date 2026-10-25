@@ -1,31 +1,36 @@
-import { useRef } from 'react';
+import { ActionSurface } from '../../actions/ActionSurface';
+import { ActionError } from '../../actions/ActionError';
+import { useResourceForm } from './useResourceForm';
 import { Button, VStack, Text } from '@astryxdesign/core';
-import { Link, useForm, usePage } from '@inertiajs/react';
-import { ResourcePage } from '../layout/ResourcePage';
-import { FormFields } from '../forms/FormFields';
-import { ActionList } from '../actions/ActionList';
-import { useActions } from '../actions/useActions';
-import type { FormData, FieldValue } from '../forms/types';
-import type { PageProps } from './types';
+import { Link, usePage } from '@inertiajs/react';
+import { ResourceLayout } from '../../layout/ResourceLayout';
+import { FormFields } from '../../forms/FormFields';
+import { ActionList } from '../../actions/ActionList';
+import { useActions } from '../../actions/useActions';
+import type { FormData } from '../../forms/types';
+import type { PageProps } from '../types';
 type Props = PageProps & {
   form: FormData;
   formKey: string;
   operation: 'create' | 'edit';
   submit: { method: 'post' | 'patch'; url: string };
 };
-export function ResourceForm(page: Props) {
+export function ResourceFormPage(page: Props) {
   return <FormInstance key={page.formKey} {...page} />;
 }
 function FormInstance(page: Props) {
+  const originUrl = usePage().url;
   const actions = useActions({
     origin: page.operation === 'edit' ? { page: 'edit' } : null,
-    originUrl: usePage().url,
-    ui: page.ui,
   });
-  const form = useForm<Record<string, FieldValue>>(page.form.values);
-  const element = useRef<HTMLFormElement>(null);
+  const { form, element, onSubmit } = useResourceForm({
+    values: page.form.values,
+    formKey: page.formKey,
+    submit: page.submit,
+    blocked: actions.processing,
+  });
   return (
-    <ResourcePage
+    <ResourceLayout
       page={page}
       title={`${page.operation === 'create' ? page.ui.create : page.ui.edit} · ${page.resource.label}`}
       actions={
@@ -47,32 +52,9 @@ function FormInstance(page: Props) {
         </>
       }
     >
-      {actions.error}
+      <ActionError message={actions.error} />
       <VStack maxWidth={640} paddingBlockStart={2} paddingBlockEnd={8}>
-        <form
-          ref={element}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (form.processing || actions.processing) return;
-            form.submit(page.submit.method, page.submit.url, {
-              errorBag: 'laraloopResource',
-              onSuccess: (response) => {
-                const confirmed = response.props as unknown as Props;
-                if (confirmed.formKey === page.formKey) {
-                  form.setData(confirmed.form.values);
-                  form.setDefaults(confirmed.form.values);
-                }
-              },
-              onError: () =>
-                requestAnimationFrame(() =>
-                  element.current
-                    ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-                    ?.focus(),
-                ),
-            });
-          }}
-        >
+        <form ref={element} noValidate onSubmit={onSubmit}>
           <VStack gap={6}>
             {form.hasErrors && (
               <div role="alert">
@@ -102,7 +84,7 @@ function FormInstance(page: Props) {
           </VStack>
         </form>
       </VStack>
-      {actions.surface}
-    </ResourcePage>
+      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+    </ResourceLayout>
   );
 }

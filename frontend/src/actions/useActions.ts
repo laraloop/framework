@@ -1,10 +1,6 @@
 import { useState } from 'react';
-import { AlertDialog, Banner } from '@astryxdesign/core';
 import { useForm } from '@inertiajs/react';
-import { ActionDialog } from './ActionDialog';
-import { selectionSummary } from './selection';
 import type { FieldValue } from '../forms/types';
-import type { PageProps } from '../pages/types';
 import type {
   ActionData,
   ActionOrigin,
@@ -14,14 +10,10 @@ import type {
 
 export function useActions({
   origin,
-  originUrl,
-  ui,
   selection,
   onSuccess,
 }: {
   origin: ActionOrigin | null;
-  originUrl: string;
-  ui: PageProps['ui'];
   selection?: BulkSelection;
   onSuccess?: () => void;
 }) {
@@ -80,45 +72,15 @@ export function useActions({
     if (action.behavior.dialog) setActive(context);
     else submit(context);
   };
-  const dialog = active?.action.behavior.dialog;
-  const surface = active?.action.behavior.formUrl ? (
-    <ActionDialog
-      active={active}
-      ui={ui}
-      originUrl={originUrl}
-      onClose={close}
-      onSuccess={success}
-      onProcessing={setParameterProcessing}
-    />
-  ) : active && dialog ? (
-    <AlertDialog
-      isOpen
-      title={dialog.title}
-      description={[
-        dialog.description,
-        active.invocation.target.kind === 'bulk'
-          ? selectionSummary(active.invocation.target.selection, ui)
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      cancelLabel={processing ? ui.processing : dialog.cancelLabel}
-      actionLabel={dialog.confirmLabel}
-      actionVariant={active.action.destructive ? 'destructive' : 'primary'}
-      isActionLoading={processing}
-      aria-busy={processing}
-      onOpenChange={(open) => {
-        if (!open && !processing) close();
-      }}
-      onAction={() => submit(active)}
-    />
-  ) : null;
   return {
+    active,
     open,
+    close,
+    success,
+    submit,
+    setParameterProcessing,
     processing,
-    surface,
-    error: direct.hasErrors ? (
-      <Banner status="error" title={Object.values(direct.errors).join(' ')} />
-    ) : null,
+    error: direct.hasErrors ? Object.values(direct.errors).join(' ') : null,
   };
 }
+export type Actions = ReturnType<typeof useActions>;

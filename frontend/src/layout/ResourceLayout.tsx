@@ -13,7 +13,7 @@ import { Head } from '@inertiajs/react';
 import { Feedback } from '../notifications/Feedback';
 import type { PageProps } from '../pages/types';
 
-export function ResourcePage({
+export function ResourceLayout({
   page,
   title,
   children,

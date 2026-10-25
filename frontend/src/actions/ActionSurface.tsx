@@ -1,0 +1,51 @@
+import { AlertDialog } from '@astryxdesign/core';
+import { ActionDialog } from './ActionDialog/ActionDialog';
+import { selectionSummary } from './selection';
+import type { Actions } from './useActions';
+import type { PageProps } from '../pages/types';
+
+export function ActionSurface({
+  actions,
+  ui,
+  originUrl,
+}: {
+  actions: Actions;
+  ui: PageProps['ui'];
+  originUrl: string;
+}) {
+  const { active, processing, close, success, submit, setParameterProcessing } =
+    actions;
+  const dialog = active?.action.behavior.dialog;
+  return active?.action.behavior.formUrl ? (
+    <ActionDialog
+      active={active}
+      ui={ui}
+      originUrl={originUrl}
+      onClose={close}
+      onSuccess={success}
+      onProcessing={setParameterProcessing}
+    />
+  ) : active && dialog ? (
+    <AlertDialog
+      isOpen
+      title={dialog.title}
+      description={[
+        dialog.description,
+        active.invocation.target.kind === 'bulk'
+          ? selectionSummary(active.invocation.target.selection, ui)
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      cancelLabel={processing ? ui.processing : dialog.cancelLabel}
+      actionLabel={dialog.confirmLabel}
+      actionVariant={active.action.destructive ? 'destructive' : 'primary'}
+      isActionLoading={processing}
+      aria-busy={processing}
+      onOpenChange={(open) => {
+        if (!open && !processing) close();
+      }}
+      onAction={() => submit(active)}
+    />
+  ) : null;
+}

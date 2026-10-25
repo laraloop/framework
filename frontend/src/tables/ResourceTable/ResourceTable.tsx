@@ -1,10 +1,11 @@
+import { useResourceTable } from './useResourceTable';
 import {
   ACTION_COLUMN_KEY,
   columnIdentity,
   dataColumnKey,
   hasRowActions,
-} from './columns';
-import type { TableView } from './useTableView';
+} from '../columnIdentity';
+import type { TableView } from '../useTableView';
 import {
   Table,
   EmptyState,
@@ -12,22 +13,17 @@ import {
   HStack,
   Icon,
 } from '@astryxdesign/core';
-import type { TableQueryData } from '../filters/types';
+import type { TableQueryData } from '../../filters/types';
 import {
-  useTableSortable,
-  useTableColumnSettings,
-  useTableStickyColumns,
-  useTableSelection,
   pixel,
   proportional,
   type TableColumn,
 } from '@astryxdesign/core/Table';
-import { ActionList } from '../actions/ActionList';
-import type { ActionData, BulkSelection } from '../actions/types';
-import { isSelected, selectKeys } from '../actions/selection';
-import { useRuntime } from '../bootstrap/context';
-import type { TableData, RowData } from './types';
-import type { PageProps } from '../pages/types';
+import { ActionList } from '../../actions/ActionList';
+import type { ActionData, BulkSelection } from '../../actions/types';
+import { useRuntime } from '../../bootstrap/context';
+import type { TableData, RowData } from '../types';
+import type { PageProps } from '../../pages/types';
 export function ResourceTable({
   table,
   view,
@@ -52,47 +48,6 @@ export function ResourceTable({
   disabled: boolean;
 }) {
   const runtime = useRuntime();
-  const currentSelection = selection ?? { mode: 'ids' as const, ids: [] };
-  const checked = (item: RowData) => isSelected(currentSelection, item.key);
-  const selectionPlugin = useTableSelection<RowData>({
-    getIsItemSelected: checked,
-    getIsAllSelected: () => table.rows.length > 0 && table.rows.every(checked),
-    getIsIndeterminate: () =>
-      table.rows.some(checked) && !table.rows.every(checked),
-    getIsItemEnabled: () => !disabled,
-    getRowLabel: (item) => `#${item.key}`,
-    onSelectItem: ({ item, isSelected: selected }) => {
-      if (!disabled)
-        onSelection(selectKeys(currentSelection, [item.key], selected));
-    },
-    onSelectAll: ({ isAllSelected }) => {
-      if (!disabled)
-        onSelection(
-          selectKeys(
-            currentSelection,
-            table.rows.map((row) => row.key),
-            isAllSelected,
-          ),
-        );
-    },
-  });
-  const sortPlugin = useTableSortable<RowData>({
-    sort: effectiveSort?.key
-      ? [
-          {
-            sortKey: effectiveSort.key,
-            direction:
-              effectiveSort.direction === 'asc' ? 'ascending' : 'descending',
-          },
-        ]
-      : [],
-    onSortChange: ([sort]) => {
-      if (sort)
-        onSort(`${sort.direction === 'descending' ? '-' : ''}${sort.sortKey}`);
-    },
-    allowUnsortedState: false,
-    isMultiSortEnabled: false,
-  });
   const columns: TableColumn<RowData>[] = table.columns.map((column) => ({
     ...columnIdentity(column),
     width: proportional(1, { minWidth: 140 }),
@@ -102,6 +57,16 @@ export function ResourceTable({
     },
   }));
   const showActions = hasRowActions(table.rows);
+  const plugins = useResourceTable({
+    rows: table.rows,
+    view,
+    effectiveSort,
+    onSort,
+    selection,
+    onSelection,
+    disabled,
+    showActions,
+  });
   if (showActions)
     columns.push({
       key: ACTION_COLUMN_KEY,
@@ -117,23 +82,14 @@ export function ResourceTable({
         />
       ),
     });
-  const columnSettings = useTableColumnSettings<RowData>({
-    ...view.settings.columnSettingsConfig,
-    activeColumnKeys: [
-      ...view.settings.activeColumnKeys,
-      ...(showActions ? [ACTION_COLUMN_KEY] : []),
-    ],
-  });
-  const sticky = useTableStickyColumns<RowData>(view.edges);
   return (
     <>
       <Table
         density={view.density}
         plugins={{
-          columnSettings,
-          ...(selection ? { selection: selectionPlugin } : {}),
+          ...plugins,
           sort: {
-            ...sortPlugin,
+            ...plugins.sort,
             transformHeaderCell: (props, column, index, columns) => {
               if (
                 !column.sortable &&
@@ -168,7 +124,7 @@ export function ResourceTable({
                 };
               }
               return (
-                sortPlugin.transformHeaderCell?.(
+                plugins.sort.transformHeaderCell?.(
                   props,
                   column,
                   index,
@@ -177,7 +133,6 @@ export function ResourceTable({
               );
             },
           },
-          sticky,
         }}
         data={table.rows}
         columns={columns}

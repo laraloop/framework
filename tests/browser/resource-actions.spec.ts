@@ -177,6 +177,29 @@ test('preparation closes safely, ignores a late response and recovers a lost ses
     .getByRole('button', { name: 'Close', exact: true })
     .click();
   await page.unrouteAll({ behavior: 'wait' });
+  // Retry belongs to preparation: recover the real form without replaying a command.
+  await page.route('**/_actions/publish/form?**', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
+  );
+  await indexPage.action('Publish', 'Action post 01');
+  const retry = dialog.surface.getByRole('button', {
+    name: 'Retry',
+    exact: true,
+  });
+  await expect(retry).toBeVisible();
+  await page.unrouteAll({ behavior: 'wait' });
+  await retry.click();
+  await expect(dialog.date).toHaveValue('');
+  await expect(
+    dialog.surface.getByText('Unable to load this action.', { exact: true }),
+  ).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await dialog.cancel();
+  await expect(
+    indexPage
+      .row('Action post 01')
+      .getByRole('cell', { name: 'Draft', exact: true }),
+  ).toBeVisible();
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;

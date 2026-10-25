@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  AppShell as AstryxAppShell,
+  AppShell,
   TopNav,
   Text,
   SideNav,
@@ -9,10 +9,10 @@ import {
 import { Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '../pages/types';
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppLayout({ children }: { children: ReactNode }) {
   const { panel, resource } = usePage<PageProps>().props;
   return (
-    <AstryxAppShell
+    <AppShell
       key={panel.key}
       contentPadding={0}
       topNav={
@@ -42,6 +42,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     >
       {children}
-    </AstryxAppShell>
+    </AppShell>
   );
 }

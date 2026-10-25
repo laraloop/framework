@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMediaQuery } from '@astryxdesign/core';
 import { useTableColumnSettingsState } from '@astryxdesign/core/Table';
 import type { ColumnData } from './types';
-import { dataColumnKey, moveColumn, stickyEdges } from './columns';
+import { dataColumnKey } from './columnIdentity';
+import { moveColumn, stickyEdges } from './tableViewState';
 
 export type TableDensity = 'compact' | 'balanced' | 'spacious';
 // Same compact surface as the installed Astryx table-filter recipe.
