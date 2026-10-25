@@ -39,7 +39,7 @@ function DetailInstance(page: Props) {
             disabled={actions.processing}
             moreLabel={page.ui.actions}
             align="end"
-            compactOverflow={false}
+            overflowTrigger="label"
           />
         </>
       }

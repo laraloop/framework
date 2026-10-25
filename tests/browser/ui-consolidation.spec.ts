@@ -497,3 +497,120 @@ test('frontend column adapter renders colliding public names and omits absent ro
     page.getByRole('heading', { name: 'Extended posts', exact: true }),
   ).toBeVisible();
 });
+
+test('action overflow preserves whole commands with mixed, labelled and icon-only buttons', async ({
+  page,
+  indexPage,
+}) => {
+  await expect
+    .poll(() =>
+      indexPage.headerActions.evaluate((element) => {
+        const commands = Array.from(
+          element.querySelectorAll('a, button'),
+        ).filter((button) => !button.closest('[inert]'));
+        const centers = commands.map((button) => {
+          const box = button.getBoundingClientRect();
+          return box.top + box.height / 2;
+        });
+        return (
+          centers.length === 3 &&
+          Math.max(...centers) - Math.min(...centers) < 1
+        );
+      }),
+    )
+    .toBe(true);
+  let presentation: 'mixed' | 'label' | 'icon' = 'mixed';
+  // Only presentation changes: the real server still supplies records, commands and denials.
+  await page.route('**/admin/posts?**', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.props.table.rows = data.props.table.rows.map((row: RowData) => ({
+      ...row,
+      actions: row.actions.map((action) => ({
+        ...action,
+        iconOnly:
+          presentation === 'mixed' ? action.iconOnly : presentation === 'icon',
+        icon: presentation === 'icon' ? 'moreHorizontal' : action.icon,
+      })),
+    }));
+    await route.fulfill({ response, json: data });
+  });
+  for (const mode of ['mixed', 'label', 'icon'] as const) {
+    presentation = mode;
+    const updated = page.waitForResponse(
+      (response) =>
+        response.url().includes('/admin/posts?') &&
+        response.request().headers()['x-inertia'] === 'true',
+    );
+    await page.getByRole('button', { name: /^Sort by Title/ }).click();
+    await updated;
+    const row = indexPage.rows.first();
+    const cell = row.getByRole('cell').last();
+    await expect(
+      cell.getByRole('link', { name: 'View', exact: true }),
+    ).toHaveText(mode === 'label' ? 'View' : '');
+    const more = cell.getByRole('button', {
+      name: 'More actions',
+      exact: true,
+    });
+    if (mode === 'icon') await expect(more).toHaveCount(0);
+    else await expect(more).toBeVisible();
+    await expect
+      .poll(() =>
+        cell.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          const commands = Array.from(
+            element.querySelectorAll('a, button'),
+          ).filter((button) => !button.closest('[inert]'));
+          const boxes = commands.map((button) =>
+            button.getBoundingClientRect(),
+          );
+          const centers = boxes.map((box) => box.top + box.height / 2);
+          const contentEnd =
+            bounds.right - parseFloat(getComputedStyle(element).paddingRight);
+          const aligned =
+            Math.abs(Math.max(...boxes.map((box) => box.right)) - contentEnd) <
+              1 && Math.max(...centers) - Math.min(...centers) < 1;
+          return (
+            aligned &&
+            commands.every((button) => {
+              const box = button.getBoundingClientRect();
+              const labels = Array.from(button.querySelectorAll('span')).filter(
+                (span) =>
+                  span.children.length === 0 &&
+                  span.textContent?.trim() &&
+                  span.clientWidth > 0,
+              );
+              return (
+                box.left >= bounds.left &&
+                box.right <= bounds.right &&
+                labels.every(
+                  (label) => label.scrollWidth <= label.clientWidth + 1,
+                )
+              );
+            })
+          );
+        }),
+      )
+      .toBe(true);
+    const hidden: string[] = [];
+    for (const label of ['View', 'Edit', 'Feature', 'Publish']) {
+      const command = cell
+        .getByRole('button', { name: label, exact: true })
+        .or(cell.getByRole('link', { name: label, exact: true }));
+      if (!(await command.isVisible())) hidden.push(label);
+    }
+    if (mode === 'icon') expect(hidden).toEqual([]);
+    else {
+      expect(hidden.length).toBeGreaterThan(0);
+      await more.click();
+      const menu = page.getByRole('menu');
+      await expect(menu.getByRole('menuitem')).toHaveCount(hidden.length);
+      for (const label of hidden)
+        await expect(
+          menu.getByRole('menuitem', { name: label, exact: true }),
+        ).toBeVisible();
+      await menu.press('Escape');
+    }
+  }
+});

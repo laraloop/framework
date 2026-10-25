@@ -64,7 +64,7 @@ export function ResourceTableToolbar({
           onAction={onAction}
           disabled={disabled}
           moreLabel={ui.actions}
-          compactOverflow={false}
+          overflowTrigger="label"
         />
         <HStack
           gap={1}

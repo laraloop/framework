@@ -132,7 +132,7 @@ function IndexInstance(page: Props) {
           disabled={busy || !page.tableQuery.valid}
           moreLabel={page.ui.actions}
           align="end"
-          compactOverflow={false}
+          overflowTrigger="label"
         />
       }
     >

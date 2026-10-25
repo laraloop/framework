@@ -113,6 +113,7 @@ export function ResourceTable({
           onAction={onAction}
           disabled={disabled}
           moreLabel={ui.moreActions}
+          align="end"
         />
       ),
     });

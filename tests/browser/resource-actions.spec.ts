@@ -243,9 +243,11 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
       .getByRole('menuitem')
       .filter({ hasText: 'This post is already published.' }),
   ).toBeDisabled();
-  await page.getByRole('menu').press('Escape');
-  await row
-    .getByRole('button', { name: 'Feature', exact: true })
+  await expect(
+    page.getByRole('menuitem', { name: 'Feature', exact: true }),
+  ).toBeFocused();
+  await page
+    .getByRole('menuitem', { name: 'Feature', exact: true })
     .press('Enter');
   await expect(
     row.getByRole('cell', { name: 'Yes', exact: true }),
