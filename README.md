@@ -112,9 +112,10 @@ preference is added. On compact surfaces, sticky controls are disabled and stick
 suspended, retaining the choice for wider viewports. Selection replaces the ordinary toolbar with
 a muted bulk band attached to the table: commands on the left, selection controls on the right.
 Both the page header and bulk band remain on one row; native OverflowList collects commands
-that do not fit. Header/bulk menus use **Actions** with a chevron; row menus use an ellipsis
-with the **More actions** tooltip. **Select all** selects every matching result across pages; the **Unselect all** icon
-restores search and view options. Its dataset is independent of the view.
+that do not fit. Index header/bulk menus use **More** with a chevron; row menus keep their
+ellipsis and **More actions** tooltip. At widths up to 1024px, secondary standalone commands
+move to the toolbar; the primary stays in the header. The filter toggle remains available.
+Search collapses on the first selection and expands after clearing. View options remain local.
 
 ## Values and persistence
 
@@ -277,6 +278,11 @@ Command callbacks receive `(Model $record, array $data)`, `(Collection $records,
 `(array $data)` respectively. They return nothing or a Laravel RedirectResponse. Form/fillForm
 factories receive the record, Collection or no arguments. There is no implicit injection.
 
+`primary()` marks an Index standalone action as primary. `Action` defaults to false and
+`CreateAction` to true; use `CreateAction::make()->primary(false)` before choosing an alternative.
+At most one declaration may be primary, checked before authorization filtering. A hidden primary
+does not promote another action. Record/bulk primary declarations are invalid.
+
 Custom record actions appear on Index and Detail by default; `onPages(...)` replaces that list.
 View defaults to Index, Edit to Index/Detail, and Create, standalone and bulk to Index only.
 `url(string|Closure)` creates a document link; Create/View/Edit use Inertia and the current
@@ -302,13 +308,23 @@ and CRUD; existing `resolve(Model)` overrides still work in CRUD. `onlyOnCreate(
 do not participate in actions. Only validated fields reach the callback; `_action` is reserved.
 The `laraloopAction` error bag preserves parameters after errors and leaves unsaved Edit values intact.
 
-Bulk selection uses explicit route keys across pages, or confirmed Index criteria plus exclusions.
-Explicit keys resolve in the common query; all results use common + Index queries with validated
-Table criteria, without pagination. No list of every ID is downloaded. Every record is authorized
-before the single callback: the default blocks all on any denial; `skipUnauthorizedRecords()`
-removes denied records and reports their count. Missing/out-of-scope explicit keys stop execution,
-even with skip enabled. Empty selections never mean all. The collection is resolved again at POST;
-there is no built-in cap, chunking, transaction, queue or retry. Callbacks own those policies.
+Bulk selection retains explicit route keys across filters and pages. The selection summary
+menu offers **Show selected**, **Show all rows**, **Select all matching** and **Clear**.
+Show selected reads and paginates the chosen records on the server, independent of suspended
+Index/search filters but always inside the common query. Global selection unions current
+matching records with previously selected keys, then subtracts exclusions. No list of every
+matching ID is downloaded. Filters are read-only in global mode and Show selected; sort and
+pagination remain available. The global summary does not double-count preserved keys.
+
+Every record is authorized before the single callback: the default blocks all on any denial;
+`skipUnauthorizedRecords()` removes denied records and reports their count. Missing/out-of-scope
+explicit keys, including non-excluded global inclusions, stop execution even with skip enabled.
+Empty selections never mean all. The collection is resolved again at POST; there is no built-in
+cap, chunking, transaction, queue or retry. Callbacks own those policies.
+
+An Action opened from Show selected retains that view on validation/authorization errors.
+Default success returns to the ordinary Index at page 1 with its criteria and clears selection;
+an explicit callback redirect wins. The return descriptor never supplies the action's targets.
 
 `Laraloop\Notifications\Notification::make($message)->success()->toast()` uses native Inertia
 flash. `warning()`, `error()` and `banner()` are also available; default tone is info. One entry

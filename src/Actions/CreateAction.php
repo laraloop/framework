@@ -13,6 +13,7 @@ final class CreateAction extends Action
 
     protected function setUp(): void
     {
+        $this->primary = true;
         $this->navigation = 'create';
         $this->target = 'standalone';
         $this->ability = 'create';

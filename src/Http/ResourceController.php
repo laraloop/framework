@@ -10,12 +10,14 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
 use Laraloop\Forms\FormContext;
 use Laraloop\Panels\Panel;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
+use Laraloop\Tables\Selection\ResourceSelection;
 
 final class ResourceController
 {
@@ -46,11 +48,25 @@ final class ResourceController
         [$panel, $config] = $this->context->resolve($request);
         $definitions = $config->resource->actionDefinitions();
         $definition = $config->resource->table();
+        $selection = null;
+        if ($request->query->has('selection')) {
+            abort_unless($request->query->has('filters') && is_string($request->query('filters')), 400);
+            try {
+                $selection = ResourceSelection::fromJson($request->query('selection'));
+            } catch (InvalidArgumentException) {
+                abort(400, 'Invalid selection descriptor.');
+            }
+        }
         $criteria = new TableQuery($definition, $request);
         $table = null;
         if ($criteria->data->valid()) {
-            $query = $config->newQuery($request, true);
-            $criteria->apply($query);
+            if ($selection !== null) {
+                $query = $selection->query($config, $request, $criteria);
+                $criteria->applySort($query);
+            } else {
+                $query = $config->newQuery($request, true);
+                $criteria->apply($query);
+            }
             $records = $query->paginate(20, page: $criteria->page);
             $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
             foreach ($records->items() as $index => $record) {
@@ -59,7 +75,7 @@ final class ResourceController
         }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
 
-        return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => $this->pageActions($panel, $config, 'index')]);
+        return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'selectionView' => $selection?->toArray(), 'links' => $links, 'actions' => $this->pageActions($panel, $config, 'index')]);
     }
 
     public function show(Request $request): Response

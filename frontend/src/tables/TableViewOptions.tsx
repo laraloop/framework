@@ -127,7 +127,10 @@ export function TableViewOptions({
       ref={trigger}
       label={ui.viewOptions}
       variant="ghost"
-      endContent={<Icon icon="chevronDown" />}
+      icon={<Icon icon="viewColumns" />}
+      isIconOnly
+      tooltip={ui.viewOptions}
+      size="sm"
       onClick={view.compact ? () => setOpen(true) : undefined}
     />
   );

@@ -114,3 +114,20 @@ Only data columns are configurable; the adapter isolates technical keys without 
 `ColumnData.key`, `RowData.cells` or server sort parameters. View state lives in the keyed Index,
 separate from criteria and selection, with no provider, remember/storage API or server request.
 See [presentation behavior](../README.md#resource-icons-and-table-presentation) for the defaults and limits.
+
+## Index selection and presentation
+
+`ActionData.primary` identifies the standalone primary without inspecting its name. The core
+shares `ActionButton` rendering between the primary slot and overflow lists. Compact Index
+composition starts at 1024px; touch detection remains independent for native surfaces.
+
+`BulkSelection` is `{ mode: 'ids', ids: string[] }` or
+`{ mode: 'all', included: string[], excluded: string[] }`. Keys are model route keys.
+`selectionView` is the server-confirmed selected view or null; the Index URL carries its JSON
+in `selection` with explicit JSON `filters`. The existing Inertia query hook handles visits,
+page resets and history. The selection hook retains IDs across filters and clears a global
+selection on unrelated criteria changes. No record cache or selection persistence is added.
+
+The selection menu and filter toggle use native Astryx controls. Filter values remain visible
+but read-only in a selected view or global selection. The long global summary can truncate on
+compact screens; its accessible label and native tooltip retain the complete description.

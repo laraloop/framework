@@ -21,3 +21,35 @@ it('preserves criteria across pagination, resets page for changes and never writ
     tableQueryParameters({ filters, requestedSort: '-title' }, { reset: true }),
   ).toEqual({});
 });
+
+it('serializes selected views with explicit criteria and preserves only their intended pagination', () => {
+  const selection = { mode: 'ids' as const, ids: ['one', 'two'] };
+  const query = { filters: [], requestedSort: null };
+  expect(tableQueryParameters(query, { selection })).toEqual({
+    filters: '[]',
+    selection: JSON.stringify(selection),
+  });
+  expect(tableQueryParameters(query, { page: 2 }, selection)).toEqual({
+    filters: '[]',
+    selection: JSON.stringify(selection),
+    page: 2,
+  });
+  expect(tableQueryParameters(query, { sort: '-title' }, selection)).toEqual({
+    filters: '[]',
+    selection: JSON.stringify(selection),
+    sort: '-title',
+  });
+  expect(tableQueryParameters(query, { selection: null }, selection)).toEqual(
+    {},
+  );
+  expect(
+    tableQueryParameters(
+      query,
+      { selection: { mode: 'ids', ids: [] } },
+      selection,
+    ),
+  ).toEqual({
+    filters: '[]',
+    selection: JSON.stringify({ mode: 'ids', ids: [] }),
+  });
+});

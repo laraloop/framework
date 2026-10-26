@@ -5,6 +5,7 @@ export type ActionData = {
   label: string;
   icon: IconName | `${string}:${string}` | null;
   iconOnly: boolean;
+  primary: boolean;
   destructive: boolean;
   disabled: boolean;
   denial: string | null;
@@ -27,11 +28,17 @@ export type ActionData = {
 export type ActionOrigin =
   | {
       page: 'index';
-      query: { filters: string; sort: string | null; page: number };
+      query: {
+        filters: string;
+        sort: string | null;
+        page: number;
+        selection?: string;
+      };
     }
   | { page: 'detail' | 'edit' };
 export type BulkSelection =
-  { mode: 'ids'; ids: string[] } | { mode: 'all'; excluded: string[] };
+  | { mode: 'ids'; ids: string[] }
+  | { mode: 'all'; included: string[]; excluded: string[] };
 export type ActionTarget =
   | { kind: 'record'; recordKey: string }
   | { kind: 'bulk'; selection: BulkSelection }

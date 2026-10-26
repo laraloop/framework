@@ -9,7 +9,9 @@ export function TableFilters({
   query,
   filters,
   onChange,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   query: TableQueryData;
   filters: readonly PowerSearchFilter[];
   onChange: (filters: readonly PowerSearchFilter[]) => void;
@@ -22,6 +24,8 @@ export function TableFilters({
   return (
     <PowerSearch
       config={config}
+      isReadOnly={readOnly}
+      isDisabled={readOnly}
       filters={filters}
       onChange={onChange}
       status={

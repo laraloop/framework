@@ -38,12 +38,24 @@ class ResourceActionsTest extends TestCase
         $record = $this->record(['status' => 'published']);
         ActionResource::$definitions = [CreateAction::make(), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make(), Action::make('inspect')->authorize('view')->url(fn ($record) => '/host/'.$record->id), Action::make('params')->form(fn () => throw new \LogicException('Eager form'))->action(fn () => null)->onPages('edit', 'index')];
         $response = $this->page('/admin/action-published')->assertOk()->assertJsonMissingPath('props.links.create')->assertJsonMissingPath('props.table.rows.0.links')->assertJsonCount(1, 'props.actions.header')->assertJsonCount(4, 'props.table.rows.0.actions');
-        $response->assertJsonPath('props.actions.header.0.behavior.url', '/admin/action-published/create')->assertJsonPath('props.table.rows.0.actions.0.behavior.url', '/admin/action-published/'.$record->id)->assertJsonPath('props.table.rows.0.actions.2.behavior.visit', 'document');
+        $response->assertJsonPath('props.actions.header.0.primary', true)->assertJsonPath('props.table.rows.0.actions.0.primary', false)->assertJsonPath('props.actions.header.0.behavior.url', '/admin/action-published/create')->assertJsonPath('props.table.rows.0.actions.0.behavior.url', '/admin/action-published/'.$record->id)->assertJsonPath('props.table.rows.0.actions.2.behavior.visit', 'document');
         $this->page('/admin/actions/'.$record->id.'/edit')->assertJsonCount(1, 'props.actions.header');
         $this->page('/admin/actions/'.$record->id)->assertJsonCount(2, 'props.actions.header');
         $this->page('/admin/actions/create')->assertJsonCount(0, 'props.actions.header');
         $this->actingAs($this->user(['manage_posts' => false]));
         $this->page('/admin/actions')->assertJsonCount(0, 'props.actions.header')->assertJsonCount(2, 'props.table.rows.0.actions');
+    }
+
+    public function test_hidden_primary_never_promotes_a_secondary_or_hides_ambiguous_configuration(): void
+    {
+        $this->actingAs($this->user(['manage_posts' => false]));
+        ActionResource::$definitions = [CreateAction::make(), Action::make('open')->standalone()->authorize('viewAny')->url('/host')];
+        $this->page('/admin/actions')->assertJsonCount(1, 'props.actions.header')->assertJsonPath('props.actions.header.0.primary', false);
+        ActionResource::$definitions[1]->primary();
+        $this->withoutExceptionHandling();
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Multiple primary Index actions');
+        $this->page('/admin/actions');
     }
 
     public function test_parameters_are_prepared_without_effects_then_revalidated_and_whitelisted(): void
@@ -67,6 +79,33 @@ class ResourceActionsTest extends TestCase
         $this->assertSame('2026-10-23', $record->fresh()->published_on->format('Y-m-d'));
         $this->assertSame('published', $record->fresh()->status);
         $this->assertSame('Operation completed', Inertia::getFlashed()['laraloop']['toast']['message']);
+    }
+
+    public function test_selection_origin_is_validated_for_return_only_and_success_clears_the_view(): void
+    {
+        $this->actingAs($this->user());
+        $record = $this->record();
+        $other = $this->record();
+        $calls = 0;
+        ActionResource::$definitions = [Action::make('run')->form(Form::make()->fields([Text::make('note')->rules(['required'])]))->action(function ($subject) use ($record, &$calls) {
+            $this->assertSame($record->id, $subject->id);
+            $calls++;
+        })];
+        $input = $this->invocation($record);
+        $input['origin']['query']['selection'] = json_encode(['mode' => 'ids', 'ids' => [(string) $other->id]]);
+        $origin = '/admin/actions?'.http_build_query(['filters' => '[]', 'page' => 2, 'sort' => 'title', 'selection' => $input['origin']['query']['selection']]);
+        $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('note', errorBag: 'laraloopAction');
+        $this->assertSame(0, $calls);
+        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/admin/actions?filters=%5B%5D&page=1&sort=title');
+        $this->assertSame(1, $calls);
+        $this->actingAs($this->user(['manage_posts' => false]));
+        $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
+        $this->actingAs($this->user());
+        ActionResource::$definitions[0]->action(fn () => redirect('/chosen'));
+        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/chosen');
+        $input['origin']['query']['selection'] = '{';
+        $this->prepare('run', $input)->assertUnprocessable();
+        $this->post('/admin/actions/_actions/run', $input)->assertBadRequest();
     }
 
     public function test_direct_requests_cannot_bypass_scope_origin_or_changed_permissions(): void

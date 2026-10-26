@@ -59,7 +59,7 @@ class BulkActionTest extends TestCase
             $seen = $records->modelKeys();
             $this->assertSame(['note' => 'Validated'], $data);
         })];
-        $input = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
+        $input = $this->invocation(['mode' => 'all', 'included' => [], 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk()->assertJsonPath('form.values.note', '1');
         $this->assertSame(0, $calls);
         $unexcluded = $input;
@@ -75,6 +75,42 @@ class BulkActionTest extends TestCase
             $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($invalid))->assertUnprocessable();
         }
         $this->assertSame(1, $calls);
+    }
+
+    public function test_global_includes_previous_ids_but_never_skips_unresolvable_explicit_keys(): void
+    {
+        $this->actingAs($this->user());
+        $matching = $this->record(['title' => 'Atlas match', 'status' => 'published']);
+        $previous = $this->record(['title' => 'Previous']);
+        $excluded = $this->record(['title' => 'Atlas excluded', 'status' => 'published']);
+        $foreign = $this->record(['user_id' => 2]);
+        $calls = 0;
+        ActionResource::$definitions = [Action::make('run')->bulk()->skipUnauthorizedRecords()->form(Form::make())->action(function (Collection $records) use (&$calls, $matching, $previous) {
+            $calls++;
+            $this->assertEqualsCanonicalizing([$matching->id, $previous->id], $records->modelKeys());
+        })];
+        $selection = ['mode' => 'all', 'included' => [(string) $previous->id, (string) $matching->id, (string) $previous->id, (string) $excluded->id], 'excluded' => [(string) $excluded->id]];
+        $input = $this->invocation($selection);
+        $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk();
+        $this->post('/admin/action-published/_actions/run', $input)->assertRedirect();
+        $this->assertSame(1, $calls);
+        foreach ([(string) $foreign->id, 'missing'] as $key) {
+            $invalid = $input;
+            $invalid['target']['selection']['included'][] = $key;
+            $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($invalid))->assertNotFound();
+            $this->post('/admin/action-published/_actions/run', $invalid)->assertNotFound();
+            $invalid['target']['selection']['excluded'][] = $key;
+            $this->post('/admin/action-published/_actions/run', $invalid)->assertRedirect();
+        }
+        $this->assertSame(3, $calls);
+        foreach (['included', 'excluded'] as $list) {
+            $invalid = $input;
+            unset($invalid['target']['selection'][$list]);
+            $this->post('/admin/action-published/_actions/run', $invalid)->assertBadRequest();
+            $invalid['target']['selection'][$list] = 'invalid';
+            $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($invalid))->assertUnprocessable();
+        }
+        $this->assertSame(3, $calls);
     }
 
     public function test_denials_block_before_any_effect_or_skip_once_with_anonymous_counts(): void
@@ -100,7 +136,7 @@ class BulkActionTest extends TestCase
         $this->assertSame(['message' => '1 records excluded by authorization.', 'tone' => 'warning'], Inertia::getFlashed()['laraloop']['banner']);
         $this->assertSame('draft', $allowed->fresh()->status); // Authorized is not the number modified.
         Inertia::pullFlashed();
-        foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {
+        foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'included' => [], 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {
             $empty = $this->invocation($selection);
             $prepared = $this->getJson('/admin/actions/_actions/skip/form?'.http_build_query($empty))->assertUnprocessable()->assertJsonMissingPath('form');
             if (($selection['ids'] ?? null) !== []) {

@@ -7,24 +7,27 @@ export function useResourceSelection({
   panelKey,
   resourceKey,
   filters,
+  selectionView,
 }: {
   panelKey: string;
   resourceKey: string;
   filters: TableQueryData['filters'];
+  selectionView: BulkSelection | null;
 }) {
   const dataset = datasetKey(panelKey, resourceKey, filters);
-  const [selectionState, setSelectionState] = useState<{
-    dataset: string;
-    value: BulkSelection;
-  }>({ dataset, value: { mode: 'ids', ids: [] } });
-  const selection =
-    selectionState.dataset === dataset
-      ? selectionState.value
-      : { mode: 'ids' as const, ids: [] };
-  if (selectionState.dataset !== dataset)
-    setSelectionState({ dataset, value: selection });
+  const [state, setState] = useState({
+    dataset,
+    source: selectionView,
+    value: selectionView ?? { mode: 'ids' as const, ids: [] },
+  });
+  let selection = state.value;
+  if (state.source !== selectionView && selectionView !== null)
+    selection = selectionView;
+  else if (state.dataset !== dataset && selection.mode === 'all')
+    selection = { mode: 'ids', ids: [] };
+  if (state.dataset !== dataset || state.source !== selectionView)
+    setState({ dataset, source: selectionView, value: selection });
   const setSelection = (value: BulkSelection) =>
-    setSelectionState({ dataset, value });
-  const selected = selectionActive(selection);
-  return { selection, setSelection, selected };
+    setState({ dataset, source: selectionView, value });
+  return { selection, setSelection, selected: selectionActive(selection) };
 }

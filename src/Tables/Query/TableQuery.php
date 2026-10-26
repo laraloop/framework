@@ -127,11 +127,26 @@ final class TableQuery
     /** @param Builder<Model> $query */
     public function apply(Builder $query): void
     {
+        $this->applyFilters($query);
+        $this->applySort($query);
+    }
+
+    /** @param Builder<Model> $query */
+    public function applyFilters(Builder $query): void
+    {
         if (! $this->data->valid()) {
             throw new LogicException('Cannot apply invalid table criteria.');
         }
         foreach ($this->criteria as $criterion) {
             $criterion['filter']->apply($query, $criterion['value'], $criterion['operator']);
+        }
+    }
+
+    /** @param Builder<Model> $query */
+    public function applySort(Builder $query): void
+    {
+        if (! $this->data->valid()) {
+            throw new LogicException('Cannot apply invalid table criteria.');
         }
         $model = $query->getModel();
         $sort = $this->data->requestedSort;

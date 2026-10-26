@@ -56,8 +56,15 @@ abstract class Resource
     final public function actionDefinitions(): array
     {
         $actions = [];
+        $primary = null;
         foreach ($this->actions() as $action) {
             $action->validate();
+            if ($action->isPrimary()) {
+                if ($primary !== null) {
+                    throw new \InvalidArgumentException('Multiple primary Index actions: '.$primary.' and '.$action->name);
+                }
+                $primary = $action->name;
+            }
             if (isset($actions[$action->name])) {
                 throw new \InvalidArgumentException('Duplicate action name: '.$action->name);
             }

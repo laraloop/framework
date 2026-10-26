@@ -26,6 +26,8 @@ class Action
 
     protected bool $destructive = false;
 
+    protected bool $primary = false;
+
     protected bool $confirmation = false;
 
     protected bool $skipUnauthorized = false;
@@ -90,6 +92,18 @@ class Action
         $this->iconOnly = true;
 
         return $this;
+    }
+
+    public function primary(bool $condition = true): static
+    {
+        $this->primary = $condition;
+
+        return $this;
+    }
+
+    public function isPrimary(): bool
+    {
+        return $this->primary;
     }
 
     public function authorize(string $ability): static
@@ -261,6 +275,9 @@ class Action
         if ($this->pages !== null && ($this->target !== 'record' || array_diff($this->pages, ['index', 'detail', 'edit']) !== [])) {
             $this->invalid('onPages() accepts index, detail and edit for record actions only.');
         }
+        if ($this->primary && $this->target !== 'standalone') {
+            $this->invalid('primary() requires a standalone Index action.');
+        }
         if ($this->skipUnauthorized && $this->target !== 'bulk') {
             $this->invalid('skipUnauthorizedRecords() requires a bulk action.');
         }
@@ -336,7 +353,7 @@ class Action
     /** @return array<string, mixed> */
     public function presentation(): array
     {
-        return ['key' => $this->name, 'label' => $this->labelText(), 'icon' => $this->icon, 'iconOnly' => $this->iconOnly, 'destructive' => $this->destructive, 'target' => $this->target];
+        return ['key' => $this->name, 'label' => $this->labelText(), 'icon' => $this->icon, 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target];
     }
 
     /** @return array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null */

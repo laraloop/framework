@@ -18,7 +18,7 @@ export function selectKeys(
     else values.delete(key);
   }
   return selection.mode === 'all'
-    ? { mode: 'all', excluded: [...values] }
+    ? { ...selection, excluded: [...values] }
     : { mode: 'ids', ids: [...values] };
 }
 export function datasetKey(
@@ -33,9 +33,14 @@ export function selectionActive(selection: BulkSelection): boolean {
 }
 export function selectionSummary(
   selection: BulkSelection,
-  ui: { selected: string; allSelected: string; excluded: string },
+  ui: {
+    selected: string;
+    allSelected: string;
+    excluded: string;
+    allAndPreviousSelected: string;
+  },
 ): string {
   return selection.mode === 'all'
-    ? `${ui.allSelected}${selection.excluded.length ? ` · ${ui.excluded.replace(':count', String(selection.excluded.length))}` : ''}`
+    ? `${selection.included.length ? ui.allAndPreviousSelected : ui.allSelected}${selection.excluded.length ? ` · ${ui.excluded.replace(':count', String(selection.excluded.length))}` : ''}`
     : ui.selected.replace(':count', String(selection.ids.length));
 }

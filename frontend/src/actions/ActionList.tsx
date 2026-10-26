@@ -1,15 +1,14 @@
 import {
-  Button,
   HStack,
   StackItem,
-  IconButton,
   Icon,
   OverflowList,
   DropdownMenu,
   DropdownMenuItem,
 } from '@astryxdesign/core';
 import { stack } from '@astryxdesign/core/Layout';
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { ActionButton } from './ActionButton';
 import type { ActionData } from './types';
 export function ActionList({
   actions,
@@ -75,37 +74,16 @@ export function ActionList({
             </DropdownMenu>
           )}
         >
-          {actions.map((action) => {
-            const link =
-              action.behavior.kind === 'link' ? action.behavior : null;
-            const props = {
-              label: action.label,
-              icon: action.icon ? <Icon icon={action.icon} /> : undefined,
-              isDisabled: disabled || action.disabled,
-              variant: action.destructive
-                ? ('destructive' as const)
-                : ('secondary' as const),
-              size: 'sm' as const,
-              tooltip: action.disabled
-                ? (action.denial ?? undefined)
-                : action.iconOnly
-                  ? action.label
-                  : undefined,
-              href: link?.url,
-              as: link?.visit === 'inertia' ? Link : undefined,
-              onClick: link ? undefined : () => onAction(action),
-            };
+          {actions.map((action) => (
             // One measurable flex item contains tooltip nodes without an inline baseline gap.
-            return (
-              <StackItem as={HStack} key={action.key}>
-                {action.iconOnly ? (
-                  <IconButton {...props} />
-                ) : (
-                  <Button {...props} />
-                )}
-              </StackItem>
-            );
-          })}
+            <StackItem as={HStack} key={action.key}>
+              <ActionButton
+                action={action}
+                onAction={onAction}
+                disabled={disabled}
+              />
+            </StackItem>
+          ))}
         </OverflowList>
       </HStack>
     </StackItem>

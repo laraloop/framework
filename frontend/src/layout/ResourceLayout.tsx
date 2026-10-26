@@ -7,6 +7,7 @@ import {
   LayoutContent,
   VStack,
   Section,
+  StackItem,
 } from '@astryxdesign/core';
 import { stackItem } from '@astryxdesign/core/Layout';
 import { Head } from '@inertiajs/react';
@@ -18,12 +19,25 @@ export function ResourceLayout({
   title,
   children,
   actions,
+  primary,
 }: {
   page: PageProps;
   title: string;
   children: ReactNode;
   actions?: ReactNode;
+  primary?: ReactNode;
 }) {
+  const heading = (
+    <Heading
+      level={1}
+      xstyle={primary === undefined ? stackItem({ size: 'fill' }) : undefined}
+      maxLines={1}
+      tabIndex={-1}
+      data-action-focus-fallback
+    >
+      {title}
+    </Heading>
+  );
   return (
     <>
       <Head title={`${title} · ${page.panel.label}`} />
@@ -31,34 +45,49 @@ export function ResourceLayout({
         header={
           <LayoutHeader hasDivider padding={4}>
             <HStack gap={4} vAlign="center" hAlign="between">
-              <Heading
-                level={1}
-                xstyle={stackItem({ size: 'fill' })}
-                maxLines={1}
-                tabIndex={-1}
-                data-action-focus-fallback
-              >
-                {title}
-              </Heading>
+              {primary !== undefined ? (
+                <HStack width={0} xstyle={stackItem({ size: 'fill' })}>
+                  {heading}
+                </HStack>
+              ) : (
+                heading
+              )}
               <HStack
                 gap={2}
                 vAlign="center"
                 hAlign="end"
-                xstyle={[
-                  stackItem({ size: 'static' }),
-                  stackItem({ size: 'fill' }),
-                ]}
+                width={primary !== undefined && actions ? 0 : undefined}
+                xstyle={
+                  primary !== undefined
+                    ? stackItem({ size: actions ? 'fill' : 'static' })
+                    : [
+                        stackItem({ size: 'static' }),
+                        stackItem({ size: 'fill' }),
+                      ]
+                }
                 role="group"
                 aria-label={page.ui.pageActions}
               >
-                {actions}
+                {primary !== undefined && actions ? (
+                  <HStack width={0} xstyle={stackItem({ size: 'fill' })}>
+                    {actions}
+                  </HStack>
+                ) : (
+                  actions
+                )}
+                {primary && <StackItem as={HStack}>{primary}</StackItem>}
               </HStack>
             </HStack>
           </LayoutHeader>
         }
         content={
           <LayoutContent padding={0} scroll-region="" label={title}>
-            <Section variant="transparent" padding={4}>
+            <Section
+              variant="transparent"
+              padding={primary === undefined ? 4 : undefined}
+              paddingInline={primary === undefined ? undefined : 6}
+              paddingBlock={primary === undefined ? undefined : 6}
+            >
               <VStack gap={4}>
                 <Feedback />
                 {children}

@@ -98,27 +98,39 @@ test('explicit selection persists across pages and sort; global selection exclud
   await page
     .getByRole('checkbox', { name: 'Select all rows', exact: true })
     .check();
-  await expect(page.getByText('20 selected', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '20 selected', exact: true }),
+  ).toBeVisible();
   await expect(indexPage.search).toHaveCount(0);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(6);
   await indexPage.select('Action post 25');
-  await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '21 selected', exact: true }),
+  ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sort by Title, sorted ascending' })
     .click();
-  await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Select all', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: '21 selected', exact: true }),
+  ).toBeVisible();
+  await indexPage.selectAllResults();
   await indexPage.select('Action post 26', false);
   await expect(
-    page.getByText('All results selected · 1 excluded', { exact: true }),
+    page.getByRole('button', {
+      name: 'All results and previous selection · 1 excluded',
+      exact: true,
+    }),
   ).toBeVisible();
   await indexPage.bulkAction('Publish all selected');
   await dialog.submit('Publish all selected');
   await expect(dialog.surface).toHaveCount(0);
   await expect(page.getByText('Not allowed', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('All results selected · 1 excluded', { exact: true }),
+    page.getByRole('button', {
+      name: 'All results and previous selection · 1 excluded',
+      exact: true,
+    }),
   ).toBeVisible();
   const submission = page.waitForRequest(
     (request) =>
@@ -138,9 +150,9 @@ test('explicit selection persists across pages and sort; global selection exclud
     page.getByText('2 records excluded by authorization.', { exact: true }),
   ).toBeVisible();
   await expect(indexPage.search).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Unselect all', exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^All results/ })).toHaveCount(
+    0,
+  );
   await expect(
     indexPage
       .row('Action post 26')
@@ -316,7 +328,7 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
     'Publish all selected',
   );
   await dialog.cancel();
-  await page.getByRole('button', { name: 'Unselect all', exact: true }).click();
+  await indexPage.clearSelection();
   await expect(indexPage.search).toBeVisible();
   await expect(
     page
@@ -387,7 +399,9 @@ test('bulk preparation explains when every selected record is unauthorized', asy
     .getByRole('button', { name: 'Close', exact: true })
     .click();
   await expect(dialog.surface).toHaveCount(0);
-  await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '1 selected', exact: true }),
+  ).toBeVisible();
   await expect(
     indexPage
       .row('Action post 02')

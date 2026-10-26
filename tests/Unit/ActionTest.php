@@ -16,6 +16,8 @@ class ActionTest extends TestCase
     public function test_declarations_validate_as_a_whole_and_keep_explicit_semantics(): void
     {
         $invalid = [
+            [Action::make('record-primary')->primary()->action(fn () => null), 'standalone Index'],
+            [Action::make('bulk-primary')->bulk()->primary()->action(fn () => null), 'standalone Index'],
             [Action::make('empty'), 'exactly one of action() or url()'],
             [Action::make('both')->url('/')->action(fn () => null), 'exactly one of action() or url()'],
             [Action::make('link')->bulk()->url('/'), 'Navigation cannot use bulk'],
@@ -58,6 +60,21 @@ class ActionTest extends TestCase
         $this->assertSame('standalone', CreateAction::make()->target());
         $this->expectException(InvalidArgumentException::class);
         Action::make('bad/name');
+    }
+
+    public function test_primary_defaults_alternative_and_ambiguity_are_declaration_level(): void
+    {
+        $create = CreateAction::make();
+        $other = Action::make('import')->standalone()->authorize('create')->action(fn () => null);
+        $this->assertTrue($create->isPrimary());
+        $this->assertFalse($other->isPrimary());
+        ActionResource::$definitions = [$create->primary(false), $other->primary()];
+        $this->assertSame(['create', 'import'], array_keys((new ActionResource)->actionDefinitions()));
+        $this->assertTrue($other->presentation()['primary']);
+        ActionResource::$definitions = [$create->primary(), $other];
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Multiple primary Index actions: create and import');
+        (new ActionResource)->actionDefinitions();
     }
 
     public function test_duplicate_names_are_rejected_and_default_resource_list_is_empty(): void

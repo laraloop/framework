@@ -172,12 +172,17 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
   its values after validation errors. Already published posts show a disabled action and reason.
 - **New draft** is standalone. **Open host** performs a full document navigation.
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
-- Select visible rows, cross pages or change sort, then choose **Select all** to select every matching result, including other pages.
-  Unchecking a row in global mode excludes it. **Publish all selected** blocks on any denial;
-  **Publish selected** skips denied records and reports their count. **Unselect all** restores search.
-- Narrow header/bulk spaces expose **Actions** with a chevron; rows expose an ellipsis with
-  the **More actions** tooltip. Clear selection with the **Unselect all** X icon. Use keyboard navigation and Escape;
-  opening a Form from overflow keeps it mounted independently of the trigger.
+- **Create** is the primary Action. Secondary standalone commands move from the header into
+  the toolbar at widths up to 1024px. Index header/bulk overflow uses **More**; row overflow
+  keeps its ellipsis and **More actions** tooltip.
+- Select visible rows, change filters and add more records. Open the summary menu and choose
+  **Show selected** to read them together, or **Show all rows** to restore the suspended criteria.
+  **Select all matching** retains the previous selection and adds every matching result across
+  pages. Unchecking excludes from the whole union; **Clear** restores ordinary rows and search.
+- The filter toggle stays available. Search becomes read-only in Show selected and global mode.
+  **Publish all selected** blocks on any denial; **Publish selected** skips denied records and
+  reports their count. Try validation in **Publish** from Show selected: errors preserve the
+  view; success returns to ordinary rows. Keyboard navigation and Escape remain native.
 
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
 The browser fixture selects `ResourceActionsSeeder` explicitly: 26 numbered owned posts, two

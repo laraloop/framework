@@ -17,16 +17,31 @@ export class ResourceIndexPage {
     return this.page.getByRole('group', { name: 'Page actions', exact: true });
   }
   get toolbar() {
-    return this.page.getByRole('group', { name: 'Table actions', exact: true });
+    return this.page
+      .getByRole('toolbar', { name: 'Table actions', exact: true })
+      .or(this.page.getByRole('group', { name: 'Table actions', exact: true }));
   }
   async selectAllResults() {
-    await this.toolbar
-      .getByRole('button', { name: 'Select all', exact: true })
-      .click();
+    await this.selectionCommand('Select all matching');
   }
   async clearSelection() {
+    await this.selectionCommand('Clear');
+  }
+  async selectionCommand(label: string) {
     await this.toolbar
-      .getByRole('button', { name: 'Unselect all', exact: true })
+      .getByRole('button', { name: /^(\d+ selected|All results)/ })
+      .click();
+    await this.page.getByRole('menuitem', { name: label, exact: true }).click();
+  }
+  async showSelected() {
+    await this.selectionCommand('Show selected');
+  }
+  async showAllRows() {
+    await this.selectionCommand('Show all rows');
+  }
+  async toggleFilters() {
+    await this.toolbar
+      .getByRole('button', { name: 'Filters', exact: true })
       .click();
   }
   get content() {
@@ -85,11 +100,17 @@ export class ResourceIndexPage {
     });
   }
   async select(title: string, selected = true) {
-    await this.row(title).getByRole('checkbox').setChecked(selected);
+    const checkbox = this.row(title).getByRole('checkbox');
+    if (!selected && new URL(this.page.url()).searchParams.has('selection')) {
+      // This visit removes the row; setChecked would recheck a detached checkbox after the click.
+      if (await checkbox.isChecked()) await checkbox.click();
+    } else {
+      await checkbox.setChecked(selected);
+    }
   }
   async action(label: string, title?: string) {
     if (!title) await this.page.waitForURL((url) => url.pathname === this.path);
-    const scope = title ? this.row(title) : this.headerActions;
+    const scope = title ? this.row(title) : this.headerActions.or(this.toolbar);
     const trigger = scope
       .getByRole('button', { name: label, exact: true })
       .or(scope.getByRole('link', { name: label, exact: true }));
@@ -97,7 +118,7 @@ export class ResourceIndexPage {
     else {
       await scope
         .getByRole('button', {
-          name: title ? 'More actions' : 'Actions',
+          name: title ? 'More actions' : 'More',
           exact: true,
         })
         .click();
@@ -111,9 +132,7 @@ export class ResourceIndexPage {
     const trigger = toolbar.getByRole('button', { name: label, exact: true });
     if (await trigger.isVisible()) await trigger.click();
     else {
-      await toolbar
-        .getByRole('button', { name: 'Actions', exact: true })
-        .click();
+      await toolbar.getByRole('button', { name: 'More', exact: true }).click();
       await this.page
         .getByRole('menuitem', { name: label, exact: true })
         .click();

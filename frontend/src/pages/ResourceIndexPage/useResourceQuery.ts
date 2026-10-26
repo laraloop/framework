@@ -4,17 +4,20 @@ import {
   tableQueryParameters,
   type TableQueryChange,
 } from '../../tables/tableQueryParameters';
+import type { BulkSelection } from '../../actions/types';
 import type { TableQueryData } from '../../filters/types';
 
 export function useResourceQuery({
   query,
   indexUrl,
-  selected,
+  selectionView,
+  filtersLocked,
   blocked,
 }: {
   query: TableQueryData;
   indexUrl: string;
-  selected: boolean;
+  selectionView: BulkSelection | null;
+  filtersLocked: boolean;
   blocked: boolean;
 }) {
   // Keep only in-flight criteria so consecutive native confirmations compose.
@@ -35,8 +38,12 @@ export function useResourceQuery({
   if (pending.source !== query) setPending(current);
   const [visits, setVisits] = useState(0);
   const visit = (change: TableQueryChange) => {
-    if (blocked) return;
-    const parameters = tableQueryParameters(selected ? query : current, change);
+    if (blocked || (filtersLocked && 'filters' in change)) return;
+    const parameters = tableQueryParameters(
+      filtersLocked ? query : current,
+      change,
+      selectionView,
+    );
     setPending({
       ...current,
       filters:

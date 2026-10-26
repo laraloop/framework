@@ -12,12 +12,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use InvalidArgumentException;
 use Laraloop\Actions\Data\ActionFormData;
 use Laraloop\Forms\FormContext;
 use Laraloop\Http\ResourceAccess;
 use Laraloop\Http\ResourceContext;
 use Laraloop\Notifications\Notification;
 use Laraloop\Tables\Query\TableQuery;
+use Laraloop\Tables\Selection\ResourceSelection;
 use Throwable;
 
 final class ActionRunner
@@ -35,7 +37,7 @@ final class ActionRunner
 
     public function execute(Request $request): RedirectResponse
     {
-        [$action, $subject, $origin, $excluded] = $this->resolve($request);
+        [$action, $subject, $origin, $excluded, $successOrigin] = $this->resolve($request);
         $flash = Inertia::getFlashed();
         try {
             $form = $action->parameterForm($subject);
@@ -60,10 +62,10 @@ final class ActionRunner
             Notification::make(__(':count records excluded by authorization.', ['count' => $excluded]))->warning()->banner();
         }
 
-        return $response ?? redirect($origin);
+        return $response ?? redirect($successOrigin);
     }
 
-    /** @return array{Action, Model|Collection<int, Model>|null, string, int} */
+    /** @return array{Action, Model|Collection<int, Model>|null, string, int, string} */
     private function resolve(Request $request): array
     {
         [$panel, $config] = $this->context->resolve($request);
@@ -71,10 +73,13 @@ final class ActionRunner
         $action = $definitions[(string) $request->route('action')] ?? null;
         abort_if($action === null || $action->isLink(), 404);
         $input = $request->isMethod('GET') ? $request->query() : $request->all();
-        // Query-string serializers omit empty arrays; absence here means no exclusions,
-        // never absence of the required confirmed filters or a request to select all.
-        if ($request->isMethod('GET') && ($input['target']['selection']['mode'] ?? null) === 'all' && ! isset($input['target']['selection']['excluded'])) {
-            $input['target']['selection']['excluded'] = [];
+        // GET serializers omit empty arrays, but never infer a missing selection mode.
+        if ($request->isMethod('GET') && ($input['target']['selection']['mode'] ?? null) === 'all') {
+            foreach (['included', 'excluded'] as $list) {
+                if (! array_key_exists($list, $input['target']['selection'])) {
+                    $input['target']['selection'][$list] = [];
+                }
+            }
         }
         $rules = [
             'target' => ['required', 'array'],
@@ -85,22 +90,30 @@ final class ActionRunner
         ];
         $page = $input['origin']['page'] ?? null;
         if ($page === 'index') {
-            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.page' => ['required', 'integer', 'min:1']];
+            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.selection' => ['sometimes', 'string'], 'origin.query.page' => ['required', 'integer', 'min:1']];
         }
         if ($action->target() === 'record') {
             $rules['target.recordKey'] = ['required', 'string'];
         } elseif ($action->target() === 'bulk') {
-            $rules += ['target.selection' => ['required', 'array'], 'target.selection.mode' => ['required', 'in:ids,all']];
-            $mode = $input['target']['selection']['mode'] ?? null;
-            $list = $mode === 'all' ? 'excluded' : 'ids';
-            $rules['target.selection.'.$list] = ['present', 'array', 'list'];
-            $rules['target.selection.'.$list.'.*'] = ['required', 'string'];
+            $rules['target.selection'] = ['required', 'array'];
         }
         $validator = Validator::make($input, $rules);
         if ($validator->fails()) {
             $this->invalidInvocation($request, $validator->errors()->all());
         }
         $validated = $validator->validated();
+        $selection = null;
+        $selectionView = null;
+        try {
+            if ($action->target() === 'bulk') {
+                $selection = ResourceSelection::fromArray($validated['target']['selection']);
+            }
+            if (array_key_exists('selection', $validated['origin']['query'] ?? [])) {
+                $selectionView = ResourceSelection::fromJson($validated['origin']['query']['selection']);
+            }
+        } catch (InvalidArgumentException $exception) {
+            $this->invalidInvocation($request, [$exception->getMessage()]);
+        }
         $criteria = null;
         $subject = null;
         if ($action->target() === 'record') {
@@ -116,30 +129,28 @@ final class ActionRunner
             if ($criteria->data->requestedSort !== null) {
                 $parameters['sort'] = $criteria->data->requestedSort;
             }
+            $successParameters = $parameters;
+            if ($selectionView !== null) {
+                $parameters['selection'] = json_encode($selectionView->toArray(), JSON_THROW_ON_ERROR);
+                $successParameters['page'] = 1;
+            }
             $origin = $this->context->url($panel, $config, 'index').'?'.http_build_query($parameters);
+            $successOrigin = $this->context->url($panel, $config, 'index').'?'.http_build_query($successParameters);
         } else {
             // Only record actions can originate on a persisted record page.
             abort_unless($subject instanceof Model, 400);
             $this->access->authorize($page === 'detail' ? 'view' : 'update', $subject);
             $origin = $this->context->url($panel, $config, $page === 'detail' ? 'show' : 'edit', $subject);
+            $successOrigin = $origin;
         }
         $excluded = 0;
-        if ($action->target() === 'bulk') {
-            $selection = $validated['target']['selection'];
-            $all = $selection['mode'] === 'all';
-            $query = $config->newQuery($request, $all);
-            $key = $query->getModel()->qualifyColumn($query->getModel()->getRouteKeyName());
-            if ($all) {
-                $criteria?->apply($query);
-                $query->whereNotIn($key, array_unique($selection['excluded']));
-            } else {
-                $ids = array_values(array_unique($selection['ids']));
-                $query->whereIn($key, $ids);
+        if ($selection !== null) {
+            if ($criteria === null) {
+                $this->invalidInvocation($request, ['Bulk actions require Index criteria.']);
             }
-            $records = $query->get();
-            if (! $all && $records->count() !== count($ids)) {
-                abort(404);
-            }
+            $records = $selection->query($config, $request, $criteria)->get();
+            $resolvedKeys = $records->map(fn (Model $record) => (string) $record->getRouteKey())->all();
+            abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
             $allowed = [];
             foreach ($records as $record) {
                 if ($this->access->allows($action->ability(), $record, $action->usesDefaultAuthorization())) {
@@ -165,7 +176,7 @@ final class ActionRunner
             }
         }
 
-        return [$action, $subject, $origin, $excluded];
+        return [$action, $subject, $origin, $excluded, $successOrigin];
     }
 
     /** @param array<string> $errors */
