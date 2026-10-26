@@ -4,6 +4,7 @@ import {
   HStack,
   Layout,
   LayoutHeader,
+  LayoutFooter,
   LayoutContent,
   VStack,
   Section,
@@ -20,12 +21,16 @@ export function ResourceLayout({
   children,
   actions,
   primary,
+  footer,
+  height = 'fill',
 }: {
   page: PageProps;
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   primary?: ReactNode;
+  footer?: ReactNode;
+  height?: 'fill' | 'auto';
 }) {
   const heading = (
     <Heading
@@ -42,6 +47,8 @@ export function ResourceLayout({
     <>
       <Head title={`${title} · ${page.panel.label}`} />
       <Layout
+        height={height}
+        footer={footer && <LayoutFooter hasDivider>{footer}</LayoutFooter>}
         header={
           <LayoutHeader hasDivider padding={4}>
             <HStack gap={4} vAlign="center" hAlign="between">
@@ -81,7 +88,12 @@ export function ResourceLayout({
           </LayoutHeader>
         }
         content={
-          <LayoutContent padding={0} scroll-region="" label={title}>
+          <LayoutContent
+            isScrollable={height === 'fill'}
+            padding={0}
+            scroll-region=""
+            label={title}
+          >
             <Section
               variant="transparent"
               padding={primary === undefined ? 4 : undefined}

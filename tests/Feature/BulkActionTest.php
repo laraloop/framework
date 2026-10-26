@@ -21,6 +21,32 @@ class BulkActionTest extends TestCase
         return ['target' => ['kind' => 'bulk', 'selection' => $selection], 'origin' => ['page' => 'index', 'query' => ['filters' => json_encode($filters), 'page' => 2, 'sort' => 'title']]];
     }
 
+    public function test_page_size_preserves_returns_without_limiting_targets_and_invalid_origin_never_executes(): void
+    {
+        $this->actingAs($this->user());
+        for ($i = 0; $i < 31; $i++) {
+            $this->record();
+        }
+        $calls = 0;
+        ActionResource::$definitions = [Action::make('run')->bulk()->form(Form::make()->fields([Text::make('note')->rules(['required'])]))->action(function (Collection $records) use (&$calls) {
+            $this->assertCount(31, $records);
+            $calls++;
+        })];
+        $input = $this->invocation(['mode' => 'all', 'included' => [], 'excluded' => []]);
+        $input['origin']['query']['per_page'] = 10;
+        $origin = '/admin/actions?filters=%5B%5D&page=2&sort=title&per_page=10';
+        $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('note', errorBag: 'laraloopAction');
+        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect($origin);
+        $this->assertSame(1, $calls);
+        foreach ([null, '', 20, '10.5', [10], true] as $invalid) {
+            $input['origin']['query']['per_page'] = $invalid;
+            $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertBadRequest();
+        }
+        $input['origin']['query']['per_page'] = 20;
+        $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($input))->assertUnprocessable();
+        $this->assertSame(1, $calls);
+    }
+
     public function test_explicit_ids_use_common_scope_route_keys_and_one_complete_callback(): void
     {
         $this->actingAs($this->user());

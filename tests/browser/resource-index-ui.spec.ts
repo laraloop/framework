@@ -49,7 +49,7 @@ test('Index keeps primary, overflow and view settings usable in all four respons
     await route.fulfill({ response, json: data });
   });
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   for (const width of [1280, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     const primary = indexPage.headerActions.getByRole('link', {
@@ -57,7 +57,7 @@ test('Index keeps primary, overflow and view settings usable in all four respons
       exact: true,
     });
     await expect(primary).toBeVisible();
-    const scope = width > 1024 ? indexPage.headerActions : indexPage.toolbar;
+    const scope = width >= 768 ? indexPage.headerActions : indexPage.toolbar;
     const more = scope.getByRole('button', { name: 'More', exact: true });
     await expect(more).toBeVisible();
     await expect
@@ -122,7 +122,7 @@ test('explicit selection crosses filters, restores history and survives paramete
   indexPage,
 }) => {
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.select('Action post 01');
   await indexPage.select('Action post 03');
   await indexPage.toggleFilters();
@@ -153,7 +153,7 @@ test('explicit selection crosses filters, restores history and survives paramete
   await indexPage.showAllRows();
   await expect(await indexPage.column('Title')).toHaveText([
     'Action post 02',
-    'Action post 24',
+    'Action post 29',
   ]);
   await expect(
     indexPage.toolbar.getByRole('button', { name: '2 selected', exact: true }),
@@ -214,7 +214,7 @@ test('explicit selection crosses filters, restores history and survives paramete
   await page
     .getByRole('button', { name: 'Reset criteria', exact: true })
     .click();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(indexPage.search).toBeEnabled();
   expect(new URL(page.url()).search).toBe('');
 });
@@ -224,19 +224,19 @@ test('global selection unions previous IDs with current matching, excludes both 
   indexPage,
 }) => {
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.select('Action post 02');
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(6);
-  await indexPage.select('Action post 24');
+  await indexPage.select('Action post 29');
   await indexPage.toggleFilters();
   await indexPage.addFilter('Status');
   await indexPage.selectValue('Draft');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.showSelected();
   await expect(indexPage.rows).toHaveCount(2);
   await indexPage.selectAllResults();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(indexPage.search).toBeDisabled();
   await expect(
     page.getByRole('button', { name: 'Remove Status: is', exact: true }),
@@ -247,9 +247,9 @@ test('global selection unions previous IDs with current matching, excludes both 
   await expect(indexPage.row('Action post 01')).toHaveCount(0);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(4);
-  await expect(indexPage.row('Action post 24')).toBeVisible();
+  await expect(indexPage.row('Action post 29')).toBeVisible();
   await page.goBack();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(
     indexPage.toolbar.getByRole('button', {
       name: 'All results and previous selection · 2 excluded',
@@ -269,7 +269,7 @@ test('global selection unions previous IDs with current matching, excludes both 
   await expect(indexPage.search).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await indexPage.removeFilter('Status: is');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(
     indexPage
       .row('Action post 01')
@@ -282,17 +282,17 @@ test('global selection unions previous IDs with current matching, excludes both 
   ).toBeVisible();
   await indexPage.addFilter('Featured');
   await indexPage.selectValue('Yes');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(4);
   await expect(
     indexPage
-      .row('Action post 24')
+      .row('Action post 29')
       .getByRole('cell', { name: 'Yes', exact: true }),
   ).toBeVisible();
   // A global descriptor may be restored by history, but an unrelated criteria visit must not retarget it.
   await page.goBack();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.select('Action post 03');
   await indexPage.selectAllResults();
   await page.goBack();

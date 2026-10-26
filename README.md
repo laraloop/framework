@@ -98,7 +98,15 @@ public function icon(): ?string
 
 The default is `null`. Register `app:posts` in `createLaraloopApp({ theme: { icons } })`, using
 the same catalog as action icons. Authorized navigation retains its label in the collapsed sidebar.
-The shared shell persists across Inertia visits; its content owns scrolling and history restoration.
+The shared shell persists across Inertia visits within a Panel. Use document links between
+Panels; the middleware also reloads the document for an Inertia visit across that boundary,
+combining Panel identity with the native asset version. The destination runs its own bootstrap. On desktop the Index header/footer stay visible
+while Resource content scrolls; below 768px the entire Index scrolls in AppShell's main. Inertia
+restores the native scroll regions through history. Form/Detail retain their existing layout.
+Sidebar width (260px initially, 220–420px range) and collapse persist through Astryx per Panel.
+The TopNav offers Light/Dark/System, stored locally per Panel; System follows OS changes live.
+These are browser preferences, not account settings. Selected rows retain checkboxes and accessible
+state without a dedicated selection background.
 
 The Index toolbar offers native PowerSearch and **View options**. Users can hide/show data columns,
 move them with arrows, choose compact/balanced/spacious density and freeze the first visible
@@ -113,7 +121,7 @@ suspended, retaining the choice for wider viewports. Selection replaces the ordi
 a muted bulk band attached to the table: commands on the left, selection controls on the right.
 Both the page header and bulk band remain on one row; native OverflowList collects commands
 that do not fit. Index header/bulk menus use **More** with a chevron; row menus keep their
-ellipsis and **More actions** tooltip. At widths up to 1024px, secondary standalone commands
+ellipsis and **More actions** tooltip. Below 768px, secondary standalone commands
 move to the toolbar; the primary stays in the header. The filter toggle remains available.
 Search collapses on the first selection and expands after clearing. View options remain local.
 
@@ -211,8 +219,19 @@ relative dates and application timestamps are outside this contract.
 `defaultSort(attribute, direction)` accepts a trusted PHP attribute, including a hidden one.
 Only `sortable()` columns accept browser sort parameters. The final order replaces previous
 query orders and appends the primary key ascending as a tie breaker, unless it is already the
-primary order. Without a default, ordering uses the primary key ascending. Pagination stays
-at 20 rows, performed in SQL after validation and all criteria.
+primary order. Without a default, ordering uses the primary key ascending. Pagination runs in SQL
+after validation and all criteria.
+
+`Table::pagination(default: 25, options: [10, 25, 50, 100])` configures the default and available
+page sizes; omitting it uses these values. Options must be a non-empty list of distinct positive
+integers, containing the positive default. Their order is preserved. Invalid definitions throw
+`InvalidArgumentException`. The optional URL parameter `per_page` must be one of those values;
+invalid input produces criteria feedback without reading the list. The footer shows a native
+page-size menu above its trigger, numeric pages on desktop and range/total below 768px. The
+selector remains available for empty results and single-page lists. Changing size starts at page 1
+and preserves criteria and selection. The explicit choice survives other visits, history and
+ordinary Action returns; Reset criteria removes it. It is never stored in localStorage and never
+limits the complete set processed by a bulk Action.
 
 `applyUsing(Closure)` replaces a filter's SQL behavior while retaining its description and
 Laravel validation. It receives the scoped Eloquent builder, normalized value and operator.
@@ -228,6 +247,16 @@ Back/Forward restores Inertia props; reload requests the current URL again. Inva
 return an HTTP 200 Index with native errors and no list query/count. Editable conditions stay
 available; structurally unreadable input offers an explicit reset. List filters never govern
 Detail/Edit access: common scope and policies still do.
+
+This recovery also applies to malformed Index `selection` or missing filters required by the
+selected view: no records are read and invalid descriptors are not returned. Action preparation
+and execution still reject invalid targets/origins. Error `source` distinguishes `filters`
+(including search), `sort`, `page`, `per_page` and `selection`; only filter errors mark PowerSearch.
+The native EmptyState presents Reset criteria for invalid input, Clear filters for an editable
+empty search, or Show all rows for an empty selected view. A list without filters has distinct
+empty text and no filter-removal prompt. Global matching stays locked until its existing explicit
+clear command; leaving Show selected does not silently change its criteria. Empty tables render
+EmptyState directly within the available content width, with the page-size selector retained.
 
 For a custom editor, subclass a Filter and override protected `valueDefinition(string $operator)`
 to return `['type' => 'custom', 'editor' => 'app:my-filter', 'props' => [...]]` for selected operators.

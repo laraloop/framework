@@ -14,7 +14,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   formPage,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.collapseSidebar();
   const expanded = page.getByRole('button', {
     name: 'Expand sidebar',
@@ -51,7 +51,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   await indexPage.view('Action post 18');
   await expect(expanded).toBeVisible();
   await page.goBack();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect
     .poll(() => indexPage.content.evaluate((el) => el.scrollTop))
     .toBeCloseTo(scroll, 0);
@@ -123,7 +123,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   indexPage,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   const view = new TableViewOptions(page);
   // Sticky must not shift cells before scrolling, including the native selection column.
   await view.open();
@@ -258,7 +258,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     'Featured',
     '',
   ]);
-  await indexPage.select('Action post 25');
+  await indexPage.select('Action post 30');
   await expect(
     page.getByRole('button', { name: 'View options', exact: true }),
   ).toHaveCount(0);
@@ -276,12 +276,12 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     .toBe('-title');
   await indexPage.selectAllResults();
   const excludedKey = (await indexPage
-    .row('Action post 26')
+    .row('Action post 31')
     .getByRole('link', { name: 'View', exact: true })
     .getAttribute('href'))!
     .split('/')
     .pop();
-  await indexPage.select('Action post 26', false);
+  await indexPage.select('Action post 31', false);
   const submit = page.waitForRequest(
     (request) =>
       request.method() === 'POST' &&
@@ -301,12 +301,12 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await expect(indexPage.search).toBeVisible();
   await expect(
     indexPage
-      .row('Action post 25')
+      .row('Action post 30')
       .getByRole('cell', { name: 'Yes', exact: true }),
   ).toBeVisible();
   await expect(
     indexPage
-      .row('Action post 26')
+      .row('Action post 31')
       .getByRole('cell', { name: 'No', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('columnheader').first()).toHaveAttribute(
@@ -389,7 +389,7 @@ test('frontend column adapter renders colliding public names and omits absent ro
     await route.fulfill({ response, json: data });
   });
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(
     page.locator('th[data-column-key="laraloop:actions"]'),
   ).toHaveCount(0);

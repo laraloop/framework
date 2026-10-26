@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Laraloop\AdminPanel;
+use App\Laraloop\BrowserPanel;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -19,5 +20,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('accessLaraloopPanel', fn (User $user, Panel $panel) => $user->can_access_panel);
         $panels->register(AdminPanel::make());
+        if ($this->app->environment('browser-testing')) {
+            $panels->register(BrowserPanel::make());
+        }
     }
 }

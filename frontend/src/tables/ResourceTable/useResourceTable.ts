@@ -33,6 +33,7 @@ export function useResourceTable({
   const currentSelection = selection ?? { mode: 'ids' as const, ids: [] };
   const checked = (item: RowData) => isSelected(currentSelection, item.key);
   const selectionPlugin = useTableSelection<RowData>({
+    hasRowHighlight: false,
     getIsItemSelected: checked,
     getIsAllSelected: () => rows.length > 0 && rows.every(checked),
     getIsIndeterminate: () => rows.some(checked) && !rows.every(checked),

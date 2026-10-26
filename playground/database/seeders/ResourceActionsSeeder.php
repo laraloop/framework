@@ -15,11 +15,11 @@ class ResourceActionsSeeder extends Seeder
         $this->call(FoundationSeeder::class);
         $editor = User::where('email', 'editor@example.test')->firstOrFail();
         Post::where('user_id', $editor->id)->delete();
-        foreach (range(1, 26) as $number) {
+        foreach (range(1, 31) as $number) {
             Post::factory()->create([
                 'user_id' => $editor->id,
                 'title' => sprintf('Action post %02d', $number),
-                'status' => in_array($number, [2, 24], true) ? 'published' : 'draft',
+                'status' => in_array($number, [2, 29], true) ? 'published' : 'draft',
                 'is_featured' => false,
                 'published_on' => $number % 2 === 0 ? '2026-10-22' : null,
             ]);

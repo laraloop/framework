@@ -7,6 +7,7 @@ export default defineConfig({
     'resource-actions.spec.ts',
     'ui-consolidation.spec.ts',
     'resource-index-ui.spec.ts',
+    'responsive-shell.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,

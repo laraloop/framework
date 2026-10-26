@@ -11,6 +11,12 @@ final class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'laraloop::app';
 
+    public function version(Request $request): string
+    {
+        // A Panel change restarts the document/bootstrap through Inertia's version protocol.
+        return (string) $request->route('_laraloop_panel').':'.parent::version($request);
+    }
+
     /** @return array<string, mixed> */
     public function share(Request $request): array
     {

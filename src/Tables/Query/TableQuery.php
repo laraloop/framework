@@ -22,6 +22,8 @@ final class TableQuery
 
     public readonly int $page;
 
+    public readonly int $perPage;
+
     /** @var list<array{filter:Filter, value:mixed, operator:string}> */
     private array $criteria = [];
 
@@ -30,18 +32,28 @@ final class TableQuery
     {
         $parameters = $parameters instanceof Request ? $parameters->query() : $parameters;
         $this->data = new TableQueryData($table->searchConfig());
+        if (array_key_exists('per_page', $parameters)) {
+            $value = $parameters['per_page'];
+            $integer = (is_int($value) || is_string($value)) ? filter_var($value, FILTER_VALIDATE_INT) : false;
+            if ($integer === false || ! in_array($integer, $table->getPageSizeOptions(), true)) {
+                $this->error('per_page', null, __('Invalid page size. Reset criteria to recover.'));
+            } else {
+                $this->data->requestedPerPage = $integer;
+            }
+        }
+        $this->perPage = $this->data->requestedPerPage ?? $table->getDefaultPerPage();
         $page = array_key_exists('page', $parameters) ? $parameters['page'] : 1;
-        $pageValidator = Validator::make(['page' => $page], ['page' => ['required', 'integer', 'min:1', 'max:'.intdiv(PHP_INT_MAX, 20)]]);
+        $pageValidator = Validator::make(['page' => $page], ['page' => ['required', 'integer', 'min:1', 'max:'.intdiv(PHP_INT_MAX, $this->perPage)]]);
         $this->page = $pageValidator->fails() ? 1 : (int) $page;
         if ($pageValidator->fails()) {
-            $this->error(null, __('Invalid page. Reset criteria to recover.'));
+            $this->error('page', null, __('Invalid page. Reset criteria to recover.'));
         }
         if (array_key_exists('sort', $parameters)) {
             $sort = $parameters['sort'];
             $columns = array_filter($table->getColumns(), fn ($column) => $column->isSortable());
             $allowed = array_column($columns, 'key');
             if (! is_string($sort) || ! in_array(str_starts_with($sort, '-') ? substr($sort, 1) : $sort, $allowed, true)) {
-                $this->error(null, __('Invalid sort. Reset criteria to recover.'));
+                $this->error('sort', null, __('Invalid sort. Reset criteria to recover.'));
             } else {
                 $this->data->requestedSort = $sort;
             }
@@ -96,7 +108,7 @@ final class TableQuery
             try {
                 $this->criteria[] = ['filter' => $filter, 'operator' => $condition->operator, 'value' => $filter->validate($value, $condition->operator)];
             } catch (ValidationException $exception) {
-                $this->error($index, $filter->getLabel().': '.implode(' ', $exception->validator->errors()->all()));
+                $this->error('filters', $index, $filter->getLabel().': '.implode(' ', $exception->validator->errors()->all()));
             }
         }
         if (! $representable) {
@@ -114,14 +126,15 @@ final class TableQuery
         return new self($table, $parameters);
     }
 
-    private function error(?int $condition, string $message): void
+    /** @param 'filters'|'sort'|'page'|'per_page' $source */
+    private function error(string $source, ?int $condition, string $message): void
     {
-        $this->data->errors[] = ['condition' => $condition, 'message' => $message];
+        $this->data->errors[] = ['source' => $source, 'condition' => $condition, 'message' => $message];
     }
 
     private function unrepresentable(?int $index): void
     {
-        $this->error($index, __('These criteria cannot be displayed. Reset criteria to recover.'));
+        $this->error('filters', $index, __('These criteria cannot be displayed. Reset criteria to recover.'));
     }
 
     /** @param Builder<Model> $query */

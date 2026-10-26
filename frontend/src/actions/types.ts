@@ -32,6 +32,7 @@ export type ActionOrigin =
         filters: string;
         sort: string | null;
         page: number;
+        per_page?: number;
         selection?: string;
       };
     }

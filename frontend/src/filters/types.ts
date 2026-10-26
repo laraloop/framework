@@ -24,11 +24,17 @@ export type SerializablePowerSearchConfig = Pick<
     operators: { key: string; label: string; value: SerializableFilterValue }[];
   })[];
 };
+export type TableQueryError = {
+  source: 'filters' | 'sort' | 'page' | 'per_page' | 'selection';
+  condition: number | null;
+  message: string;
+};
 export type TableQueryData = {
   config: SerializablePowerSearchConfig;
   filters: PowerSearchFilter[];
   requestedSort: string | null;
+  requestedPerPage: number | null;
   effectiveSort: { key: string | null; direction: 'asc' | 'desc' } | null;
   valid: boolean;
-  errors: { condition: number | null; message: string }[];
+  errors: TableQueryError[];
 };

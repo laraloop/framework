@@ -6,25 +6,40 @@ const filters: PowerSearchFilter[] = [
 ];
 it('preserves criteria across pagination, resets page for changes and never writes the server default as a requested sort', () => {
   expect(
-    tableQueryParameters({ filters, requestedSort: '-title' }, { page: 3 }),
+    tableQueryParameters(
+      { filters, requestedPerPage: null, requestedSort: '-title' },
+      { page: 3 },
+    ),
   ).toEqual({ filters: JSON.stringify(filters), sort: '-title', page: 3 });
   expect(
-    tableQueryParameters({ filters, requestedSort: '-title' }, { filters: [] }),
+    tableQueryParameters(
+      { filters, requestedPerPage: null, requestedSort: '-title' },
+      { filters: [] },
+    ),
   ).toEqual({ sort: '-title' });
   expect(
-    tableQueryParameters({ filters, requestedSort: null }, { sort: 'title' }),
+    tableQueryParameters(
+      { filters, requestedPerPage: null, requestedSort: null },
+      { sort: 'title' },
+    ),
   ).toEqual({ filters: JSON.stringify(filters), sort: 'title' });
   expect(
-    tableQueryParameters({ filters, requestedSort: null }, { page: 1 }),
+    tableQueryParameters(
+      { filters, requestedPerPage: null, requestedSort: null },
+      { page: 1 },
+    ),
   ).toEqual({ filters: JSON.stringify(filters) });
   expect(
-    tableQueryParameters({ filters, requestedSort: '-title' }, { reset: true }),
+    tableQueryParameters(
+      { filters, requestedPerPage: null, requestedSort: '-title' },
+      { reset: true },
+    ),
   ).toEqual({});
 });
 
 it('serializes selected views with explicit criteria and preserves only their intended pagination', () => {
   const selection = { mode: 'ids' as const, ids: ['one', 'two'] };
-  const query = { filters: [], requestedSort: null };
+  const query = { filters: [], requestedPerPage: null, requestedSort: null };
   expect(tableQueryParameters(query, { selection })).toEqual({
     filters: '[]',
     selection: JSON.stringify(selection),
@@ -52,4 +67,33 @@ it('serializes selected views with explicit criteria and preserves only their in
     filters: '[]',
     selection: JSON.stringify({ mode: 'ids', ids: [] }),
   });
+});
+
+it('keeps explicit page size across visits and selected views, resets page on size change and removes size on reset', () => {
+  const query = { filters, requestedSort: '-title', requestedPerPage: 50 };
+  const selection = { mode: 'all' as const, included: ['7'], excluded: ['9'] };
+  const base = {
+    filters: JSON.stringify(filters),
+    sort: '-title',
+    per_page: 50,
+    selection: JSON.stringify(selection),
+  };
+  expect(tableQueryParameters(query, { page: 3 }, selection)).toEqual({
+    ...base,
+    page: 3,
+  });
+  expect(tableQueryParameters(query, { perPage: 10 }, selection)).toEqual({
+    ...base,
+    per_page: 10,
+  });
+  expect(tableQueryParameters(query, { sort: 'title' }, selection)).toEqual({
+    ...base,
+    sort: 'title',
+  });
+  expect(tableQueryParameters(query, { filters: [] }, selection)).toEqual({
+    ...base,
+    filters: '[]',
+  });
+  expect(tableQueryParameters(query, { selection }, null)).toEqual(base);
+  expect(tableQueryParameters(query, { reset: true }, selection)).toEqual({});
 });

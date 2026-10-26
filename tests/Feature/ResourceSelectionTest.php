@@ -17,14 +17,15 @@ class ResourceSelectionTest extends TestCase
     {
         $this->actingAs($this->user());
         $ids = [];
-        for ($i = 1; $i <= 23; $i++) {
+        for ($i = 1; $i <= 28; $i++) {
             $ids[] = (string) $this->record(['title' => sprintf('Draft %02d', $i)])->id;
         }
         $foreign = $this->record(['user_id' => 2]);
         $selection = ['mode' => 'ids', 'ids' => [...$ids, $ids[0], (string) $foreign->id, 'missing']];
         $filters = [['field' => '__search', 'operator' => 'contains', 'value' => ['type' => 'string', 'value' => 'No match']]];
         $response = $this->page($this->selected($selection, ['sort' => '-title', 'page' => 2, 'filters' => json_encode($filters)]));
-        $response->assertOk()->assertJsonPath('props.table.pagination.total', 23)->assertJsonCount(3, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', $ids[2])->assertJsonPath('props.tableQuery.filters', $filters)->assertJsonCount(25, 'props.selectionView.ids');
+        $response->assertOk()->assertJsonPath('props.table.pagination.total', 28)->assertJsonCount(3, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', $ids[2])->assertJsonPath('props.tableQuery.filters', $filters)->assertJsonCount(30, 'props.selectionView.ids');
+        $this->page($this->selected($selection, ['per_page' => 10, 'page' => 2, 'sort' => 'title']))->assertJsonCount(10, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', $ids[10])->assertJsonPath('props.table.pagination.total', 28);
         $this->page($this->selected(['mode' => 'ids', 'ids' => []]))->assertJsonPath('props.table.pagination.total', 0)->assertJsonPath('props.selectionView', ['mode' => 'ids', 'ids' => []]);
         $this->page('/admin/actions')->assertJsonPath('props.selectionView', null);
         $this->actingAs($this->user(['view_posts' => false]));
@@ -37,15 +38,20 @@ class ResourceSelectionTest extends TestCase
         $this->record();
         foreach (['{', '[]', 'null', '{}', '{"mode":"ids"}', '{"mode":"ids","ids":[1]}', '{"mode":"ids","ids":[""]}', '{"mode":"ids","ids":{"a":"1"}}', '{"mode":"all","included":[],"excluded":null}', '{"mode":"all","excluded":[]}'] as $json) {
             TestPanel::$queryCalls = 0;
-            $this->page('/admin/actions?'.http_build_query(['filters' => '[]', 'selection' => $json]))->assertBadRequest();
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->page('/admin/actions?'.http_build_query(['filters' => '[]', 'selection' => $json]))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.errors.0.source', 'selection')->assertJsonPath('props.selectionView', null);
+            $this->assertSame([], array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], '"posts"')));
             $this->assertSame(0, TestPanel::$queryCalls);
         }
         $selection = ['mode' => 'ids', 'ids' => ['1']];
-        $this->page('/admin/actions?'.http_build_query(['selection' => json_encode($selection)]))->assertBadRequest();
-        foreach (['filters' => '{', 'sort' => 'user_id'] as $name => $value) {
+        TestPanel::$queryCalls = 0;
+        $this->page('/admin/actions?'.http_build_query(['selection' => json_encode($selection)]))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.errors.0.source', 'filters');
+        $this->assertSame(0, TestPanel::$queryCalls);
+        foreach (['filters' => '{', 'sort' => 'user_id', 'per_page' => 20] as $name => $value) {
             DB::enableQueryLog();
             DB::flushQueryLog();
-            $this->page($this->selected($selection, [$name => $value]))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false);
+            $this->page($this->selected($selection, [$name => $value]))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.errors.0.source', $name);
             $this->assertSame([], array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], '"posts"')));
         }
     }

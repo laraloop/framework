@@ -6,13 +6,8 @@ import {
   hasRowActions,
 } from '../columnIdentity';
 import type { TableView } from '../useTableView';
-import {
-  Table,
-  EmptyState,
-  Pagination,
-  HStack,
-  Icon,
-} from '@astryxdesign/core';
+import type { ReactNode } from 'react';
+import { Table, HStack, Icon } from '@astryxdesign/core';
 import type { TableQueryData } from '../../filters/types';
 import {
   pixel,
@@ -26,8 +21,8 @@ import type { TableData, RowData } from '../types';
 import type { PageProps } from '../../pages/types';
 export function ResourceTable({
   table,
+  emptyState,
   view,
-  onPage,
   onSort,
   effectiveSort,
   ui,
@@ -37,10 +32,10 @@ export function ResourceTable({
   disabled,
 }: {
   table: TableData;
+  emptyState: ReactNode;
   view: TableView;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
-  onPage: (page: number) => void;
   ui: PageProps['ui'];
   selection?: BulkSelection;
   onSelection: (value: BulkSelection) => void;
@@ -67,6 +62,7 @@ export function ResourceTable({
     disabled,
     showActions,
   });
+  if (table.rows.length === 0) return emptyState;
   if (showActions)
     columns.push({
       key: ACTION_COLUMN_KEY,
@@ -141,18 +137,7 @@ export function ResourceTable({
         rowIndexStart={
           (table.pagination.page - 1) * table.pagination.perPage + 1
         }
-        emptyState={<EmptyState title={ui.empty} />}
       />
-      <HStack hAlign="end" paddingBlock={6}>
-        {table.pagination.total > table.pagination.perPage && (
-          <Pagination
-            page={table.pagination.page}
-            pageSize={table.pagination.perPage}
-            totalItems={table.pagination.total}
-            onChange={onPage}
-          />
-        )}
-      </HStack>
     </>
   );
 }

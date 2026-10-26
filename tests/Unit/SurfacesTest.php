@@ -13,11 +13,30 @@ use Laraloop\Forms\FormContext;
 use Laraloop\Tables\Columns\BooleanColumn;
 use Laraloop\Tables\Columns\DateColumn;
 use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\TestCase;
 
 class SurfacesTest extends TestCase
 {
+    public function test_pagination_configuration_preserves_options_and_rejects_invalid_definitions(): void
+    {
+        $table = Table::make();
+        $this->assertSame(25, $table->getDefaultPerPage());
+        $this->assertSame([10, 25, 50, 100], $table->getPageSizeOptions());
+        $table->pagination(30, [60, 10, 30]);
+        $this->assertSame(30, $table->getDefaultPerPage());
+        $this->assertSame([60, 10, 30], $table->toData([], ['page' => 1, 'perPage' => 30, 'total' => 0])->toArray()['pagination']['pageSizeOptions']);
+        foreach ([[0, [0]], [10, []], [10, [25]], [10, [10, 10]], [10, [10, -1]], [10, [10, '25']], [10, [10, 25.0]], [10, ['key' => 10]]] as [$default, $options]) {
+            try {
+                $table->pagination($default, $options);
+                $this->fail('Invalid pagination accepted');
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString('Pagination', $exception->getMessage());
+            }
+        }
+    }
+
     public function test_columns_do_not_retain_record_and_date_has_separate_canonical_value(): void
     {
         $column = DateColumn::make('published_on')->formatUsing(fn ($value, $record) => $record->title);

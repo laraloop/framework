@@ -28,6 +28,45 @@ final class Table
     /** @var array{attribute:string, direction:'asc'|'desc'}|null */
     private ?array $defaultSort = null;
 
+    private int $defaultPerPage = 25;
+
+    /** @var list<int> */
+    private array $pageSizeOptions = [10, 25, 50, 100];
+
+    /** @param array<mixed> $options Options validated as a non-empty list of distinct positive integers. */
+    public function pagination(int $default = 25, array $options = [10, 25, 50, 100]): self
+    {
+        if (! array_is_list($options) || $options === [] || $default <= 0) {
+            throw new InvalidArgumentException('Pagination requires distinct positive integer options including the default.');
+        }
+
+        $pageSizeOptions = [];
+        foreach ($options as $option) {
+            if (! is_int($option) || $option <= 0 || in_array($option, $pageSizeOptions, true)) {
+                throw new InvalidArgumentException('Pagination requires distinct positive integer options including the default.');
+            }
+            $pageSizeOptions[] = $option;
+        }
+        if (! in_array($default, $pageSizeOptions, true)) {
+            throw new InvalidArgumentException('Pagination requires distinct positive integer options including the default.');
+        }
+        $this->defaultPerPage = $default;
+        $this->pageSizeOptions = $pageSizeOptions;
+
+        return $this;
+    }
+
+    public function getDefaultPerPage(): int
+    {
+        return $this->defaultPerPage;
+    }
+
+    /** @return list<int> */
+    public function getPageSizeOptions(): array
+    {
+        return $this->pageSizeOptions;
+    }
+
     /** @param list<string> $attributes */
     public function searchable(array $attributes): self
     {
@@ -121,6 +160,6 @@ final class Table
             $rows[] = new RowData((string) $record->getRouteKey(), $cells);
         }
 
-        return new TableData(array_map(fn (Column $column) => $column->toData(), $this->columns), $rows, $pagination);
+        return new TableData(array_map(fn (Column $column) => $column->toData(), $this->columns), $rows, [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions]);
     }
 }

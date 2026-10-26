@@ -57,13 +57,13 @@ php apps/playground/artisan serve --host=127.0.0.1 --port=8000
 Open [the post index](http://127.0.0.1:8000/admin/posts). The host redirects guests to login.
 All seeded accounts below use the synthetic password `password`:
 
-| Email                      | Scenario                                     |
-| -------------------------- | -------------------------------------------- |
-| `editor@example.test`      | 25 owned posts; list, create, view and edit. |
-| `reader@example.test`      | One owned post; view only.                   |
-| `blocked@example.test`     | Panel access denied.                         |
-| `no-resource@example.test` | Resource access denied.                      |
-| `empty@example.test`       | Empty list and permission to create.         |
+| Email                      | Scenario                                                |
+| -------------------------- | ------------------------------------------------------- |
+| `editor@example.test`      | 30 owned posts (new seed); list, create, view and edit. |
+| `reader@example.test`      | One owned post; view only.                              |
+| `blocked@example.test`     | Panel access denied.                                    |
+| `no-resource@example.test` | Resource access denied.                                 |
+| `empty@example.test`       | Empty list and permission to create.                    |
 
 1. Follow **View** and **Edit**, and use the paginator.
 2. Create with an empty title to see Laravel's error and preserved values. Then save a valid post.
@@ -141,7 +141,7 @@ The manual database is preserved: its current contents determine available resul
 it for this feature. Browser tests select `TableQuerySeeder` through the fixture's `seeder` option;
 Foundation tests retain their default scenario. The protected `foundation:database --reset`
 command accepts `--seeder=FoundationSeeder`, `--seeder=TableQuerySeeder` or
-`--seeder=ResourceActionsSeeder` and still refuses
+`--seeder=ResourceActionsSeeder` or `--seeder=ResponsiveShellSeeder` and still refuses
 any database other than the designated browser SQLite. The scenario has 27 editor-owned posts,
 including duplicate titles, independent status/boolean combinations and fixed dates around
 20–22 October 2026, plus a matching record belonging to another user.
@@ -173,7 +173,7 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
 - **New draft** is standalone. **Open host** performs a full document navigation.
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
 - **Create** is the primary Action. Secondary standalone commands move from the header into
-  the toolbar at widths up to 1024px. Index header/bulk overflow uses **More**; row overflow
+  the toolbar below 768px. Index header/bulk overflow uses **More**; row overflow
   keeps its ellipsis and **More actions** tooltip.
 - Select visible rows, change filters and add more records. Open the summary menu and choose
   **Show selected** to read them together, or **Show all rows** to restore the suspended criteria.
@@ -185,8 +185,8 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
   view; success returns to ordinary rows. Keyboard navigation and Escape remain native.
 
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
-The browser fixture selects `ResourceActionsSeeder` explicitly: 26 numbered owned posts, two
-already published (02 and 24), one owned post outside the numbered search, and a foreign match.
+The browser fixture selects `ResourceActionsSeeder` explicitly: 31 numbered owned posts, two
+already published (02 and 29), one owned post outside the numbered search, and a foreign match.
 Reset still requires the verified, designated browser database. The current preview and environment
 are recorded in the [004 developer report](../../specs/004-ui-consolidation/review.md); temporary
 exploration assets from earlier sessions are not assumed to remain available.
@@ -219,3 +219,32 @@ fixture covers colliding column names and absent row commands without adding a t
 migration or API. Server authorization and queries remain covered by the PHP and existing journeys.
 The [004 developer report](../../specs/004-ui-consolidation/review.md) records actual qualification,
 preview state and UI items awaiting Human review.
+
+## Responsive shell scenario
+
+The Index defaults to 25 rows. Use **Rows per page** in its footer to select 10/25/50/100;
+changing size returns to the first page while preserving criteria and selection. On desktop the
+footer stays visible; below 768px the Index header, table and footer scroll together inside the
+shell. The size menu opens above the footer in both modes. Use Back/Forward after viewing a
+record to check restoration in the corresponding region.
+
+Resize the sidebar by dragging its separator or using arrow keys, collapse it, navigate and
+reload. Width and collapse are native Astryx preferences per Panel. **Color mode** in TopNav
+selects Light/Dark/System; System follows OS changes while the page is open. The choice is local
+to the browser and Panel, with no account settings or host configuration changes.
+
+`ResponsiveShellSeeder` composes the Action scenario and adds volume records for 121 owned rows,
+with one foreign match retained. Only the verified browser SQLite is reset by fixtures. Existing
+manual data is preserved; the seed counts above describe new isolated scenarios, not the current
+manual preview.
+
+The isolated `browser-testing` environment also registers `BrowserPanel` at `/_browser/panel/posts`,
+reusing scoped Post resources and the same seeded users. It is absent from the manual preview.
+The browser journey sends a real Inertia request to this Panel and checks the native 409/location
+response followed by a document load; props are not replaced. Internal Resource visits keep the
+document, and returning to each Panel restores its own preferences. PHP tests cover asset-version
+changes and access controls. Invalid Index URLs and empty views have contextual recovery without
+changing global selection; use a nonexistent search in the manual preview to inspect Clear filters.
+
+The [007 report](../../specs/007-responsive-shell/review.md) records actual checks,
+environment limits and the separate pending independent/UI reviews.

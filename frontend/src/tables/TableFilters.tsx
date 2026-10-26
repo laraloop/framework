@@ -21,6 +21,7 @@ export function TableFilters({
     () => resolveConfig(query.config, runtime),
     [query.config, runtime],
   );
+  const errors = query.errors.filter((error) => error.source === 'filters');
   return (
     <PowerSearch
       config={config}
@@ -29,10 +30,10 @@ export function TableFilters({
       filters={filters}
       onChange={onChange}
       status={
-        query.errors.length
+        errors.length
           ? {
               type: 'error',
-              message: query.errors.map((error) => error.message).join(' '),
+              message: errors.map((error) => error.message).join(' '),
             }
           : undefined
       }

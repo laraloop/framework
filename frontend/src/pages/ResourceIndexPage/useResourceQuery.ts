@@ -26,6 +26,7 @@ export function useResourceQuery({
     source: query,
     filters: query.filters,
     requestedSort: query.requestedSort,
+    requestedPerPage: query.requestedPerPage,
   });
   const current =
     pending.source === query
@@ -34,6 +35,7 @@ export function useResourceQuery({
           source: query,
           filters: query.filters,
           requestedSort: query.requestedSort,
+          requestedPerPage: query.requestedPerPage,
         };
   if (pending.source !== query) setPending(current);
   const [visits, setVisits] = useState(0);
@@ -52,6 +54,12 @@ export function useResourceQuery({
           : 'filters' in change
             ? [...change.filters]
             : current.filters,
+      requestedPerPage:
+        'reset' in change
+          ? null
+          : 'perPage' in change
+            ? change.perPage
+            : current.requestedPerPage,
       requestedSort:
         'reset' in change
           ? null

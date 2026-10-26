@@ -24,7 +24,7 @@ class ResourceActionsTest extends TestCase
 {
     private function invocation(Post $record, string $page = 'index'): array
     {
-        return ['target' => ['kind' => 'record', 'recordKey' => (string) $record->getRouteKey()], 'origin' => $page === 'index' ? ['page' => 'index', 'query' => ['filters' => '[]', 'sort' => 'title', 'page' => 2]] : ['page' => $page]];
+        return ['target' => ['kind' => 'record', 'recordKey' => (string) $record->getRouteKey()], 'origin' => $page === 'index' ? ['page' => 'index', 'query' => ['filters' => '[]', 'sort' => 'title', 'page' => 2, 'per_page' => 10]] : ['page' => $page]];
     }
 
     private function prepare(string $action, array $invocation)
@@ -73,7 +73,7 @@ class ResourceActionsTest extends TestCase
         $this->assertSame(0, $calls);
         $this->post('/admin/actions/_actions/publish', [...$invocation, 'data' => ['date' => 'invalid']])->assertRedirect()->assertSessionHasErrors('date', errorBag: 'laraloopAction');
         $this->assertSame(0, $calls);
-        $this->post('/admin/actions/_actions/publish', [...$invocation, 'data' => ['date' => '2026-10-24', 'user_id' => 9]])->assertRedirect('/admin/actions?filters=%5B%5D&page=2&sort=title');
+        $this->post('/admin/actions/_actions/publish', [...$invocation, 'data' => ['date' => '2026-10-24', 'user_id' => 9]])->assertRedirect('/admin/actions?filters=%5B%5D&page=2&sort=title&per_page=10');
         $this->assertSame(1, $calls);
         $this->assertSame('First post', $record->fresh()->title);
         $this->assertSame('2026-10-23', $record->fresh()->published_on->format('Y-m-d'));
@@ -93,16 +93,20 @@ class ResourceActionsTest extends TestCase
         })];
         $input = $this->invocation($record);
         $input['origin']['query']['selection'] = json_encode(['mode' => 'ids', 'ids' => [(string) $other->id]]);
-        $origin = '/admin/actions?'.http_build_query(['filters' => '[]', 'page' => 2, 'sort' => 'title', 'selection' => $input['origin']['query']['selection']]);
+        $origin = '/admin/actions?'.http_build_query(['filters' => '[]', 'page' => 2, 'sort' => 'title', 'per_page' => 10, 'selection' => $input['origin']['query']['selection']]);
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('note', errorBag: 'laraloopAction');
         $this->assertSame(0, $calls);
-        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/admin/actions?filters=%5B%5D&page=1&sort=title');
+        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/admin/actions?filters=%5B%5D&page=1&sort=title&per_page=10');
         $this->assertSame(1, $calls);
         $this->actingAs($this->user(['manage_posts' => false]));
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
         $this->actingAs($this->user());
         ActionResource::$definitions[0]->action(fn () => redirect('/chosen'));
         $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/chosen');
+        $missing = $input;
+        unset($missing['origin']['query']['filters']);
+        $this->prepare('run', $missing)->assertUnprocessable();
+        $this->post('/admin/actions/_actions/run', $missing)->assertBadRequest();
         $input['origin']['query']['selection'] = '{';
         $this->prepare('run', $input)->assertUnprocessable();
         $this->post('/admin/actions/_actions/run', $input)->assertBadRequest();

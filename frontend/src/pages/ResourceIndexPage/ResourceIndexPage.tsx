@@ -1,4 +1,5 @@
-import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { useAppShellMobile } from '@astryxdesign/core/AppShell';
+import { ResourcePagination } from '../../tables/ResourcePagination';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
@@ -31,7 +32,7 @@ export function ResourceIndexPage(page: Props) {
   );
 }
 function IndexInstance(page: Props) {
-  const compact = useMediaQuery('(max-width: 1024px)');
+  const { isMobile: compact } = useAppShellMobile();
   const primary = page.actions.header.find((action) => action.primary);
   const standalone = page.actions.header.filter((action) => !action.primary);
   const view = useTableView(
@@ -49,6 +50,9 @@ function IndexInstance(page: Props) {
     query: {
       filters: JSON.stringify(page.tableQuery.filters),
       sort: page.tableQuery.requestedSort,
+      ...(page.tableQuery.requestedPerPage !== null
+        ? { per_page: page.tableQuery.requestedPerPage }
+        : {}),
       page: page.table?.pagination.page ?? 1,
       ...(page.selectionView
         ? { selection: JSON.stringify(page.selectionView) }
@@ -61,6 +65,9 @@ function IndexInstance(page: Props) {
     new URLSearchParams({
       filters: origin.query.filters,
       page: String(origin.query.page),
+      ...(origin.query.per_page !== undefined
+        ? { per_page: String(origin.query.per_page) }
+        : {}),
       ...(origin.query.selection ? { selection: origin.query.selection } : {}),
       ...(origin.query.sort ? { sort: origin.query.sort } : {}),
     });
@@ -83,9 +90,74 @@ function IndexInstance(page: Props) {
     if (page.selectionView)
       query.visit({ selection: selectionActive(value) ? value : null });
   };
+  const hasFilters = page.tableQuery.filters.length > 0;
+  const noResults = hasFilters || (page.table?.pagination.total ?? 0) > 0;
+  const listErrors = page.tableQuery.errors
+    .filter((error) => error.source !== 'filters')
+    .map((error) => error.message)
+    .join(' ');
+  const emptyState = (
+    <EmptyState
+      title={
+        !page.table
+          ? page.ui.invalidCriteria
+          : page.selectionView
+            ? page.ui.emptySelection
+            : noResults
+              ? page.ui.noResults
+              : page.ui.empty
+      }
+      description={
+        !page.table
+          ? listErrors || page.ui.invalidCriteriaDescription
+          : page.selectionView
+            ? page.ui.emptySelectionDescription
+            : noResults
+              ? page.ui.noResultsDescription
+              : page.ui.emptyDescription
+      }
+      actions={
+        !page.table ? (
+          <Button
+            label={page.ui.resetCriteria}
+            isDisabled={busy}
+            onClick={() => {
+              setSelection({ mode: 'ids', ids: [] });
+              query.visit({ reset: true });
+            }}
+          />
+        ) : page.selectionView ? (
+          <Button
+            label={page.ui.showAllRows}
+            isDisabled={busy}
+            onClick={() => query.visit({ selection: null })}
+          />
+        ) : hasFilters && selection.mode !== 'all' ? (
+          <Button
+            label={page.ui.clearFilters}
+            isDisabled={busy}
+            onClick={() => query.visit({ filters: [] })}
+          />
+        ) : undefined
+      }
+    />
+  );
   return (
     <ResourceLayout
       page={page}
+      height={compact ? 'auto' : 'fill'}
+      footer={
+        page.table && (
+          <ResourcePagination
+            pagination={page.table.pagination}
+            compact={compact}
+            disabled={busy}
+            label={page.ui.pageSize}
+            onPage={(number) => query.visit({ page: number })}
+            onPageSize={(perPage) => query.visit({ perPage })}
+          />
+        )
+      }
       title={page.resource.label}
       primary={
         primary ? (
@@ -151,6 +223,7 @@ function IndexInstance(page: Props) {
           {page.table ? (
             <ResourceTable
               table={page.table}
+              emptyState={emptyState}
               view={view}
               onAction={actions.open}
               disabled={busy}
@@ -159,20 +232,9 @@ function IndexInstance(page: Props) {
               ui={page.ui}
               effectiveSort={page.tableQuery.effectiveSort}
               onSort={(sort) => query.visit({ sort })}
-              onPage={(number) => query.visit({ page: number })}
             />
           ) : (
-            <>
-              <EmptyState title={page.ui.invalidCriteria} />
-              <Button
-                label={page.ui.resetCriteria}
-                isDisabled={busy}
-                onClick={() => {
-                  setSelection({ mode: 'ids', ids: [] });
-                  query.visit({ reset: true });
-                }}
-              />
-            </>
+            emptyState
           )}
         </VStack>
         <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />

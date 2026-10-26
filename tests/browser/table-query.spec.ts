@@ -15,25 +15,21 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect.poll(() => indexPage.criteria().length).toBe(1);
   await expect(indexPage.search).toBeFocused();
   await indexPage.next();
-  await expect(await indexPage.column('Title')).toHaveText([
-    'Atlas post 21',
-    'Atlas post 22',
-    'Atlas post 23',
-    'Atlas post 24',
-    'Atlas post 25',
-    'Atlas post 26',
-  ]);
+  await expect(await indexPage.column('Title')).toHaveText(['Atlas post 26']);
   await page
     .getByRole('button', {
       name: 'Sort by Title, sorted ascending',
       exact: true,
     })
     .click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get('sort') === '-title' &&
+      !url.searchParams.has('page'),
+  );
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Atlas post 26',
   );
-  expect(new URL(page.url()).searchParams.get('page')).toBeNull();
-  expect(new URL(page.url()).searchParams.get('sort')).toBe('-title');
   await page
     .getByRole('button', {
       name: 'Sort by Title, sorted descending',
@@ -63,7 +59,7 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
     .fill('Published');
   await page.getByRole('option', { name: 'Published', exact: true }).click();
   await indexPage.apply.click();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   expect(indexPage.criteria()[1].value.value).toEqual(['draft', 'published']);
   await page.reload();
   await expect(
@@ -73,7 +69,7 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect(page).toHaveURL(publishedURL);
   await expect(indexPage.rows).toHaveCount(18);
   await page.goForward();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await indexPage.removeFilter('Status: is one of');
   await expect.poll(() => indexPage.criteria().length).toBe(1);
   await indexPage.editFilter('Search: contains');
@@ -149,7 +145,7 @@ test('native dates, recoverable server errors and malformed document URLs', asyn
   await indexPage.operator('is null'); // Native empty operators confirm immediately.
   await expect(indexPage.rows).toHaveCount(6);
   await indexPage.removeFilter('Published on: is null');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   const invalid = [
     {
       field: 'status',
@@ -189,7 +185,7 @@ test('native dates, recoverable server errors and malformed document URLs', asyn
     .click();
   await expect(page).toHaveURL('/admin/posts');
   await indexPage.addFilter('Nothing matches');
-  await expect(page.getByText('No records yet', { exact: true })).toBeVisible();
+  await expect(page.getByText('No results', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Reset criteria', exact: true }),
   ).toHaveCount(0);
@@ -236,6 +232,6 @@ test('segmented custom editor keeps native confirmation, summary and mobile keyb
     fullPage: true,
   });
   await extended.removeFilter('Status: is');
-  await expect(extended.rows).toHaveCount(20);
+  await expect(extended.rows).toHaveCount(25);
   expect(extended.criteria()).toHaveLength(0);
 });

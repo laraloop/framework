@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleHostInertiaRequests;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\BrowserEnvironment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Laraloop\Http\HandleInertiaRequests;
@@ -21,7 +23,9 @@ class FoundationTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $this->withHeaders(['X-Inertia-Version' => (new HandleInertiaRequests)->version(request()) ?? '']);
+        $request = Request::create('/admin/posts');
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->match($request));
+        $this->withHeaders(['X-Inertia-Version' => (new HandleInertiaRequests)->version($request)]);
     }
 
     public function test_real_login_intended_location_and_logout(): void
@@ -110,7 +114,7 @@ class FoundationTest extends TestCase
 
     public function test_host_inertia_route_is_independent(): void
     {
-        $this->get('/host', ['X-Inertia' => 'true'])->assertJsonPath('component', 'Host')->assertJsonPath('props.hostMarker', 'Playground host')->assertJsonMissingPath('props.panel');
+        $this->get('/host', ['X-Inertia' => 'true', 'X-Inertia-Version' => (new HandleHostInertiaRequests)->version(request()) ?? ''])->assertJsonPath('component', 'Host')->assertJsonPath('props.hostMarker', 'Playground host')->assertJsonMissingPath('props.panel');
     }
 
     public function test_extension_payload_and_public_entry_are_used(): void

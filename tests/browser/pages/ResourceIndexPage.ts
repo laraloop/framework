@@ -4,6 +4,17 @@ export class ResourceIndexPage {
     readonly page: Page,
     readonly path = '/admin/posts',
   ) {}
+  get emptyState() {
+    return this.page
+      .getByRole('status')
+      .filter({ has: this.page.getByRole('heading') });
+  }
+  async resetCriteria() {
+    await this.emptyState
+      .getByRole('button', { name: 'Reset criteria', exact: true })
+      .click();
+    await this.page.waitForURL(this.path);
+  }
   get rows() {
     return this.page.locator('tbody tr');
   }
@@ -45,7 +56,7 @@ export class ResourceIndexPage {
       .click();
   }
   get content() {
-    return this.page.locator('[scroll-region]');
+    return this.page.locator('[scroll-region]:not([role="main"])');
   }
   async collapseSidebar() {
     await this.page
@@ -54,6 +65,9 @@ export class ResourceIndexPage {
   }
   async navigate(label: string) {
     await this.page.getByRole('link', { name: label, exact: true }).click();
+  }
+  get searchField() {
+    return this.page.getByRole('group', { name: 'Search', exact: true });
   }
   get search() {
     return this.page.getByRole('combobox', { name: 'Search', exact: true });
@@ -143,6 +157,24 @@ export class ResourceIndexPage {
   }
   async create() {
     await this.action('Create');
+  }
+  get main() {
+    return this.page.getByRole('main');
+  }
+  get pageSize() {
+    return this.page.getByRole('button', {
+      name: 'Rows per page',
+      exact: true,
+    });
+  }
+  async setPageSize(size: number) {
+    await this.pageSize.click();
+    await this.page
+      .getByRole('menuitemradio', { name: String(size), exact: true })
+      .click();
+    await this.page.waitForURL(
+      (url) => url.searchParams.get('per_page') === String(size),
+    );
   }
   async next() {
     await this.page

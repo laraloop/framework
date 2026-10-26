@@ -5,21 +5,21 @@ test('real index, pagination and detail', async ({
   indexPage,
   detailPage,
 }) => {
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Foundation post 01',
   );
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(5);
   await expect((await indexPage.column('Title')).last()).toHaveText(
-    'Foundation post 25',
+    'Foundation post 30',
   );
-  await indexPage.view('Foundation post 25');
+  await indexPage.view('Foundation post 30');
   await expect(detailPage.values).toHaveText([
-    'Foundation post 25',
-    'Draft',
-    '—',
-    'No',
+    'Foundation post 30',
+    'Published',
+    '22 October 2026',
+    'Yes',
   ]);
   await expect(detailPage.editLink).toBeVisible();
   await expect(
@@ -74,7 +74,11 @@ test('create and edit with server errors, focus, false and cleared date', async 
 });
 test.describe('empty dataset', () => {
   test.use({ account: 'empty' });
-  test('native empty state', async ({ page }) => {
+  test('native empty state', async ({ page, indexPage }) => {
+    await expect(indexPage.emptyState).toContainText(
+      'Records will appear here when they are available.',
+    );
+    await expect(indexPage.emptyState.getByRole('button')).toHaveCount(0);
     await expect(
       page.getByText('No records yet', { exact: true }),
     ).toBeVisible();

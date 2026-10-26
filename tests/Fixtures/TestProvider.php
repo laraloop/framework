@@ -14,5 +14,6 @@ class TestProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
         Gate::policy(RoutePost::class, PostPolicy::class);
         $panels->register(TestPanel::make());
+        $panels->register(OtherPanel::make());
     }
 }

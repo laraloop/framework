@@ -18,5 +18,10 @@ export type RowData = {
 export type TableData = {
   columns: ColumnData[];
   rows: RowData[];
-  pagination: { page: number; perPage: number; total: number };
+  pagination: {
+    page: number;
+    perPage: number;
+    total: number;
+    pageSizeOptions: number[];
+  };
 };

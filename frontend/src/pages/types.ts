@@ -12,9 +12,21 @@ export type PageProps = {
   };
   resource: { key: string; label: string };
   ui: {
+    colorMode: string;
+    lightMode: string;
+    darkMode: string;
+    systemMode: string;
+    pageSize: string;
     yes: string;
     no: string;
     empty: string;
+    emptyDescription: string;
+    noResults: string;
+    noResultsDescription: string;
+    emptySelection: string;
+    emptySelectionDescription: string;
+    invalidCriteriaDescription: string;
+    clearFilters: string;
     resetCriteria: string;
     invalidCriteria: string;
     index: string;

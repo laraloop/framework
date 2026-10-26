@@ -48,16 +48,18 @@ final class ResourceController
         [$panel, $config] = $this->context->resolve($request);
         $definitions = $config->resource->actionDefinitions();
         $definition = $config->resource->table();
+        $criteria = new TableQuery($definition, $request);
         $selection = null;
         if ($request->query->has('selection')) {
-            abort_unless($request->query->has('filters') && is_string($request->query('filters')), 400);
+            if (! $request->query->has('filters')) {
+                $criteria->data->errors[] = ['source' => 'filters', 'condition' => null, 'message' => __('Filters are required for the selected view. Reset criteria to recover.')];
+            }
             try {
                 $selection = ResourceSelection::fromJson($request->query('selection'));
             } catch (InvalidArgumentException) {
-                abort(400, 'Invalid selection descriptor.');
+                $criteria->data->errors[] = ['source' => 'selection', 'condition' => null, 'message' => __('Invalid selection descriptor. Reset criteria to recover.')];
             }
         }
-        $criteria = new TableQuery($definition, $request);
         $table = null;
         if ($criteria->data->valid()) {
             if ($selection !== null) {
@@ -67,7 +69,7 @@ final class ResourceController
                 $query = $config->newQuery($request, true);
                 $criteria->apply($query);
             }
-            $records = $query->paginate(20, page: $criteria->page);
+            $records = $query->paginate($criteria->perPage, page: $criteria->page);
             $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
             foreach ($records->items() as $index => $record) {
                 $table->rows[$index]->actions = $this->actions->forPage($definitions, $panel, $config, 'index', 'record', $record);

@@ -8,7 +8,7 @@ final class TableData
 {
     /** @param list<ColumnData> $columns
      * @param list<RowData> $rows
-     * @param array{page:int, perPage:int, total:int} $pagination */
+     * @param array{page:int, perPage:int, total:int, pageSizeOptions:list<int>} $pagination */
     public function __construct(public array $columns, public array $rows, public array $pagination) {}
 
     /** @return array<string, mixed> */

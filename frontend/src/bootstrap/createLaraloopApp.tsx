@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { AppLayout } from '../layout/AppLayout';
+import { AppLayout } from '../layout/AppLayout/AppLayout';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
-import { Theme } from '@astryxdesign/core/theme';
-import { LayerProvider } from '@astryxdesign/core';
 import { createTheme, type LaraloopTheme } from './theme';
 import { createRuntime } from './runtime';
 import { RuntimeContext } from './context';
@@ -28,18 +26,16 @@ export function createLaraloopApp(
     resolve(name) {
       if (!(name in pages)) throw new Error(`Unknown Laraloop page: ${name}`);
       return Object.assign(pages[name as keyof typeof pages], {
-        layout: (page: ReactNode) => <AppLayout>{page}</AppLayout>,
+        layout: (page: ReactNode) => (
+          <AppLayout theme={theme}>{page}</AppLayout>
+        ),
       });
     },
     setup({ el, App, props }) {
       createRoot(el).render(
-        <Theme theme={theme} mode="light">
-          <LayerProvider>
-            <RuntimeContext value={runtime}>
-              <App {...props} />
-            </RuntimeContext>
-          </LayerProvider>
-        </Theme>,
+        <RuntimeContext value={runtime}>
+          <App {...props} />
+        </RuntimeContext>,
       );
     },
   });

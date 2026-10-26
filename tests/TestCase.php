@@ -3,9 +3,11 @@
 namespace Laraloop\Tests;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\ServiceProvider;
+use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\LaraloopServiceProvider;
 use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Post;
@@ -59,6 +61,9 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
 
     protected function page(string $url, array $headers = []): TestResponse
     {
-        return $this->get($url, ['X-Inertia' => 'true', ...$headers]);
+        $request = Request::create($url);
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->match($request));
+
+        return $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => (new HandleInertiaRequests)->version($request), ...$headers]);
     }
 }

@@ -107,7 +107,29 @@ See the [PHP action API](../README.md#resource-actions) for permissions and exec
 Resource navigation resolves its optional PHP `icon()` through the same `theme.icons` catalog.
 When no icon is declared, a label initial keeps the native collapsed item reachable, with its full accessible name.
 The Inertia layout keeps Astryx AppShell and the native collapsible SideNav mounted across pages;
-Resource pages own their heading, commands and scrollable LayoutContent. The shell fills the viewport.
+Resource pages own their heading, commands and LayoutContent. The shell fills the viewport.
+Index uses a fixed header/footer with scrollable content on desktop; on mobile its auto-height
+layout scrolls in the AppShell main. Both regions stay marked for Inertia history restoration.
+Form/Detail keep their fill layout. No manual scroll restoration or parallel media query is added.
+
+One Theme and LayerProvider live in the persistent layout, using the theme created once at
+bootstrap. Native SideNav persists resize/collapse under the per-Panel autoSaveId
+`laraloop:${panel.key}:sidebar`. The color hook stores `light`, `dark` or `system` at
+`laraloop:${panel.key}:color-mode`, falling back to System when storage is invalid/unavailable.
+Astryx owns live OS resolution and overlay theming. The host bootstrap API is unchanged.
+AppLayout owns the shell directly. Cross-Panel navigation loads a new document; the middleware
+includes Panel identity in Inertia's version while retaining native asset versioning. Links
+between Panels should use document navigation, while internal Resource links remain Inertia.
+
+`TableData.pagination` includes `pageSizeOptions`; `TableQueryData.requestedPerPage` represents
+only an explicit validated URL choice. `ActionOrigin.query.per_page` is optional. The internal
+ResourcePagination presents server data and callbacks; ResourceTable owns cells/plugins, not
+navigation. No pagination preference is persisted in browser storage.
+
+`TableQueryError.source` identifies the parameter boundary; TableFilters displays only `filters`
+errors. Index chooses EmptyState text and callbacks, and ResourceTable accepts the presentation
+as `emptyState` without owning visits. With zero rows it returns that presentation directly so
+column minimum widths do not push the recovery offscreen on mobile.
 
 View options uses native Astryx column settings/sticky plugins, density, Popover and BottomSheet.
 Only data columns are configurable; the adapter isolates technical keys without changing public
@@ -119,7 +141,7 @@ See [presentation behavior](../README.md#resource-icons-and-table-presentation) 
 
 `ActionData.primary` identifies the standalone primary without inspecting its name. The core
 shares `ActionButton` rendering between the primary slot and overflow lists. Compact Index
-composition starts at 1024px; touch detection remains independent for native surfaces.
+composition uses AppShell mobile context below 768px; touch detection remains independent for native surfaces.
 
 `BulkSelection` is `{ mode: 'ids', ids: string[] }` or
 `{ mode: 'all', included: string[], excluded: string[] }`. Keys are model route keys.

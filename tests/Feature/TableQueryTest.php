@@ -25,6 +25,46 @@ class TableQueryTest extends TestCase
         return '/admin/query?'.http_build_query(['filters' => json_encode($conditions), ...$params]);
     }
 
+    public function test_errors_keep_their_parameter_source_including_unrepresentable_filters(): void
+    {
+        $criteria = TableQuery::fromParameters(Table::make(), ['filters' => '{', 'sort' => 'unknown', 'page' => 0, 'per_page' => 13]);
+        $this->assertSame(['per_page', 'page', 'sort', 'filters'], array_column($criteria->data->toArray()['errors'], 'source'));
+        $this->assertSame([null, null, null, null], array_column($criteria->data->errors, 'condition'));
+    }
+
+    public function test_page_size_is_validated_before_reading_and_controls_page_offset(): void
+    {
+        $this->actingAs($this->user());
+        for ($i = 1; $i <= 31; $i++) {
+            $this->record(['title' => sprintf('Post %02d', $i)]);
+        }
+        $this->record(['user_id' => 2]);
+        $this->page($this->url())->assertJsonPath('props.table.pagination.perPage', 25)->assertJsonPath('props.tableQuery.requestedPerPage', null)->assertJsonCount(25, 'props.table.rows');
+        foreach ([10, 25, 50, 100] as $size) {
+            $this->page($this->url([], ['per_page' => $size, 'page' => 2, 'sort' => 'title']))
+                ->assertJsonPath('props.tableQuery.requestedPerPage', $size)
+                ->assertJsonPath('props.table.pagination', ['page' => 2, 'perPage' => $size, 'total' => 31, 'pageSizeOptions' => [10, 25, 50, 100]])
+                ->assertJsonCount(max(0, min($size, 31 - $size)), 'props.table.rows');
+        }
+        $this->page($this->url([], ['per_page' => 10, 'page' => 2, 'sort' => 'title']))->assertJsonPath('props.table.rows.0.cells.title.text', 'Post 11');
+        foreach (['', '10.5', 'no', 0, -10, 20, ['10'], (string) PHP_INT_MAX] as $invalid) {
+            TestPanel::$queryCalls = 0;
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->page($this->url([], ['per_page' => $invalid]))->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.requestedPerPage', null)->assertJsonPath('props.tableQuery.errors.0.source', 'per_page');
+            $this->assertSame(0, TestPanel::$queryCalls);
+            $this->assertSame([], array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], '"posts"')));
+        }
+        $this->page($this->url([], ['per_page' => 50, 'sort' => 'invalid']))->assertJsonPath('props.tableQuery.requestedPerPage', 50)->assertJsonPath('props.table', null);
+        $table = Table::make()->pagination(30, [10, 30, 60]);
+        $this->assertSame(30, TableQuery::fromParameters($table, [])->perPage);
+        $this->assertSame(60, TableQuery::fromParameters($table, ['per_page' => '60'])->perPage);
+        $this->assertFalse(TableQuery::fromParameters($table, ['per_page' => 25])->data->valid());
+        $limit = intdiv(PHP_INT_MAX, 60);
+        $this->assertTrue(TableQuery::fromParameters($table, ['per_page' => 60, 'page' => $limit])->data->valid());
+        $this->assertFalse(TableQuery::fromParameters($table, ['per_page' => 60, 'page' => $limit + 1])->data->valid());
+    }
+
     public function test_search_conjunction_repeated_conditions_callback_and_scope(): void
     {
         $this->actingAs($this->user());
@@ -68,12 +108,12 @@ class TableQueryTest extends TestCase
     public function test_sort_precedes_pagination_replaces_prior_order_and_ties_use_primary_key(): void
     {
         $this->actingAs($this->user());
-        for ($i = 0; $i < 23; $i++) {
+        for ($i = 0; $i < 28; $i++) {
             $this->record(['title' => 'Same']);
         }
         $last = $this->record(['title' => 'A first']);
         $this->page($this->url([], ['sort' => 'title']))->assertJsonPath('props.table.rows.0.key', (string) $last->id)->assertJsonPath('props.table.rows.1.key', '1')->assertJsonPath('props.tableQuery.effectiveSort', ['key' => 'title', 'direction' => 'asc']);
-        $this->page($this->url([], ['sort' => 'title', 'page' => 2]))->assertJsonCount(4, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', '20');
+        $this->page($this->url([], ['sort' => 'title', 'page' => 2]))->assertJsonCount(4, 'props.table.rows')->assertJsonPath('props.table.rows.0.key', '25');
         $this->page($this->url())->assertJsonPath('props.table.rows.0.key', '1')->assertJsonPath('props.tableQuery.requestedSort', null)->assertJsonPath('props.tableQuery.effectiveSort.direction', 'desc');
     }
 

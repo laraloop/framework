@@ -94,28 +94,28 @@ test('explicit selection persists across pages and sort; global selection exclud
 }) => {
   const dialog = new ActionDialog(page);
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await page
     .getByRole('checkbox', { name: 'Select all rows', exact: true })
     .check();
   await expect(
-    page.getByRole('button', { name: '20 selected', exact: true }),
+    page.getByRole('button', { name: '25 selected', exact: true }),
   ).toBeVisible();
   await expect(indexPage.search).toHaveCount(0);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(6);
-  await indexPage.select('Action post 25');
+  await indexPage.select('Action post 30');
   await expect(
-    page.getByRole('button', { name: '21 selected', exact: true }),
+    page.getByRole('button', { name: '26 selected', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sort by Title, sorted ascending' })
     .click();
   await expect(
-    page.getByRole('button', { name: '21 selected', exact: true }),
+    page.getByRole('button', { name: '26 selected', exact: true }),
   ).toBeVisible();
   await indexPage.selectAllResults();
-  await indexPage.select('Action post 26', false);
+  await indexPage.select('Action post 31', false);
   await expect(
     page.getByRole('button', {
       name: 'All results and previous selection · 1 excluded',
@@ -155,12 +155,12 @@ test('explicit selection persists across pages and sort; global selection exclud
   );
   await expect(
     indexPage
-      .row('Action post 26')
+      .row('Action post 31')
       .getByRole('cell', { name: 'Draft', exact: true }),
   ).toBeVisible();
   await expect(
     indexPage
-      .row('Action post 25')
+      .row('Action post 30')
       .getByRole('cell', { name: 'Published', exact: true }),
   ).toBeVisible();
 });
@@ -254,7 +254,7 @@ test('preparation closes safely, ignores a late response and recovers a lost ses
   await page.getByLabel('Email', { exact: true }).fill('editor@example.test');
   await page.getByLabel('Password', { exact: true }).fill('password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(indexPage.rows).toHaveCount(20);
+  await expect(indexPage.rows).toHaveCount(25);
   await expect(dialog.surface).toHaveCount(0);
   await expect(
     page

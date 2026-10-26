@@ -90,7 +90,7 @@ final class ActionRunner
         ];
         $page = $input['origin']['page'] ?? null;
         if ($page === 'index') {
-            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.selection' => ['sometimes', 'string'], 'origin.query.page' => ['required', 'integer', 'min:1']];
+            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.per_page' => ['sometimes', 'required'], 'origin.query.selection' => ['sometimes', 'string'], 'origin.query.page' => ['required', 'integer', 'min:1']];
         }
         if ($action->target() === 'record') {
             $rules['target.recordKey'] = ['required', 'string'];
@@ -128,6 +128,9 @@ final class ActionRunner
             $parameters = ['filters' => json_encode($criteria->data->filters, JSON_THROW_ON_ERROR), 'page' => $criteria->page];
             if ($criteria->data->requestedSort !== null) {
                 $parameters['sort'] = $criteria->data->requestedSort;
+            }
+            if ($criteria->data->requestedPerPage !== null) {
+                $parameters['per_page'] = $criteria->data->requestedPerPage;
             }
             $successParameters = $parameters;
             if ($selectionView !== null) {
