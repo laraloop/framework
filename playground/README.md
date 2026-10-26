@@ -175,14 +175,16 @@ The same PostResource now declares Create/View/Edit and record, standalone and b
 - **Create** is the primary Action. Secondary standalone commands move from the header into
   the toolbar below 768px. Index header/bulk overflow uses **More**; row overflow
   keeps its ellipsis and **More actions** tooltip.
-- Select visible rows, change filters and add more records. Open the summary menu and choose
-  **Show selected** to read them together, or **Show all rows** to restore the suspended criteria.
-  **Select all matching** retains the previous selection and adds every matching result across
-  pages. Unchecking excludes from the whole union; **Clear** restores ordinary rows and search.
-- The filter toggle stays available. Search becomes read-only in Show selected and global mode.
-  **Publish all selected** blocks on any denial; **Publish selected** skips denied records and
-  reports their count. Try validation in **Publish** from Show selected: errors preserve the
-  view; success returns to ordinary rows. Keyboard navigation and Escape remain native.
+- Select visible rows, move between pages or change sort/page size: choices stay local to the
+  current search. Changing filters resets them. **Select all** selects every matching result
+  across pages; unchecking adds exclusions. The X with **Unselect all** tooltip clears selection.
+  With page size 100, deselecting all rows closes bulk mode when the page contains all results.
+- The toolbar stays on one row. Search and its toggle are hidden during selection and return to
+  their prior open/closed state afterward. View settings are retained. There is no Show selected
+  view or selection in Index URLs. Native history remounts clear local selection.
+- **Publish all selected** blocks on any denial; **Publish selected** skips policy-denied records
+  and reports their count. Try a denial, then clear selection: the banner stays separate from
+  both the bulk and ordinary toolbar. Keyboard navigation and Escape remain native.
 
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
 The browser fixture selects `ResourceActionsSeeder` explicitly: 31 numbered owned posts, two

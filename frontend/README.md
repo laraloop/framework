@@ -144,12 +144,20 @@ shares `ActionButton` rendering between the primary slot and overflow lists. Com
 composition uses AppShell mobile context below 768px; touch detection remains independent for native surfaces.
 
 `BulkSelection` is `{ mode: 'ids', ids: string[] }` or
-`{ mode: 'all', included: string[], excluded: string[] }`. Keys are model route keys.
-`selectionView` is the server-confirmed selected view or null; the Index URL carries its JSON
-in `selection` with explicit JSON `filters`. The existing Inertia query hook handles visits,
-page resets and history. The selection hook retains IDs across filters and clears a global
-selection on unrelated criteria changes. No record cache or selection persistence is added.
+`{ mode: 'all', excluded: string[] }`. Keys are model route keys. Selection belongs to the
+confirmed Panel, Resource and filters; ordinary page, sort and page-size visits preserve it.
+A different search, invalid criteria or a new Resource/Panel clears it. Native Inertia history
+remounts the page and clears this local state; no persistence or restoration is added.
+There is no selection parameter in Index URLs or Action origins. Bulk preparation/submission
+still carries `target.selection`.
 
-The selection menu and filter toggle use native Astryx controls. Filter values remain visible
-but read-only in a selected view or global selection. The long global summary can truncate on
-compact screens; its accessible label and native tooltip retain the complete description.
+While selected, the single-row toolbar shows bulk Actions, a secondary summary, **Select all**
+and an X icon button with **Unselect all** tooltip. Search and its toggle are absent; clearing
+selection restores the prior open/closed state. View settings remain independent. The global
+summary describes the current search and exclusions without requesting a matching count; on
+compact screens native Text truncation and tooltip preserve access to the full description.
+When a deselection excludes every loaded key and the loaded page contains the complete nonempty
+result, selection clears. Partial pages cannot establish that fact from the exclusion count alone.
+
+Index renders feedback, Action errors, toolbar and table as siblings in the native content
+flow, so Toolbar/Section edge compensation respects the actual preceding banner.

@@ -25,7 +25,7 @@ export type SerializablePowerSearchConfig = Pick<
   })[];
 };
 export type TableQueryError = {
-  source: 'filters' | 'sort' | 'page' | 'per_page' | 'selection';
+  source: 'filters' | 'sort' | 'page' | 'per_page';
   condition: number | null;
   message: string;
 };

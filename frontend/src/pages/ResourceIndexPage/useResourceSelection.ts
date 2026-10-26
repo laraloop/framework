@@ -1,33 +1,30 @@
 import { useState } from 'react';
-import { datasetKey, selectionActive } from '../../actions/selection';
+import { datasetKey } from '../../actions/selection';
 import type { BulkSelection } from '../../actions/types';
 import type { TableQueryData } from '../../filters/types';
 
 export function useResourceSelection({
   panelKey,
   resourceKey,
-  filters,
-  selectionView,
+  query,
 }: {
   panelKey: string;
   resourceKey: string;
-  filters: TableQueryData['filters'];
-  selectionView: BulkSelection | null;
+  query: TableQueryData;
 }) {
-  const dataset = datasetKey(panelKey, resourceKey, filters);
-  const [state, setState] = useState({
+  const dataset = query.valid
+    ? datasetKey(panelKey, resourceKey, query.filters)
+    : null;
+  const [state, setState] = useState<{
+    dataset: string | null;
+    value: BulkSelection;
+  }>({
     dataset,
-    source: selectionView,
-    value: selectionView ?? { mode: 'ids' as const, ids: [] },
+    value: { mode: 'ids', ids: [] },
   });
-  let selection = state.value;
-  if (state.source !== selectionView && selectionView !== null)
-    selection = selectionView;
-  else if (state.dataset !== dataset && selection.mode === 'all')
-    selection = { mode: 'ids', ids: [] };
-  if (state.dataset !== dataset || state.source !== selectionView)
-    setState({ dataset, source: selectionView, value: selection });
-  const setSelection = (value: BulkSelection) =>
-    setState({ dataset, source: selectionView, value });
-  return { selection, setSelection, selected: selectionActive(selection) };
+  const selection: BulkSelection =
+    state.dataset === dataset ? state.value : { mode: 'ids', ids: [] };
+  if (state.dataset !== dataset) setState({ dataset, value: selection });
+  const setSelection = (value: BulkSelection) => setState({ dataset, value });
+  return { selection, setSelection };
 }

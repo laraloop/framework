@@ -99,26 +99,25 @@ test('explicit selection persists across pages and sort; global selection exclud
     .getByRole('checkbox', { name: 'Select all rows', exact: true })
     .check();
   await expect(
-    page.getByRole('button', { name: '25 selected', exact: true }),
+    indexPage.toolbar.getByText('25 selected', { exact: true }),
   ).toBeVisible();
   await expect(indexPage.search).toHaveCount(0);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(6);
   await indexPage.select('Action post 30');
   await expect(
-    page.getByRole('button', { name: '26 selected', exact: true }),
+    indexPage.toolbar.getByText('26 selected', { exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sort by Title, sorted ascending' })
     .click();
   await expect(
-    page.getByRole('button', { name: '26 selected', exact: true }),
+    indexPage.toolbar.getByText('26 selected', { exact: true }),
   ).toBeVisible();
   await indexPage.selectAllResults();
   await indexPage.select('Action post 31', false);
   await expect(
-    page.getByRole('button', {
-      name: 'All results and previous selection · 1 excluded',
+    indexPage.toolbar.getByText('All results selected · 1 excluded', {
       exact: true,
     }),
   ).toBeVisible();
@@ -127,8 +126,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   await expect(dialog.surface).toHaveCount(0);
   await expect(page.getByText('Not allowed', { exact: true })).toBeVisible();
   await expect(
-    page.getByRole('button', {
-      name: 'All results and previous selection · 1 excluded',
+    indexPage.toolbar.getByText('All results selected · 1 excluded', {
       exact: true,
     }),
   ).toBeVisible();
@@ -143,16 +141,22 @@ test('explicit selection persists across pages and sort; global selection exclud
   expect(payload.target.selection.mode).toBe('all');
   expect(payload.target.selection.excluded).toHaveLength(1);
   expect(payload.target.selection.ids).toBeUndefined();
+  expect(payload.target.selection.included).toBeUndefined();
+  expect(payload.origin.query.selection).toBeUndefined();
   expect(JSON.parse(payload.origin.query.filters)[0].value.value).toBe(
     'Action post',
   );
   await expect(
     page.getByText('2 records excluded by authorization.', { exact: true }),
   ).toBeVisible();
+  const warning = page
+    .locator('.astryx-banner-frame')
+    .filter({ hasText: '2 records excluded by authorization.' });
+  const warningBox = (await warning.boundingBox())!;
+  const toolbarBox = (await indexPage.toolbar.boundingBox())!;
+  expect(toolbarBox.y).toBeGreaterThanOrEqual(warningBox.y + warningBox.height);
   await expect(indexPage.search).toBeVisible();
-  await expect(page.getByRole('button', { name: /^All results/ })).toHaveCount(
-    0,
-  );
+  await expect(indexPage.selectionSummary).toHaveCount(0);
   await expect(
     indexPage
       .row('Action post 31')
@@ -400,7 +404,7 @@ test('bulk preparation explains when every selected record is unauthorized', asy
     .click();
   await expect(dialog.surface).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: '1 selected', exact: true }),
+    indexPage.toolbar.getByText('1 selected', { exact: true }),
   ).toBeVisible();
   await expect(
     indexPage

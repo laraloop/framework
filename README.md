@@ -248,15 +248,12 @@ return an HTTP 200 Index with native errors and no list query/count. Editable co
 available; structurally unreadable input offers an explicit reset. List filters never govern
 Detail/Edit access: common scope and policies still do.
 
-This recovery also applies to malformed Index `selection` or missing filters required by the
-selected view: no records are read and invalid descriptors are not returned. Action preparation
-and execution still reject invalid targets/origins. Error `source` distinguishes `filters`
-(including search), `sort`, `page`, `per_page` and `selection`; only filter errors mark PowerSearch.
-The native EmptyState presents Reset criteria for invalid input, Clear filters for an editable
-empty search, or Show all rows for an empty selected view. A list without filters has distinct
-empty text and no filter-removal prompt. Global matching stays locked until its existing explicit
-clear command; leaving Show selected does not silently change its criteria. Empty tables render
-EmptyState directly within the available content width, with the page-size selector retained.
+Action preparation and execution reject invalid targets/origins. Index error `source`
+distinguishes `filters` (including search), `sort`, `page` and `per_page`; only filter errors mark
+PowerSearch. Unknown query parameters, including legacy `selection`, do not change the dataset.
+Native EmptyState presents Reset criteria for invalid input or Clear filters for an editable
+empty search. A list without filters has distinct empty text and no filter-removal prompt.
+Empty tables render EmptyState within the available content width, retaining the page-size selector.
 
 For a custom editor, subclass a Filter and override protected `valueDefinition(string $operator)`
 to return `['type' => 'custom', 'editor' => 'app:my-filter', 'props' => [...]]` for selected operators.
@@ -337,23 +334,27 @@ and CRUD; existing `resolve(Model)` overrides still work in CRUD. `onlyOnCreate(
 do not participate in actions. Only validated fields reach the callback; `_action` is reserved.
 The `laraloopAction` error bag preserves parameters after errors and leaves unsaved Edit values intact.
 
-Bulk selection retains explicit route keys across filters and pages. The selection summary
-menu offers **Show selected**, **Show all rows**, **Select all matching** and **Clear**.
-Show selected reads and paginates the chosen records on the server, independent of suspended
-Index/search filters but always inside the common query. Global selection unions current
-matching records with previously selected keys, then subtracts exclusions. No list of every
-matching ID is downloaded. Filters are read-only in global mode and Show selected; sort and
-pagination remain available. The global summary does not double-count preserved keys.
+Bulk selection belongs to the current search. Explicit route keys survive ordinary page,
+sort and page-size visits; changed filters, invalid criteria or Resource/Panel changes clear
+them. Native history remounts also clear local selection. **Select all** selects the current
+matching dataset minus exclusions; it discards prior explicit keys. No matching ID list is
+downloaded. Search and its toggle are hidden during selection, then return to their prior
+open/closed state after the **Unselect all** X button. Actions and commands stay on one row.
+There is no selected-only view, selection menu or selection parameter in Index URLs/origins.
 
+Both explicit and global bulk commands start from the Index query and current validated filters.
 Every record is authorized before the single callback: the default blocks all on any denial;
-`skipUnauthorizedRecords()` removes denied records and reports their count. Missing/out-of-scope
-explicit keys, including non-excluded global inclusions, stop execution even with skip enabled.
-Empty selections never mean all. The collection is resolved again at POST; there is no built-in
-cap, chunking, transaction, queue or retry. Callbacks own those policies.
+`skipUnauthorizedRecords()` removes policy-denied records and reports their count. Explicit
+keys missing from this dataset stop execution with 404 even with skip enabled. Empty selections
+never mean all. The collection is resolved again at POST; there is no built-in cap, chunking,
+transaction, queue or retry. Callbacks own those policies.
 
-An Action opened from Show selected retains that view on validation/authorization errors.
-Default success returns to the ordinary Index at page 1 with its criteria and clears selection;
-an explicit callback redirect wins. The return descriptor never supplies the action's targets.
+A deselection clears global mode when all results are loaded on the current page and every
+loaded key is excluded. With partial pages, the global descriptor remains active; the X clears
+it explicitly. The summary describes exclusions without promising an authorized record count.
+Errors retain selection when the search is unchanged. Default success clears it and returns to
+the validated Index origin with its filters, sort, page and size; an explicit callback redirect
+wins. The return descriptor never supplies the action's targets.
 
 `Laraloop\Notifications\Notification::make($message)->success()->toast()` uses native Inertia
 flash. `warning()`, `error()` and `banner()` are also available; default tone is info. One entry

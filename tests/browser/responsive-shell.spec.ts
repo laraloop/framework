@@ -5,7 +5,7 @@ import { TableViewOptions } from './pages/TableViewOptions';
 
 test.use({ seeder: 'ResponsiveShellSeeder' });
 
-test('page size follows criteria, history and selected Action returns without changing targets', async ({
+test('page size follows criteria, history and Action returns without changing targets', async ({
   page,
   indexPage,
 }) => {
@@ -20,20 +20,17 @@ test('page size follows criteria, history and selected Action returns without ch
   await indexPage.next();
   await expect(indexPage.row('Action post 11')).toBeVisible();
   await indexPage.select('Action post 11');
-  await indexPage.showSelected();
-  await expect(indexPage.rows).toHaveCount(2);
-  const selectedUrl = page.url();
   await indexPage.setPageSize(25);
   expect(new URL(page.url()).searchParams.get('page')).toBeNull();
-  expect(new URL(page.url()).searchParams.get('selection')).toBe(
-    new URL(selectedUrl).searchParams.get('selection'),
-  );
+  expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
   await page.goBack();
   await expect(indexPage.pageSize).toHaveText('10');
   await page.goForward();
   await expect(indexPage.pageSize).toHaveText('25');
-  await page.reload();
-  await expect(indexPage.rows).toHaveCount(2);
+  await expect(indexPage.rows).toHaveCount(25);
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await indexPage.select('Action post 01');
+  await indexPage.select('Action post 11');
   const dialog = new ActionDialog(page);
   await indexPage.action('Publish', 'Action post 01');
   await dialog.submit('Publish');
@@ -43,7 +40,8 @@ test('page size follows criteria, history and selected Action returns without ch
     }),
   ).toBeVisible();
   expect(new URL(page.url()).searchParams.get('per_page')).toBe('25');
-  expect(new URL(page.url()).searchParams.has('selection')).toBe(true);
+  expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
+  await expect(indexPage.selectionSummary).toHaveText('2 selected');
   await dialog.setDate('2026-10-26');
   await dialog.submit('Publish');
   await expect(dialog.surface).toHaveCount(0);
@@ -52,7 +50,6 @@ test('page size follows criteria, history and selected Action returns without ch
   expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
   await indexPage.select('Action post 01');
   await indexPage.selectAllResults();
-  await indexPage.showSelected();
   await indexPage.setPageSize(50);
   await expect(indexPage.rows).toHaveCount(31);
   await indexPage.bulkAction('Feature selected');
@@ -137,7 +134,7 @@ test('native scroll owner, footer and Inertia history agree at both sides of the
   await indexPage.select('Action post 01');
   await page.setViewportSize({ width: 768, height: 800 });
   await expect(
-    indexPage.toolbar.getByRole('button', { name: '1 selected', exact: true }),
+    indexPage.toolbar.getByText('1 selected', { exact: true }),
   ).toBeVisible();
   await expect(
     indexPage.row('Action post 01').getByRole('checkbox'),
@@ -358,7 +355,6 @@ test('invalid criteria recover in Index and empty views offer only contextual co
   indexPage,
 }) => {
   for (const [parameters, message] of [
-    ['selection=broken&filters=%5B%5D', 'Invalid selection descriptor.'],
     ['sort=invalid', 'Invalid sort.'],
     ['per_page=13', 'Invalid page size.'],
   ]) {
@@ -385,8 +381,6 @@ test('invalid criteria recover in Index and empty views offer only contextual co
     'Review the search and filters, or reset criteria to start again.',
   );
   await indexPage.resetCriteria();
-  await indexPage.select('Action post 01');
-  await indexPage.toggleFilters();
   await indexPage.addFilter('Nothing matches');
   await expect(indexPage.emptyState).toContainText('No results');
   await expect(indexPage.emptyState).toContainText(
@@ -407,37 +401,23 @@ test('invalid criteria recover in Index and empty views offer only contextual co
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     indexPage.row('Action post 01').getByRole('checkbox'),
-  ).toBeChecked();
+  ).not.toBeChecked();
   await expect(indexPage.rows).toHaveCount(25);
-  const filters = JSON.stringify([
-    {
-      field: '__search',
-      operator: 'contains',
-      value: { type: 'string', value: 'Nothing matches' },
-    },
-  ]);
-  const selection = JSON.stringify({ mode: 'all', included: [], excluded: [] });
-  await page.goto(
-    `/admin/posts?${new URLSearchParams({ filters, selection })}`,
-  );
-  await expect(indexPage.emptyState).toContainText('No selected records');
-  await expect(
-    indexPage.emptyState.getByRole('button', {
-      name: 'Clear filters',
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await indexPage.emptyState
-    .getByRole('button', { name: 'Show all rows', exact: true })
+  // A confirmed invalid search during an Inertia visit clears local selection.
+  await indexPage.select('Action post 01');
+  await page.route('**/admin/posts?**', async (route) => {
+    const url = new URL(route.request().url());
+    url.searchParams.set('filters', '{');
+    await route.continue({ url: url.toString() });
+  });
+  await page
+    .getByRole('button', { name: 'Sort by Title, sorted ascending' })
     .click();
-  await expect(page).toHaveURL((url) => !url.searchParams.has('selection'));
-  expect(new URL(page.url()).searchParams.get('filters')).toBe(filters);
-  await expect(indexPage.emptyState).toContainText('No results');
-  await expect(indexPage.emptyState.getByRole('button')).toHaveCount(0); // Global matching remains locked, even with zero matches.
+  await expect(indexPage.emptyState).toBeVisible();
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
+  await indexPage.resetCriteria();
   await expect(
-    indexPage.toolbar.getByRole('button', {
-      name: 'All results selected',
-      exact: true,
-    }),
-  ).toBeVisible();
+    indexPage.row('Action post 01').getByRole('checkbox'),
+  ).not.toBeChecked();
 });

@@ -23,8 +23,6 @@ export type PageProps = {
     emptyDescription: string;
     noResults: string;
     noResultsDescription: string;
-    emptySelection: string;
-    emptySelectionDescription: string;
     invalidCriteriaDescription: string;
     clearFilters: string;
     resetCriteria: string;
@@ -52,11 +50,8 @@ export type PageProps = {
     allSelected: string;
     excluded: string;
     excludedByPolicy: string;
-    selectAllResults: string;
-    showSelected: string;
-    showAllRows: string;
-    allAndPreviousSelected: string;
-    clearSelection: string;
+    selectAll: string;
+    unselectAll: string;
     pageActions: string;
     tableActions: string;
     viewOptions: string;

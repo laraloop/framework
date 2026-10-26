@@ -14,22 +14,15 @@ it('keeps explicit IDs across pages and turns page toggles into global exclusion
     mode: 'ids',
     ids: ['1', '2'],
   });
-  const all = selectKeys(
-    { mode: 'all', included: [], excluded: [] },
-    ['1', '2'],
-    false,
-  );
-  expect(all).toEqual({ mode: 'all', included: [], excluded: ['1', '2'] });
+  const all = selectKeys({ mode: 'all', excluded: [] }, ['1', '2'], false);
+  expect(all).toEqual({ mode: 'all', excluded: ['1', '2'] });
   expect(isSelected(all, '3')).toBe(true);
   expect(selectKeys(all, ['2'], true)).toEqual({
     mode: 'all',
-    included: [],
     excluded: ['1'],
   });
   expect(selectionActive({ mode: 'ids', ids: [] })).toBe(false);
-  expect(selectionActive({ mode: 'all', included: [], excluded: [] })).toBe(
-    true,
-  );
+  expect(selectionActive({ mode: 'all', excluded: [] })).toBe(true);
 });
 it('identifies the confirmed dataset without object identity, sort or pagination', () => {
   const filters = [{ field: 'status', value: 'draft' }];
@@ -42,30 +35,19 @@ it('identifies the confirmed dataset without object identity, sort or pagination
   expect(datasetKey('p', 'r', filters)).not.toBe(datasetKey('p', 'r', []));
 });
 
-it('excludes preserved IDs without losing the original union and avoids double-counting them', () => {
-  const selection = {
-    mode: 'all' as const,
-    included: ['1', '2'],
-    excluded: [],
-  };
-  const excluded = selectKeys(selection, ['1', '3'], false);
-  expect(excluded).toEqual({ ...selection, excluded: ['1', '3'] });
-  expect(isSelected(excluded, '1')).toBe(false);
-  expect(isSelected(excluded, '2')).toBe(true);
-  expect(selectKeys(excluded, ['1'], true)).toEqual({
-    ...selection,
-    excluded: ['3'],
-  });
+it('describes the selection without implying an authorized or modified count', () => {
   const ui = {
     selected: ':count selected',
     allSelected: 'All results selected',
-    allAndPreviousSelected: 'All results and previous selection',
     excluded: ':count excluded',
   };
-  expect(selectionSummary(excluded, ui)).toBe(
-    'All results and previous selection · 2 excluded',
+  expect(selectionSummary({ mode: 'ids', ids: ['one', 'two'] }, ui)).toBe(
+    '2 selected',
   );
-  expect(selectionSummary({ ...selection, included: [] }, ui)).toBe(
+  expect(selectionSummary({ mode: 'all', excluded: [] }, ui)).toBe(
     'All results selected',
+  );
+  expect(selectionSummary({ mode: 'all', excluded: ['one', 'two'] }, ui)).toBe(
+    'All results selected · 2 excluded',
   );
 });

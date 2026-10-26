@@ -37,10 +37,9 @@ export function selectionSummary(
     selected: string;
     allSelected: string;
     excluded: string;
-    allAndPreviousSelected: string;
   },
 ): string {
   return selection.mode === 'all'
-    ? `${selection.included.length ? ui.allAndPreviousSelected : ui.allSelected}${selection.excluded.length ? ` · ${ui.excluded.replace(':count', String(selection.excluded.length))}` : ''}`
+    ? `${ui.allSelected}${selection.excluded.length ? ` · ${ui.excluded.replace(':count', String(selection.excluded.length))}` : ''}`
     : ui.selected.replace(':count', String(selection.ids.length));
 }

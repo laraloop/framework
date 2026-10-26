@@ -1,9 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { Button, HStack, Icon, StackItem, Toolbar } from '@astryxdesign/core';
+import {
+  Button,
+  HStack,
+  Icon,
+  StackItem,
+  Text,
+  Toolbar,
+} from '@astryxdesign/core';
 import { stackItem } from '@astryxdesign/core/Layout';
-import { ResourceSelectionMenu } from './ResourceSelectionMenu';
 import { ActionList } from '../actions/ActionList';
-import { selectionActive } from '../actions/selection';
+import { selectionActive, selectionSummary } from '../actions/selection';
 import type { ActionData, BulkSelection } from '../actions/types';
 import type { PageProps } from '../pages/types';
 
@@ -13,8 +19,6 @@ export function ResourceTableToolbar({
   standalone,
   compact,
   onAction,
-  showingSelected,
-  onShowSelected,
   onSelectAll,
   onClear,
   disabled,
@@ -27,8 +31,6 @@ export function ResourceTableToolbar({
   standalone: ActionData[];
   compact: boolean;
   onAction: (action: ActionData) => void;
-  showingSelected: boolean;
-  onShowSelected: (show: boolean) => void;
   onSelectAll: () => void;
   onClear: () => void;
   disabled: boolean;
@@ -36,50 +38,91 @@ export function ResourceTableToolbar({
   search: ReactNode;
   viewOptions: ReactNode;
 }) {
-  const selected = selectionActive(selection) || showingSelected;
-  const [searchState, setSearchState] = useState({ selected, open: !selected });
-  const open = searchState.selected === selected ? searchState.open : !selected;
-  if (searchState.selected !== selected) setSearchState({ selected, open });
-  const separateSearch = compact || selected;
+  const selected = selectionActive(selection);
+  const [open, setOpen] = useState(true);
   const currentActions = selected ? actions : compact ? standalone : [];
+  const actionList = currentActions.length > 0 && (
+    <ActionList
+      actions={currentActions}
+      onAction={onAction}
+      disabled={disabled}
+      moreLabel={ui.more}
+      overflowTrigger="label"
+    />
+  );
+  if (selected)
+    return (
+      <Toolbar
+        label={ui.tableActions}
+        size="sm"
+        variant="muted"
+        dividers={['bottom']}
+        startContent={
+          <HStack
+            gap={2}
+            vAlign="center"
+            width="100%"
+            xstyle={stackItem({ size: 'fill' })}
+          >
+            <HStack
+              width={0}
+              vAlign="center"
+              xstyle={stackItem({ size: 'fill' })}
+            >
+              {actionList}
+            </HStack>
+            <HStack
+              hAlign="end"
+              width={compact ? 0 : undefined}
+              xstyle={stackItem({ size: compact ? 'fill' : 'static' })}
+            >
+              <Text type="supporting" color="secondary" maxLines={1}>
+                {selectionSummary(selection, ui)}
+              </Text>
+            </HStack>
+            <HStack
+              gap={1}
+              vAlign="center"
+              xstyle={stackItem({ size: 'static' })}
+            >
+              <Button
+                label={ui.selectAll}
+                size="sm"
+                variant="ghost"
+                isDisabled={
+                  disabled ||
+                  (selection.mode === 'all' && selection.excluded.length === 0)
+                }
+                onClick={onSelectAll}
+              />
+              <Button
+                label={ui.unselectAll}
+                tooltip={ui.unselectAll}
+                icon={<Icon icon="close" />}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                isDisabled={disabled}
+                onClick={onClear}
+              />
+            </HStack>
+          </HStack>
+        }
+      />
+    );
   const controls = (
     <HStack
-      role={!separateSearch ? 'group' : undefined}
-      aria-label={!separateSearch ? ui.tableActions : undefined}
+      role={!compact ? 'group' : undefined}
+      aria-label={!compact ? ui.tableActions : undefined}
       gap={2}
       vAlign="center"
       width="100%"
       xstyle={stackItem({ size: 'fill' })}
     >
       <HStack width={0} xstyle={stackItem({ size: 'fill' })}>
-        {currentActions.length > 0 && (
-          <ActionList
-            actions={currentActions}
-            onAction={onAction}
-            disabled={disabled}
-            moreLabel={ui.more}
-            overflowTrigger="label"
-          />
-        )}
-        {!separateSearch && open && <StackItem size="fill">{search}</StackItem>}
+        {actionList}
+        {!compact && open && <StackItem size="fill">{search}</StackItem>}
       </HStack>
-      {selected && (
-        <HStack
-          maxWidth="50%"
-          hAlign="end"
-          xstyle={stackItem({ size: 'static' })}
-        >
-          <ResourceSelectionMenu
-            selection={selection}
-            showingSelected={showingSelected}
-            onShowSelected={onShowSelected}
-            onSelectAll={onSelectAll}
-            onClear={onClear}
-            disabled={disabled}
-            ui={ui}
-          />
-        </HStack>
-      )}
       <StackItem as={HStack}>
         <Button
           label={ui.filters}
@@ -89,27 +132,27 @@ export function ResourceTableToolbar({
           size="sm"
           variant={open ? 'secondary' : 'ghost'}
           aria-expanded={open}
-          onClick={() => setSearchState({ selected, open: !open })}
+          onClick={() => setOpen(!open)}
         />
       </StackItem>
-      {!selected && <StackItem>{viewOptions}</StackItem>}
+      <StackItem>{viewOptions}</StackItem>
     </HStack>
   );
-  // Keep Toolbar beside Table so Section's edge compensation follows the real content edges.
+  // These siblings share the content flow with banners and Table, so Section sees the real edges.
   return (
     <>
-      {separateSearch ? (
+      {compact ? (
         <Toolbar
           label={ui.tableActions}
           size="sm"
-          variant={selected ? 'muted' : 'transparent'}
+          variant="transparent"
           dividers={['bottom']}
           startContent={controls}
         />
       ) : (
         controls
       )}
-      {separateSearch && open && search}
+      {compact && open && search}
     </>
   );
 }

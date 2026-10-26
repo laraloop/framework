@@ -81,22 +81,21 @@ class ResourceActionsTest extends TestCase
         $this->assertSame('Operation completed', Inertia::getFlashed()['laraloop']['toast']['message']);
     }
 
-    public function test_selection_origin_is_validated_for_return_only_and_success_clears_the_view(): void
+    public function test_validated_index_origin_preserves_return_parameters_and_ignores_unknown_fields(): void
     {
         $this->actingAs($this->user());
         $record = $this->record();
-        $other = $this->record();
         $calls = 0;
         ActionResource::$definitions = [Action::make('run')->form(Form::make()->fields([Text::make('note')->rules(['required'])]))->action(function ($subject) use ($record, &$calls) {
             $this->assertSame($record->id, $subject->id);
             $calls++;
         })];
         $input = $this->invocation($record);
-        $input['origin']['query']['selection'] = json_encode(['mode' => 'ids', 'ids' => [(string) $other->id]]);
-        $origin = '/admin/actions?'.http_build_query(['filters' => '[]', 'page' => 2, 'sort' => 'title', 'per_page' => 10, 'selection' => $input['origin']['query']['selection']]);
+        $input['origin']['query']['selection'] = '{';
+        $origin = '/admin/actions?'.http_build_query(['filters' => '[]', 'page' => 2, 'sort' => 'title', 'per_page' => 10]);
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('note', errorBag: 'laraloopAction');
         $this->assertSame(0, $calls);
-        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/admin/actions?filters=%5B%5D&page=1&sort=title&per_page=10');
+        $this->post('/admin/actions/_actions/run', [...$input, 'data' => ['note' => 'Valid']])->assertRedirect('/admin/actions?filters=%5B%5D&page=2&sort=title&per_page=10');
         $this->assertSame(1, $calls);
         $this->actingAs($this->user(['manage_posts' => false]));
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
@@ -107,9 +106,6 @@ class ResourceActionsTest extends TestCase
         unset($missing['origin']['query']['filters']);
         $this->prepare('run', $missing)->assertUnprocessable();
         $this->post('/admin/actions/_actions/run', $missing)->assertBadRequest();
-        $input['origin']['query']['selection'] = '{';
-        $this->prepare('run', $input)->assertUnprocessable();
-        $this->post('/admin/actions/_actions/run', $input)->assertBadRequest();
     }
 
     public function test_direct_requests_cannot_bypass_scope_origin_or_changed_permissions(): void

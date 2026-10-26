@@ -25,6 +25,22 @@ class TableQueryTest extends TestCase
         return '/admin/query?'.http_build_query(['filters' => json_encode($conditions), ...$params]);
     }
 
+    public function test_unknown_selection_parameter_does_not_change_index_scope_or_filters(): void
+    {
+        $this->actingAs($this->user());
+        $match = $this->record(['status' => 'published']);
+        $draft = $this->record();
+        $this->record(['status' => 'published', 'user_id' => 2]);
+        foreach (['{', json_encode(['mode' => 'ids', 'ids' => [(string) $draft->id]])] as $selection) {
+            $this->page('/admin/action-published?'.http_build_query(['selection' => $selection]))
+                ->assertOk()->assertJsonPath('props.table.pagination.total', 1)
+                ->assertJsonPath('props.table.rows.0.key', (string) $match->id)
+                ->assertJsonMissingPath('props.selectionView');
+            $this->page($this->url([$this->condition('status', Operator::IS, 'published')], ['selection' => $selection]))
+                ->assertJsonPath('props.table.pagination.total', 1)->assertJsonMissingPath('props.selectionView');
+        }
+    }
+
     public function test_errors_keep_their_parameter_source_including_unrepresentable_filters(): void
     {
         $criteria = TableQuery::fromParameters(Table::make(), ['filters' => '{', 'sort' => 'unknown', 'page' => 0, 'per_page' => 13]);

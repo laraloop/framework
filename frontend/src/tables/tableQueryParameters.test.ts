@@ -37,63 +37,28 @@ it('preserves criteria across pagination, resets page for changes and never writ
   ).toEqual({});
 });
 
-it('serializes selected views with explicit criteria and preserves only their intended pagination', () => {
-  const selection = { mode: 'ids' as const, ids: ['one', 'two'] };
-  const query = { filters: [], requestedPerPage: null, requestedSort: null };
-  expect(tableQueryParameters(query, { selection })).toEqual({
-    filters: '[]',
-    selection: JSON.stringify(selection),
-  });
-  expect(tableQueryParameters(query, { page: 2 }, selection)).toEqual({
-    filters: '[]',
-    selection: JSON.stringify(selection),
-    page: 2,
-  });
-  expect(tableQueryParameters(query, { sort: '-title' }, selection)).toEqual({
-    filters: '[]',
-    selection: JSON.stringify(selection),
-    sort: '-title',
-  });
-  expect(tableQueryParameters(query, { selection: null }, selection)).toEqual(
-    {},
-  );
-  expect(
-    tableQueryParameters(
-      query,
-      { selection: { mode: 'ids', ids: [] } },
-      selection,
-    ),
-  ).toEqual({
-    filters: '[]',
-    selection: JSON.stringify({ mode: 'ids', ids: [] }),
-  });
-});
-
-it('keeps explicit page size across visits and selected views, resets page on size change and removes size on reset', () => {
+it('keeps explicit page size across list visits, resets page on size change and removes size on reset', () => {
   const query = { filters, requestedSort: '-title', requestedPerPage: 50 };
-  const selection = { mode: 'all' as const, included: ['7'], excluded: ['9'] };
   const base = {
     filters: JSON.stringify(filters),
     sort: '-title',
     per_page: 50,
-    selection: JSON.stringify(selection),
   };
-  expect(tableQueryParameters(query, { page: 3 }, selection)).toEqual({
+  expect(tableQueryParameters(query, { page: 3 })).toEqual({
     ...base,
     page: 3,
   });
-  expect(tableQueryParameters(query, { perPage: 10 }, selection)).toEqual({
+  expect(tableQueryParameters(query, { perPage: 10 })).toEqual({
     ...base,
     per_page: 10,
   });
-  expect(tableQueryParameters(query, { sort: 'title' }, selection)).toEqual({
+  expect(tableQueryParameters(query, { sort: 'title' })).toEqual({
     ...base,
     sort: 'title',
   });
-  expect(tableQueryParameters(query, { filters: [] }, selection)).toEqual({
-    ...base,
-    filters: '[]',
+  expect(tableQueryParameters(query, { filters: [] })).toEqual({
+    sort: '-title',
+    per_page: 50,
   });
-  expect(tableQueryParameters(query, { selection }, null)).toEqual(base);
-  expect(tableQueryParameters(query, { reset: true }, selection)).toEqual({});
+  expect(tableQueryParameters(query, { reset: true })).toEqual({});
 });

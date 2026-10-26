@@ -9,10 +9,9 @@ import { ResourceTableToolbar } from '../../tables/ResourceTableToolbar';
 import { TableViewOptions } from '../../tables/TableViewOptions';
 import { hasRowActions } from '../../tables/columnIdentity';
 import { useTableView } from '../../tables/useTableView';
-import { Button, EmptyState, VStack } from '@astryxdesign/core';
+import { Button, EmptyState } from '@astryxdesign/core';
 import { ActionList } from '../../actions/ActionList';
 import { useActions } from '../../actions/useActions';
-import { selectionActive } from '../../actions/selection';
 import type { ActionOrigin, BulkSelection } from '../../actions/types';
 import { ResourceLayout } from '../../layout/ResourceLayout';
 import { ResourceTable } from '../../tables/ResourceTable/ResourceTable';
@@ -24,7 +23,6 @@ import type { PageProps } from '../types';
 type Props = PageProps & {
   table: TableData | null;
   tableQuery: TableQueryData;
-  selectionView: BulkSelection | null;
 };
 export function ResourceIndexPage(page: Props) {
   return (
@@ -42,8 +40,7 @@ function IndexInstance(page: Props) {
   const { selection, setSelection } = useResourceSelection({
     panelKey: page.panel.key,
     resourceKey: page.resource.key,
-    filters: page.tableQuery.filters,
-    selectionView: page.selectionView,
+    query: page.tableQuery,
   });
   const origin: ActionOrigin = {
     page: 'index',
@@ -54,9 +51,6 @@ function IndexInstance(page: Props) {
         ? { per_page: page.tableQuery.requestedPerPage }
         : {}),
       page: page.table?.pagination.page ?? 1,
-      ...(page.selectionView
-        ? { selection: JSON.stringify(page.selectionView) }
-        : {}),
     },
   };
   const originUrl =
@@ -68,7 +62,6 @@ function IndexInstance(page: Props) {
       ...(origin.query.per_page !== undefined
         ? { per_page: String(origin.query.per_page) }
         : {}),
-      ...(origin.query.selection ? { selection: origin.query.selection } : {}),
       ...(origin.query.sort ? { sort: origin.query.sort } : {}),
     });
   const actions = useActions({
@@ -79,16 +72,19 @@ function IndexInstance(page: Props) {
   const query = useResourceQuery({
     query: page.tableQuery,
     indexUrl: page.links.index,
-    selectionView: page.selectionView,
-    filtersLocked: selection.mode === 'all' || page.selectionView !== null,
     blocked: actions.processing,
   });
   const busy = query.navigating || actions.processing;
   const changeSelection = (value: BulkSelection) => {
     if (busy) return;
-    setSelection(value);
-    if (page.selectionView)
-      query.visit({ selection: selectionActive(value) ? value : null });
+    const table = page.table;
+    const allLoadedRowsExcluded =
+      value.mode === 'all' &&
+      table !== null &&
+      table.rows.length > 0 &&
+      table.rows.length === table.pagination.total &&
+      table.rows.every((row) => value.excluded.includes(row.key));
+    setSelection(allLoadedRowsExcluded ? { mode: 'ids', ids: [] } : value);
   };
   const hasFilters = page.tableQuery.filters.length > 0;
   const noResults = hasFilters || (page.table?.pagination.total ?? 0) > 0;
@@ -101,20 +97,16 @@ function IndexInstance(page: Props) {
       title={
         !page.table
           ? page.ui.invalidCriteria
-          : page.selectionView
-            ? page.ui.emptySelection
-            : noResults
-              ? page.ui.noResults
-              : page.ui.empty
+          : noResults
+            ? page.ui.noResults
+            : page.ui.empty
       }
       description={
         !page.table
           ? listErrors || page.ui.invalidCriteriaDescription
-          : page.selectionView
-            ? page.ui.emptySelectionDescription
-            : noResults
-              ? page.ui.noResultsDescription
-              : page.ui.emptyDescription
+          : noResults
+            ? page.ui.noResultsDescription
+            : page.ui.emptyDescription
       }
       actions={
         !page.table ? (
@@ -126,13 +118,9 @@ function IndexInstance(page: Props) {
               query.visit({ reset: true });
             }}
           />
-        ) : page.selectionView ? (
-          <Button
-            label={page.ui.showAllRows}
-            isDisabled={busy}
-            onClick={() => query.visit({ selection: null })}
-          />
-        ) : hasFilters && selection.mode !== 'all' ? (
+        ) : hasFilters &&
+          selection.mode === 'ids' &&
+          selection.ids.length === 0 ? (
           <Button
             label={page.ui.clearFilters}
             isDisabled={busy}
@@ -182,63 +170,52 @@ function IndexInstance(page: Props) {
         )
       }
     >
-      <VStack gap={4}>
+      <>
         <ActionError message={actions.error} />
-        <VStack gap={3}>
-          <ResourceTableToolbar
-            selection={selection}
-            actions={page.actions.bulk}
-            standalone={standalone}
-            compact={compact}
-            onAction={actions.open}
-            onSelectAll={() =>
-              changeSelection({
-                mode: 'all',
-                included:
-                  selection.mode === 'ids' ? selection.ids : selection.included,
-                excluded: [],
-              })
-            }
-            showingSelected={page.selectionView !== null}
-            onShowSelected={(show) =>
-              query.visit({ selection: show ? selection : null })
-            }
-            onClear={() => changeSelection({ mode: 'ids', ids: [] })}
-            disabled={busy || !page.tableQuery.valid}
-            ui={page.ui}
-            search={
-              <TableFilters
-                query={page.tableQuery}
-                filters={query.filters}
-                readOnly={
-                  selection.mode === 'all' || page.selectionView !== null
-                }
-                onChange={(filters) => query.visit({ filters })}
-              />
-            }
-            viewOptions={
-              page.table && <TableViewOptions view={view} ui={page.ui} />
-            }
-          />
-          {page.table ? (
-            <ResourceTable
-              table={page.table}
-              emptyState={emptyState}
-              view={view}
-              onAction={actions.open}
-              disabled={busy}
-              selection={page.actions.bulk.length ? selection : undefined}
-              onSelection={changeSelection}
-              ui={page.ui}
-              effectiveSort={page.tableQuery.effectiveSort}
-              onSort={(sort) => query.visit({ sort })}
+        <ResourceTableToolbar
+          selection={selection}
+          actions={page.actions.bulk}
+          standalone={standalone}
+          compact={compact}
+          onAction={actions.open}
+          onSelectAll={() =>
+            changeSelection({
+              mode: 'all',
+              excluded: [],
+            })
+          }
+          onClear={() => changeSelection({ mode: 'ids', ids: [] })}
+          disabled={busy || !page.tableQuery.valid}
+          ui={page.ui}
+          search={
+            <TableFilters
+              query={page.tableQuery}
+              filters={query.filters}
+              onChange={(filters) => query.visit({ filters })}
             />
-          ) : (
-            emptyState
-          )}
-        </VStack>
+          }
+          viewOptions={
+            page.table && <TableViewOptions view={view} ui={page.ui} />
+          }
+        />
+        {page.table ? (
+          <ResourceTable
+            table={page.table}
+            emptyState={emptyState}
+            view={view}
+            onAction={actions.open}
+            disabled={busy}
+            selection={page.actions.bulk.length ? selection : undefined}
+            onSelection={changeSelection}
+            ui={page.ui}
+            effectiveSort={page.tableQuery.effectiveSort}
+            onSort={(sort) => query.visit({ sort })}
+          />
+        ) : (
+          emptyState
+        )}
         <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
-      </VStack>
+      </>
     </ResourceLayout>
   );
 }

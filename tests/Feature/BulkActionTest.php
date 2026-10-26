@@ -3,6 +3,7 @@
 namespace Laraloop\Tests\Feature;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Laraloop\Actions\Action;
@@ -32,7 +33,7 @@ class BulkActionTest extends TestCase
             $this->assertCount(31, $records);
             $calls++;
         })];
-        $input = $this->invocation(['mode' => 'all', 'included' => [], 'excluded' => []]);
+        $input = $this->invocation(['mode' => 'all', 'excluded' => []]);
         $input['origin']['query']['per_page'] = 10;
         $origin = '/admin/actions?filters=%5B%5D&page=2&sort=title&per_page=10';
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect($origin)->assertSessionHasErrors('note', errorBag: 'laraloopAction');
@@ -47,7 +48,7 @@ class BulkActionTest extends TestCase
         $this->assertSame(1, $calls);
     }
 
-    public function test_explicit_ids_use_common_scope_route_keys_and_one_complete_callback(): void
+    public function test_explicit_ids_use_filtered_index_route_keys_and_one_complete_callback(): void
     {
         $this->actingAs($this->user());
         $draft = $this->record(['title' => 'draft-key']);
@@ -60,13 +61,13 @@ class BulkActionTest extends TestCase
             $this->assertSame([], $data);
         })];
         $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $draft->id, (string) $published->id, (string) $draft->id]]);
-        $this->post('/admin/action-published/_actions/run', $input)->assertRedirect();
+        $this->post('/admin/actions/_actions/run', $input)->assertRedirect();
         $this->assertSame(1, $calls);
         foreach ([['mode' => 'ids', 'ids' => [(string) $draft->id, (string) $foreign->id]], ['mode' => 'ids', 'ids' => ['999']]] as $selection) {
             $this->post('/admin/actions/_actions/run', $this->invocation($selection))->assertNotFound();
         }
         $this->assertSame(1, $calls);
-        $this->post('/admin/route-actions/_actions/run', $this->invocation(['mode' => 'ids', 'ids' => ['draft-key', 'published-key']]))->assertRedirect();
+        $this->post('/admin/route-actions/_actions/run', $this->invocation(['mode' => 'ids', 'ids' => ['draft-key', 'published-key', 'draft-key']]))->assertRedirect();
         $this->assertSame(2, $calls);
     }
 
@@ -85,14 +86,17 @@ class BulkActionTest extends TestCase
             $seen = $records->modelKeys();
             $this->assertSame(['note' => 'Validated'], $data);
         })];
-        $input = $this->invocation(['mode' => 'all', 'included' => [], 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
+        $input = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk()->assertJsonPath('form.values.note', '1');
         $this->assertSame(0, $calls);
         $unexcluded = $input;
         $unexcluded['target']['selection']['excluded'] = [];
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($unexcluded))->assertOk()->assertJsonPath('form.values.note', '2');
         $added = $this->record(['title' => 'Atlas new', 'status' => 'published']);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
         $this->post('/admin/action-published/_actions/run', [...$input, 'data' => ['note' => 'Validated', 'extra' => 'ignored']])->assertRedirect();
+        $this->assertCount(1, array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], '"posts"')));
         $this->assertSame(1, $calls);
         $this->assertSame([$first->id, $added->id], $seen);
         foreach ([[], ['filters' => '{', 'page' => 1], ['filters' => '[]', 'page' => 1, 'sort' => 'user_id']] as $query) {
@@ -103,40 +107,44 @@ class BulkActionTest extends TestCase
         $this->assertSame(1, $calls);
     }
 
-    public function test_global_includes_previous_ids_but_never_skips_unresolvable_explicit_keys(): void
+    public function test_explicit_keys_outside_current_dataset_are_never_skipped_and_descriptors_are_validated(): void
     {
         $this->actingAs($this->user());
         $matching = $this->record(['title' => 'Atlas match', 'status' => 'published']);
-        $previous = $this->record(['title' => 'Previous']);
-        $excluded = $this->record(['title' => 'Atlas excluded', 'status' => 'published']);
-        $foreign = $this->record(['user_id' => 2]);
+        $draft = $this->record(['title' => 'Atlas draft']);
+        $outside = $this->record(['title' => 'Outside', 'status' => 'published']);
+        $foreign = $this->record(['title' => 'Atlas foreign', 'status' => 'published', 'user_id' => 2]);
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->bulk()->skipUnauthorizedRecords()->form(Form::make())->action(function (Collection $records) use (&$calls, $matching, $previous) {
+        ActionResource::$definitions = [Action::make('run')->bulk()->skipUnauthorizedRecords()->form(Form::make())->action(function (Collection $records) use (&$calls, $matching) {
             $calls++;
-            $this->assertEqualsCanonicalizing([$matching->id, $previous->id], $records->modelKeys());
+            $this->assertSame([$matching->id], $records->modelKeys());
         })];
-        $selection = ['mode' => 'all', 'included' => [(string) $previous->id, (string) $matching->id, (string) $previous->id, (string) $excluded->id], 'excluded' => [(string) $excluded->id]];
-        $input = $this->invocation($selection);
+        $filters = [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]];
+        $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $matching->id, (string) $matching->id]], $filters);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk();
         $this->post('/admin/action-published/_actions/run', $input)->assertRedirect();
-        $this->assertSame(1, $calls);
-        foreach ([(string) $foreign->id, 'missing'] as $key) {
+        foreach ([(string) $draft->id, (string) $outside->id, (string) $foreign->id, 'missing'] as $key) {
             $invalid = $input;
-            $invalid['target']['selection']['included'][] = $key;
+            $invalid['target']['selection']['ids'][] = $key;
             $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($invalid))->assertNotFound();
             $this->post('/admin/action-published/_actions/run', $invalid)->assertNotFound();
-            $invalid['target']['selection']['excluded'][] = $key;
-            $this->post('/admin/action-published/_actions/run', $invalid)->assertRedirect();
         }
-        $this->assertSame(3, $calls);
-        foreach (['included', 'excluded'] as $list) {
-            $invalid = $input;
-            unset($invalid['target']['selection'][$list]);
+        $this->assertSame(1, $calls);
+        foreach ([[], ['mode' => 'invalid'], ['mode' => 'ids'], ['mode' => 'ids', 'ids' => [1]], ['mode' => 'ids', 'ids' => ['']], ['mode' => 'ids', 'ids' => ['key' => '1']], ['mode' => 'all', 'excluded' => null], ['mode' => 'all', 'excluded' => 'invalid'], ['mode' => 'all', 'excluded' => [1]]] as $selection) {
+            $invalid = $this->invocation($selection, $filters);
             $this->post('/admin/action-published/_actions/run', $invalid)->assertBadRequest();
-            $invalid['target']['selection'][$list] = 'invalid';
-            $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($invalid))->assertUnprocessable();
+            // HTTP query encoding omits null and converts integers to valid string keys.
+            // POST checks those JSON types; GET checks only shapes preserved by its transport.
+            if (! in_array($selection, [
+                ['mode' => 'all', 'excluded' => null],
+                ['mode' => 'ids', 'ids' => [1]],
+                ['mode' => 'all', 'excluded' => [1]],
+            ], true)) {
+                $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($invalid))->assertUnprocessable();
+            }
         }
-        $this->assertSame(3, $calls);
+        $this->post('/admin/action-published/_actions/run', $this->invocation(['mode' => 'all'], $filters))->assertBadRequest();
+        $this->assertSame(1, $calls);
     }
 
     public function test_denials_block_before_any_effect_or_skip_once_with_anonymous_counts(): void
@@ -162,7 +170,7 @@ class BulkActionTest extends TestCase
         $this->assertSame(['message' => '1 records excluded by authorization.', 'tone' => 'warning'], Inertia::getFlashed()['laraloop']['banner']);
         $this->assertSame('draft', $allowed->fresh()->status); // Authorized is not the number modified.
         Inertia::pullFlashed();
-        foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'included' => [], 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {
+        foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {
             $empty = $this->invocation($selection);
             $prepared = $this->getJson('/admin/actions/_actions/skip/form?'.http_build_query($empty))->assertUnprocessable()->assertJsonMissingPath('form');
             if (($selection['ids'] ?? null) !== []) {

@@ -32,23 +32,26 @@ export class ResourceIndexPage {
       .getByRole('toolbar', { name: 'Table actions', exact: true })
       .or(this.page.getByRole('group', { name: 'Table actions', exact: true }));
   }
+  get selectionSummary() {
+    return this.toolbar.getByText(/^(\d+ selected|All results selected)/);
+  }
+  get selectAll() {
+    return this.toolbar.getByRole('button', {
+      name: 'Select all',
+      exact: true,
+    });
+  }
+  get unselectAll() {
+    return this.toolbar.getByRole('button', {
+      name: 'Unselect all',
+      exact: true,
+    });
+  }
   async selectAllResults() {
-    await this.selectionCommand('Select all matching');
+    await this.selectAll.click();
   }
   async clearSelection() {
-    await this.selectionCommand('Clear');
-  }
-  async selectionCommand(label: string) {
-    await this.toolbar
-      .getByRole('button', { name: /^(\d+ selected|All results)/ })
-      .click();
-    await this.page.getByRole('menuitem', { name: label, exact: true }).click();
-  }
-  async showSelected() {
-    await this.selectionCommand('Show selected');
-  }
-  async showAllRows() {
-    await this.selectionCommand('Show all rows');
+    await this.unselectAll.click();
   }
   async toggleFilters() {
     await this.toolbar
@@ -115,13 +118,9 @@ export class ResourceIndexPage {
   }
   async select(title: string, selected = true) {
     const checkbox = this.row(title).getByRole('checkbox');
-    if (!selected && new URL(this.page.url()).searchParams.has('selection')) {
-      // This visit removes the row; setChecked would recheck a detached checkbox after the click.
-      if (await checkbox.isChecked()) await checkbox.click();
-    } else {
-      await checkbox.setChecked(selected);
-    }
+    await checkbox.setChecked(selected);
   }
+
   async action(label: string, title?: string) {
     if (!title) await this.page.waitForURL((url) => url.pathname === this.path);
     const scope = title ? this.row(title) : this.headerActions.or(this.toolbar);

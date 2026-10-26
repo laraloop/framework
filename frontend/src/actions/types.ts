@@ -33,13 +33,11 @@ export type ActionOrigin =
         sort: string | null;
         page: number;
         per_page?: number;
-        selection?: string;
       };
     }
   | { page: 'detail' | 'edit' };
 export type BulkSelection =
-  | { mode: 'ids'; ids: string[] }
-  | { mode: 'all'; included: string[]; excluded: string[] };
+  { mode: 'ids'; ids: string[] } | { mode: 'all'; excluded: string[] };
 export type ActionTarget =
   | { kind: 'record'; recordKey: string }
   | { kind: 'bulk'; selection: BulkSelection }

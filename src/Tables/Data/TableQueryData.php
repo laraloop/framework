@@ -9,7 +9,7 @@ final class TableQueryData
     /** @param array<string, mixed> $config
      * @param list<array<string, mixed>> $filters
      * @param array{key:?string, direction:'asc'|'desc'}|null $effectiveSort
-     * @param list<array{source:'filters'|'sort'|'page'|'per_page'|'selection', condition:?int, message:string}> $errors */
+     * @param list<array{source:'filters'|'sort'|'page'|'per_page', condition:?int, message:string}> $errors */
     public function __construct(
         public array $config,
         public array $filters = [],

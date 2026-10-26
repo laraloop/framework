@@ -37,7 +37,7 @@ final class ActionRunner
 
     public function execute(Request $request): RedirectResponse
     {
-        [$action, $subject, $origin, $excluded, $successOrigin] = $this->resolve($request);
+        [$action, $subject, $origin, $excluded] = $this->resolve($request);
         $flash = Inertia::getFlashed();
         try {
             $form = $action->parameterForm($subject);
@@ -62,10 +62,10 @@ final class ActionRunner
             Notification::make(__(':count records excluded by authorization.', ['count' => $excluded]))->warning()->banner();
         }
 
-        return $response ?? redirect($successOrigin);
+        return $response ?? redirect($origin);
     }
 
-    /** @return array{Action, Model|Collection<int, Model>|null, string, int, string} */
+    /** @return array{Action, Model|Collection<int, Model>|null, string, int} */
     private function resolve(Request $request): array
     {
         [$panel, $config] = $this->context->resolve($request);
@@ -75,10 +75,8 @@ final class ActionRunner
         $input = $request->isMethod('GET') ? $request->query() : $request->all();
         // GET serializers omit empty arrays, but never infer a missing selection mode.
         if ($request->isMethod('GET') && ($input['target']['selection']['mode'] ?? null) === 'all') {
-            foreach (['included', 'excluded'] as $list) {
-                if (! array_key_exists($list, $input['target']['selection'])) {
-                    $input['target']['selection'][$list] = [];
-                }
+            if (! array_key_exists('excluded', $input['target']['selection'])) {
+                $input['target']['selection']['excluded'] = [];
             }
         }
         $rules = [
@@ -90,7 +88,7 @@ final class ActionRunner
         ];
         $page = $input['origin']['page'] ?? null;
         if ($page === 'index') {
-            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.per_page' => ['sometimes', 'required'], 'origin.query.selection' => ['sometimes', 'string'], 'origin.query.page' => ['required', 'integer', 'min:1']];
+            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.per_page' => ['sometimes', 'required'], 'origin.query.page' => ['required', 'integer', 'min:1']];
         }
         if ($action->target() === 'record') {
             $rules['target.recordKey'] = ['required', 'string'];
@@ -103,13 +101,9 @@ final class ActionRunner
         }
         $validated = $validator->validated();
         $selection = null;
-        $selectionView = null;
         try {
             if ($action->target() === 'bulk') {
                 $selection = ResourceSelection::fromArray($validated['target']['selection']);
-            }
-            if (array_key_exists('selection', $validated['origin']['query'] ?? [])) {
-                $selectionView = ResourceSelection::fromJson($validated['origin']['query']['selection']);
             }
         } catch (InvalidArgumentException $exception) {
             $this->invalidInvocation($request, [$exception->getMessage()]);
@@ -132,19 +126,12 @@ final class ActionRunner
             if ($criteria->data->requestedPerPage !== null) {
                 $parameters['per_page'] = $criteria->data->requestedPerPage;
             }
-            $successParameters = $parameters;
-            if ($selectionView !== null) {
-                $parameters['selection'] = json_encode($selectionView->toArray(), JSON_THROW_ON_ERROR);
-                $successParameters['page'] = 1;
-            }
             $origin = $this->context->url($panel, $config, 'index').'?'.http_build_query($parameters);
-            $successOrigin = $this->context->url($panel, $config, 'index').'?'.http_build_query($successParameters);
         } else {
             // Only record actions can originate on a persisted record page.
             abort_unless($subject instanceof Model, 400);
             $this->access->authorize($page === 'detail' ? 'view' : 'update', $subject);
             $origin = $this->context->url($panel, $config, $page === 'detail' ? 'show' : 'edit', $subject);
-            $successOrigin = $origin;
         }
         $excluded = 0;
         if ($selection !== null) {
@@ -179,7 +166,7 @@ final class ActionRunner
             }
         }
 
-        return [$action, $subject, $origin, $excluded, $successOrigin];
+        return [$action, $subject, $origin, $excluded];
     }
 
     /** @param array<string> $errors */

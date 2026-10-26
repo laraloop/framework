@@ -96,9 +96,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   expect(tableBox.y - searchBox.y - searchBox.height).toBeLessThanOrEqual(24);
   await indexPage.select('Action post 01');
   // The 006 journey covers responsive overflow; this regression keeps shell and table integration.
-  await expect(
-    indexPage.toolbar.getByRole('button', { name: '1 selected', exact: true }),
-  ).toBeVisible();
+  await expect(indexPage.selectionSummary).toBeVisible();
   await indexPage.selectAllResults();
   await indexPage.select('Action post 01', false);
   await indexPage.toolbar
@@ -268,9 +266,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
       exact: true,
     })
     .click();
-  await expect(
-    page.getByRole('button', { name: '1 selected', exact: true }),
-  ).toBeVisible();
+  await expect(indexPage.selectionSummary).toBeVisible();
   await expect
     .poll(() => new URL(page.url()).searchParams.get('sort'))
     .toBe('-title');
@@ -411,9 +407,7 @@ test('frontend column adapter renders colliding public names and omits absent ro
   );
   await page.setViewportSize({ width: 1280, height: 800 });
   await indexPage.select('Action post 01');
-  await expect(
-    page.getByRole('button', { name: '1 selected', exact: true }),
-  ).toBeVisible();
+  await expect(indexPage.selectionSummary).toBeVisible();
   await indexPage.clearSelection();
   const view = new TableViewOptions(page);
   await view.open();

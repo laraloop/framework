@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { ActionDialog } from './pages/ActionDialog';
+import { AppShell } from './pages/AppShell';
 import { TableViewOptions } from './pages/TableViewOptions';
 
 test.use({ seeder: 'ResourceActionsSeeder' });
@@ -88,25 +89,19 @@ test('Index keeps primary, overflow and view settings usable in all four respons
     await indexPage.select('Action post 01');
     await expect(indexPage.search).toBeHidden();
     await expectControlsAboveTable();
-    if (width === 1024) {
-      // A short summary must leave the remaining width available to whole bulk commands.
-      for (const name of [
-        'Publish selected',
-        'Publish all selected',
-        'Feature selected',
-      ]) {
-        await expect(
-          indexPage.toolbar.getByRole('button', { name, exact: true }),
-        ).toBeVisible();
-      }
-    }
     await expect(
       page.getByRole('button', { name: 'View options', exact: true }),
     ).toHaveCount(0);
     await expect(primary).toBeVisible();
-    await indexPage.toggleFilters();
-    await expect(indexPage.search).toBeVisible();
-    await expectControlsAboveTable();
+    await expect(
+      indexPage.toolbar.getByRole('button', { name: 'Filters', exact: true }),
+    ).toHaveCount(0);
+    for (const command of [indexPage.selectAll, indexPage.unselectAll]) {
+      await expect(command).toBeVisible();
+      const box = (await command.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
     await indexPage.clearSelection();
     await expect(indexPage.search).toBeVisible();
     await expectControlsAboveTable();
@@ -117,187 +112,279 @@ test('Index keeps primary, overflow and view settings usable in all four respons
   await page.unrouteAll({ behavior: 'wait' });
 });
 
-test('explicit selection crosses filters, restores history and survives parameter validation until success', async ({
+test('manual selection stays within the confirmed search across pages, sort and size', async ({
   page,
   indexPage,
 }) => {
   await indexPage.addFilter('Action post');
   await expect(indexPage.rows).toHaveCount(25);
+  const filtered = page.url();
   await indexPage.select('Action post 01');
   await indexPage.select('Action post 03');
-  await indexPage.toggleFilters();
+  await expect(indexPage.search).toHaveCount(0);
+  await indexPage.next();
+  await expect(indexPage.rows).toHaveCount(6);
+  const header = page.getByRole('checkbox', {
+    name: 'Select all rows',
+    exact: true,
+  });
+  await header.check();
+  await expect(indexPage.selectionSummary).toHaveText('8 selected');
+  await header.uncheck();
+  await expect(indexPage.selectionSummary).toHaveText('2 selected');
+  await indexPage.select('Action post 30');
+  await page
+    .getByRole('button', { name: 'Sort by Title, sorted ascending' })
+    .click();
+  await expect(indexPage.selectionSummary).toHaveText('3 selected');
+  await indexPage.setPageSize(50);
+  await expect(indexPage.rows).toHaveCount(31);
+  for (const title of ['Action post 01', 'Action post 03', 'Action post 30'])
+    await expect(indexPage.row(title).getByRole('checkbox')).toBeChecked();
+  const submitted = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' &&
+      request.url().includes('/_actions/feature-selected'),
+  );
+  await indexPage.bulkAction('Feature selected');
+  const payload = (await submitted).postDataJSON();
+  expect(payload.target.selection.ids).toHaveLength(3);
+  expect(payload.origin.query.selection).toBeUndefined();
+  await expect(indexPage.search).toBeVisible();
+  for (const title of ['Action post 01', 'Action post 03', 'Action post 30'])
+    await expect(
+      indexPage.row(title).getByRole('cell', { name: 'Yes', exact: true }),
+    ).toBeVisible();
+  await expect(
+    indexPage
+      .row('Action post 04')
+      .getByRole('cell', { name: 'No', exact: true }),
+  ).toBeVisible();
+  await indexPage.select('Action post 01');
+  // Native history remounts the page; no remembered selection is introduced.
+  await page.goBack();
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await expect(indexPage.search).toBeVisible();
   await indexPage.addFilter('Status');
   await indexPage.selectValue('Published');
   await expect(indexPage.rows).toHaveCount(2);
-  await expect(
-    indexPage.toolbar.getByRole('button', { name: '2 selected', exact: true }),
-  ).toBeVisible();
   await indexPage.select('Action post 02');
-  await indexPage.showSelected();
-  await expect(await indexPage.column('Title')).toHaveText([
-    'Action post 01',
-    'Action post 02',
-    'Action post 03',
-  ]);
-  const allSelectedURL = page.url();
-  await expect(
-    page.getByRole('button', { name: 'Remove Status: is', exact: true }),
-  ).toHaveCount(0);
-  await indexPage.select('Action post 03', false);
-  await expect(indexPage.rows).toHaveCount(2);
   await page.goBack();
-  await expect(page).toHaveURL(allSelectedURL);
-  await expect(indexPage.rows).toHaveCount(3);
+  await expect(indexPage.rows).not.toHaveCount(2);
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await expect(
+    indexPage.row('Action post 02').getByRole('checkbox'),
+  ).not.toBeChecked();
   await page.goForward();
   await expect(indexPage.rows).toHaveCount(2);
-  await indexPage.showAllRows();
-  await expect(await indexPage.column('Title')).toHaveText([
-    'Action post 02',
-    'Action post 29',
-  ]);
-  await expect(
-    indexPage.toolbar.getByRole('button', { name: '2 selected', exact: true }),
-  ).toBeVisible();
-  await indexPage.showSelected();
-  await expect(indexPage.rows).toHaveCount(2);
-  await indexPage.bulkAction('Feature selected');
-  await expect
-    .poll(() => new URL(page.url()).searchParams.has('selection'))
-    .toBe(false);
-  await expect(indexPage.search).toBeVisible();
-  await page.goBack();
-  await expect(indexPage.rows).toHaveCount(2);
-  await page.reload(); // Inertia history restores cached props; reload verifies persisted effects.
-  await expect(await indexPage.column('Featured')).toHaveText(['Yes', 'Yes']);
-  const dialog = new ActionDialog(page);
-  await indexPage.action('Publish', 'Action post 01');
-  await dialog.submit('Publish');
-  await expect(
-    dialog.surface.getByText('The Published on field is required.', {
-      exact: true,
-    }),
-  ).toBeVisible();
-  expect(new URL(page.url()).searchParams.has('selection')).toBe(true);
-  await dialog.setDate('2026-10-23');
-  await dialog.submit('Publish');
-  await expect(dialog.surface).toHaveCount(0);
-  await expect
-    .poll(() => new URL(page.url()).searchParams.has('selection'))
-    .toBe(false);
-  await expect(indexPage.search).toBeVisible();
-  await expect(
-    indexPage
-      .row('Action post 01')
-      .getByRole('cell', { name: 'Published', exact: true }),
-  ).toBeVisible();
-  await indexPage.select('Action post 01');
-  await indexPage.showSelected();
-  await expect(indexPage.rows).toHaveCount(1);
-  await indexPage.clearSelection();
-  await expect(indexPage.rows).toHaveCount(3);
-  expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
+  await expect(indexPage.selectionSummary).toHaveCount(0);
   await indexPage.select('Action post 02');
-  await indexPage.showSelected();
-  await expect(indexPage.rows).toHaveCount(1);
-  await indexPage.select('Action post 02', false);
-  await expect(indexPage.search).toBeVisible();
-  await expect(indexPage.rows).toHaveCount(3);
-  // Malformed external criteria in a selected view must retain the explicit recovery path.
-  const invalid = new URL(page.url());
-  invalid.searchParams.set('filters', '{');
-  invalid.searchParams.set(
-    'selection',
-    JSON.stringify({ mode: 'ids', ids: [] }),
-  );
-  await page.goto(invalid.toString());
-  await expect(page.getByRole('table')).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Reset criteria', exact: true })
-    .click();
-  await expect(indexPage.rows).toHaveCount(25);
-  await expect(indexPage.search).toBeEnabled();
-  expect(new URL(page.url()).search).toBe('');
+  await indexPage.navigate('Extended posts');
+  await expect(page).toHaveURL('/admin/extended-posts');
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await indexPage.navigate('Posts');
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  expect(new URL(filtered).searchParams.has('selection')).toBe(false);
 });
 
-test('global selection unions previous IDs with current matching, excludes both and executes the actual set', async ({
+test('global selection filters the dataset, retains exclusions across pages and submits only exclusions', async ({
   page,
   indexPage,
 }) => {
   await indexPage.addFilter('Action post');
-  await expect(indexPage.rows).toHaveCount(25);
-  await indexPage.select('Action post 02');
-  await indexPage.next();
-  await expect(indexPage.rows).toHaveCount(6);
-  await indexPage.select('Action post 29');
-  await indexPage.toggleFilters();
   await indexPage.addFilter('Status');
   await indexPage.selectValue('Draft');
   await expect(indexPage.rows).toHaveCount(25);
-  await indexPage.showSelected();
-  await expect(indexPage.rows).toHaveCount(2);
+  await indexPage.select('Action post 01');
   await indexPage.selectAllResults();
-  await expect(indexPage.rows).toHaveCount(25);
-  await expect(indexPage.search).toBeDisabled();
-  await expect(
-    page.getByRole('button', { name: 'Remove Status: is', exact: true }),
-  ).toHaveCount(0);
-  await indexPage.select('Action post 02', false);
-  await expect(indexPage.row('Action post 02')).toHaveCount(0);
+  await expect(indexPage.selectAll).toBeDisabled();
+  await expect(indexPage.selectionSummary).toHaveText('All results selected');
   await indexPage.select('Action post 01', false);
-  await expect(indexPage.row('Action post 01')).toHaveCount(0);
+  await expect(indexPage.selectAll).toBeEnabled();
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All results selected · 1 excluded',
+  );
+  const header = page.getByRole('checkbox', {
+    name: 'Select all rows',
+    exact: true,
+  });
+  await header.check();
+  await header.uncheck();
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All results selected · 25 excluded',
+  );
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(4);
-  await expect(indexPage.row('Action post 29')).toBeVisible();
-  await page.goBack();
+  await expect(header).toBeChecked();
+  await header.uncheck();
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All results selected · 29 excluded',
+  );
+  await expect(indexPage.unselectAll).toBeEnabled();
+  await indexPage.selectAllResults();
+  await expect(indexPage.selectionSummary).toHaveText('All results selected');
+  await page
+    .getByRole('button', { name: 'Go to previous page', exact: true })
+    .click();
   await expect(indexPage.rows).toHaveCount(25);
+  await expect(header).toBeChecked();
+  await indexPage.select('Action post 01', false);
+  await indexPage.setPageSize(50);
+  await expect(indexPage.rows).toHaveCount(29);
   await expect(
-    indexPage.toolbar.getByRole('button', {
-      name: 'All results and previous selection · 2 excluded',
-      exact: true,
-    }),
-  ).toBeVisible();
-  await page.goForward();
-  await expect(indexPage.rows).toHaveCount(4);
+    indexPage.row('Action post 01').getByRole('checkbox'),
+  ).not.toBeChecked();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    indexPage.toolbar.getByRole('button', { name: 'More', exact: true }),
-  ).toBeVisible();
+  const submitted = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' &&
+      request.url().includes('/_actions/feature-selected'),
+  );
   await indexPage.bulkAction('Feature selected');
-  await expect
-    .poll(() => new URL(page.url()).searchParams.has('selection'))
-    .toBe(false);
+  const payload = (await submitted).postDataJSON();
+  expect(payload.target.selection).toEqual({
+    mode: 'all',
+    excluded: [expect.any(String)],
+  });
+  expect(payload.origin.query.selection).toBeUndefined();
+  expect(JSON.parse(payload.origin.query.filters)).toHaveLength(2);
   await expect(indexPage.search).toBeVisible();
+  expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
   await page.setViewportSize({ width: 1280, height: 800 });
   await indexPage.removeFilter('Status: is');
-  await expect(indexPage.rows).toHaveCount(25);
-  await expect(
-    indexPage
-      .row('Action post 01')
-      .getByRole('cell', { name: 'No', exact: true }),
-  ).toBeVisible();
-  await expect(
-    indexPage
-      .row('Action post 02')
-      .getByRole('cell', { name: 'No', exact: true }),
-  ).toBeVisible();
-  await indexPage.addFilter('Featured');
-  await indexPage.selectValue('Yes');
-  await expect(indexPage.rows).toHaveCount(25);
-  await indexPage.next();
-  await expect(indexPage.rows).toHaveCount(4);
-  await expect(
-    indexPage
-      .row('Action post 29')
-      .getByRole('cell', { name: 'Yes', exact: true }),
-  ).toBeVisible();
-  // A global descriptor may be restored by history, but an unrelated criteria visit must not retarget it.
-  await page.goBack();
-  await expect(indexPage.rows).toHaveCount(25);
+  await expect(indexPage.rows).toHaveCount(31);
+  for (const title of ['Action post 01', 'Action post 02', 'Action post 29'])
+    await expect(
+      indexPage.row(title).getByRole('cell', { name: 'No', exact: true }),
+    ).toBeVisible();
+  await expect(await indexPage.column('Featured')).toHaveText(
+    Array.from({ length: 31 }, (_, index) =>
+      [0, 1, 28].includes(index) ? 'No' : 'Yes',
+    ),
+  );
   await indexPage.select('Action post 03');
   await indexPage.selectAllResults();
   await page.goBack();
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await expect(indexPage.search).toBeVisible();
+});
+
+test('deselecting all loaded results closes bulk mode with page size 100', async ({
+  page,
+  indexPage,
+}) => {
+  await indexPage.addFilter('Action post');
+  await indexPage.setPageSize(100);
+  await expect(indexPage.rows).toHaveCount(31);
+  const header = page.getByRole('checkbox', {
+    name: 'Select all rows',
+    exact: true,
+  });
+  await header.check();
+  await expect(indexPage.selectionSummary).toHaveText('31 selected');
+  await header.uncheck();
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await expect(indexPage.search).toBeVisible();
+  await header.check();
+  await indexPage.selectAllResults();
+  await expect(indexPage.selectionSummary).toHaveText('All results selected');
+  await header.uncheck();
+  await expect(indexPage.selectionSummary).toHaveCount(0);
   await expect(indexPage.search).toBeVisible();
   await expect(
-    indexPage.toolbar.getByRole('button', { name: /^All results/ }),
+    indexPage.rows.getByRole('checkbox').and(page.locator(':checked')),
   ).toHaveCount(0);
+  // The last individual exclusion is equally conclusive when every result is loaded.
+  await page.goto('/admin/posts?per_page=100');
+  await indexPage.addFilter('Action post 01');
+  await expect(indexPage.rows).toHaveCount(1);
+  await header.check();
+  await indexPage.selectAllResults();
+  await indexPage.select('Action post 01', false);
+  await expect(indexPage.selectionSummary).toHaveCount(0);
+  await expect(indexPage.search).toBeVisible();
+});
+
+test('denial banners stay separate from the single-row toolbar and restored search', async ({
+  page,
+  indexPage,
+}) => {
+  const dialog = new ActionDialog(page);
+  const shell = new AppShell(page);
+  for (const { width, mode, open } of [
+    { width: 1280, mode: 'Light' as const, open: true },
+    { width: 390, mode: 'Dark' as const, open: false },
+  ]) {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await indexPage.goto();
+    await shell.mode(mode);
+    await page.setViewportSize({ width, height: 844 });
+    if (!open) await indexPage.toggleFilters();
+    await indexPage.select('Action post 02');
+    await indexPage.bulkAction('Publish all selected');
+    await dialog.submit('Publish all selected');
+    await expect(dialog.surface).toHaveCount(0);
+    const banner = page
+      .locator('.astryx-banner-frame')
+      .filter({ hasText: 'Not allowed' });
+    await expect(banner).toBeVisible();
+    const expectSeparation = async () => {
+      await expect
+        .poll(async () => {
+          const bottom = (await banner.boundingBox())!;
+          const top = await indexPage.toolbar.evaluate(
+            (el) =>
+              (el.getAttribute('role') === 'toolbar'
+                ? el.parentElement!
+                : el
+              ).getBoundingClientRect().top,
+          );
+          return top - bottom.y - bottom.height;
+        })
+        .toBeGreaterThanOrEqual(0);
+    };
+    await expectSeparation();
+    const boxes = await Promise.all(
+      [
+        indexPage.selectionSummary,
+        indexPage.selectAll,
+        indexPage.unselectAll,
+      ].map((control) => control.boundingBox()),
+    );
+    for (const box of boxes) {
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(
+        Math.abs(
+          box!.y + box!.height / 2 - (boxes[2]!.y + boxes[2]!.height / 2),
+        ),
+      ).toBeLessThanOrEqual(1);
+    }
+    await indexPage.unselectAll.hover();
+    await expect(
+      page.getByRole('tooltip', { name: 'Unselect all', exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: `apps/playground/storage/app/selection-banner-${width}.png`,
+      fullPage: true,
+    });
+    await indexPage.unselectAll.press('Enter');
+    await expect(indexPage.selectionSummary).toHaveCount(0);
+    await expect(banner).toBeVisible();
+    await expectSeparation();
+    const toggle = indexPage.toolbar.getByRole('button', {
+      name: 'Filters',
+      exact: true,
+    });
+    await expect(toggle).toHaveAttribute('aria-expanded', String(open));
+    if (open) await expect(indexPage.search).toBeVisible();
+    else await expect(indexPage.search).toHaveCount(0);
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expectSeparation();
+    await page.screenshot({
+      path: `apps/playground/storage/app/selection-cleared-${width}.png`,
+      fullPage: true,
+    });
+  }
 });
