@@ -1,7 +1,7 @@
-import { useRef } from 'react';
 import { Banner, Button, HStack, VStack } from '@astryxdesign/core';
 import { useForm } from '@inertiajs/react';
-import { FormFields } from '../../forms/FormFields';
+import { FormSchema } from '../../forms/FormSchema';
+import { useFormLayout } from '../../forms/useFormLayout';
 import type { FieldValue } from '../../forms/types';
 import type { PageProps } from '../../pages/types';
 import type { ActiveAction, ActionFormData } from '../types';
@@ -22,11 +22,11 @@ export function ActionParameterForm({
   onProcessing: (processing: boolean) => void;
 }) {
   const form = useForm<Record<string, FieldValue>>(loaded.form.values);
-  const element = useRef<HTMLFormElement>(null);
+  const { formRef, ...layout } = useFormLayout(loaded.form.schema);
   const dialog = active.action.behavior.dialog!;
   return (
     <form
-      ref={element}
+      ref={formRef}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -39,12 +39,7 @@ export function ActionParameterForm({
           onStart: () => onProcessing(true),
           onFinish: () => onProcessing(false),
           onSuccess,
-          onError: () =>
-            requestAnimationFrame(() =>
-              element.current
-                ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-                ?.focus(),
-            ),
+          onError: layout.revealErrors,
         });
       }}
     >
@@ -61,8 +56,11 @@ export function ActionParameterForm({
         {form.errors._action && (
           <Banner status="error" title={form.errors._action} />
         )}
-        <FormFields
-          fields={loaded.form.fields}
+        <FormSchema
+          schema={loaded.form.schema}
+          layout={layout}
+          errorLabel={ui.tabErrors}
+          tabsLabel={ui.formSections}
           values={form.data}
           errors={form.errors}
           onChange={(name, value) => form.setData(name, value)}

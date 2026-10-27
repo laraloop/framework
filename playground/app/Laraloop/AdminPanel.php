@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\FormExamples\GridPostResource;
+use App\Laraloop\FormExamples\HorizontalLabelsPostResource;
+use App\Laraloop\FormExamples\HorizontalPostResource;
+use App\Laraloop\FormExamples\MixedPostResource;
+use App\Laraloop\FormExamples\NestedPostResource;
+use App\Laraloop\FormExamples\SectionPostResource;
+use App\Laraloop\FormExamples\VerticalPostResource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Laraloop\Panels\Panel;
@@ -23,6 +30,18 @@ class AdminPanel extends Panel
     {
         $scope = fn (Builder $query, Request $request) => $query->where('user_id', $request->user()?->getAuthIdentifier());
 
-        return [PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope)];
+        return [PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
+            RelatedPostResource::make()->query($scope),
+            CommentResource::make('moderation')->query($scope)->indexQuery(fn ($query) => $query->where('approved', false)),
+            AttachmentResource::make()->query($scope),
+            SectionPostResource::make()->query($scope),
+            VerticalPostResource::make()->query($scope),
+            HorizontalPostResource::make()->query($scope),
+            HorizontalLabelsPostResource::make()->query($scope),
+            NestedPostResource::make()->query($scope),
+            GridPostResource::make()->query($scope),
+            MixedPostResource::make()->query($scope),
+
+        ];
     }
 }

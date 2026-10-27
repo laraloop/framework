@@ -22,6 +22,7 @@ use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\FormLayout;
 use Laraloop\Resources\Resource;
 use Laraloop\Tables\Columns\BooleanColumn;
 use Laraloop\Tables\Columns\DateColumn;
@@ -51,7 +52,7 @@ class PostResource extends Resource
             })->successMessage(__('Post featured.')),
             Action::make('publish')->label(__('Publish'))->icon('app:publish')->authorize('publish')
                 ->disabledWhenUnauthorized()->onPages('index', 'detail', 'edit')
-                ->form(Form::make()->fields([Date::make('published_on')->label(__('Published on'))->rules(['required'])]))
+                ->form(Form::make()->schema([FormLayout::make()->schema([FormLayout::make()->direction('horizontal-labels')->schema([Date::make('published_on')->label(__('Published on'))->description(__('Publication date for this post.'))->rules(['required'])])])]))
                 ->fillForm(fn (Post $record): array => ['published_on' => $record->published_on])
                 ->action(function (Post $record, array $data): void {
                     $record->update(['status' => 'published', 'published_on' => $data['published_on']]);
@@ -74,7 +75,7 @@ class PostResource extends Resource
                 }
             }),
             Action::make('new-draft')->label(__('New draft'))->standalone()->authorize('createDraft')
-                ->form(Form::make()->fields([Text::make('title')->label(__('Title'))->rules(['required', 'max:200'])]))->fillForm(['title' => ''])
+                ->form(Form::make()->schema([Text::make('title')->label(__('Title'))->rules(['required', 'max:200'])]))->fillForm(['title' => ''])
                 ->action(function (array $data): void {
                     Post::create(['title' => $data['title'], 'status' => 'draft']);
                 })
@@ -121,7 +122,7 @@ class PostResource extends Resource
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->fields([
+        return Form::make()->schema([
             $this->titleField(),
             Select::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->rules(['required']),
             Date::make('published_on')->label(__('Published on'))->rules(['nullable']),

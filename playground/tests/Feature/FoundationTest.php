@@ -120,7 +120,7 @@ class FoundationTest extends TestCase
     public function test_extension_payload_and_public_entry_are_used(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->get('/admin/extended-posts/create', ['X-Inertia' => 'true'])->assertJsonPath('props.form.fields.0.type', 'playground:paragraph-title');
+        $this->get('/admin/extended-posts/create', ['X-Inertia' => 'true'])->assertJsonPath('props.form.schema.0.type', 'playground:paragraph-title');
         $this->post('/admin/extended-posts', ['title' => 'Local extension', 'status' => 'draft'])->assertRedirect('/admin/extended-posts/1/edit');
     }
 

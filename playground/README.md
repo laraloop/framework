@@ -251,16 +251,82 @@ changing global selection; use a nonexistent search in the manual preview to ins
 The [007 report](../../specs/007-responsive-shell/review.md) records actual checks,
 environment limits and the separate pending independent/UI reviews.
 
-## Detail and relations scenario (isolated preview)
+## Structured Forms and related records
 
 Posts uses a flat Detail schema; Extended posts uses two responsive Section cards and the local
-`app:post-status` Entry. The browser-only Panel additionally registers Related posts, Comments
-and Attachments. Related posts uses a long title as route key, Comments plus attachment metadata,
+`app:post-status` Entry. The ordinary AdminPanel registers Related posts, Comments and Attachments;
+BrowserPanel inherits the same registrations once. Related posts uses a long title as route key, Comments plus attachment metadata,
 and an empty “Comments awaiting review” tab. The child registrations retain their own scopes
 and policies. This example does not enable uploads or relationship editing.
 
-Do not migrate or seed the manual database for this scenario. The manual server at 8000 and
-its `.env` stay in place. Build from the root with `pnpm build`, then start the existing isolated
+Related posts has Content/Publication Form tabs, Section/Grid and native FormLayout. Content
+uses the local ParagraphTitle renderer in a vertical FormLayout containing a horizontal-labels
+group, with an explicit description and label tooltip. Publication uses responsive Grid for
+Status/date (default end) and separate Section Cards (default stretch). Featured has a native
+description. The Publish Action also demonstrates nested parameter layouts. Save validates every participating field,
+opens the first invalid tab and focuses its control. Tabs preserve unsaved values locally.
+Posts/Extended retain their ordinary flat Forms. Related posts uses its title in URLs: changing
+the title redirects to the new Edit URL.
+
+### Temporary Form proof of concepts
+
+The `FormExamples/` Resources extend the same PostResource and replace only Create/Edit Forms,
+plus their navigation identities. They share its Post records, scope, policies, Table, Detail
+and Actions. Saving through one example changes the same record in the other examples. They
+are temporary UI review material, requested by Human, without dedicated Playwright journeys.
+No schema changes, new attributes or seed data are required.
+
+| Resource path under `/admin` | Create                                                | Edit                                      |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------- |
+| `posts`                      | Flat default Card                                     | Flat default Card                         |
+| `form-sections`              | Separate titled Cards, with/without description       | Same Sections                             |
+| `form-vertical`              | Explicit vertical FormLayout                          | Same layout                               |
+| `form-horizontal`            | One horizontal row                                    | Same layout, native no-wrap limit         |
+| `form-horizontal-labels`     | Native lateral labels                                 | Same layout                               |
+| `form-nested`                | Vertical group with an inner horizontal row           | Same nesting in a titled Section          |
+| `form-grid`                  | Responsive field Grid with `repeat: fit`, default end | Responsive Section Cards, default stretch |
+| `form-mixed`                 | Fields, a mixed Grid, Section and FormLayout          | Tabs inside a Section/Card                |
+
+Open a path with `/create`, or use Edit on any existing Post from its Index. The explicit
+horizontal example intentionally demonstrates native non-wrapping behavior. The Checkbox
+retains its own label arrangement; it does not have a label tooltip.
+
+### Additive manual preparation
+
+Before touching an existing manual database, inspect the command and target:
+
+```sh
+php apps/playground/artisan foundation:database
+php apps/playground/artisan migrate:status
+```
+
+Require `local`, `sqlite`, the intended manual file and `configCached: false`. Back up that
+verified SQLite database, check the existing users/posts tables and `editor@example.test`
+account, and preserve `.env`. Only if the relational migration is missing, apply that file:
+
+```sh
+php apps/playground/artisan migrate --path=database/migrations/2026_10_27_000001_create_detail_relations_tables.php
+php apps/playground/artisan db:seed --class=RelationExamplesSeeder
+```
+
+When the migration is already applied, run only the seeder. RelationExamplesSeeder requires the
+existing editor and adds missing demo records in a transaction: two posts, 31 approved comments,
+one other-parent comment, two attachment metadata rows, and one out-of-scope comment if the
+reader account exists. Existing records are retained, including manually edited values; no
+users are created. Comment slugs identify the demo parents even after a title change; attachment
+identity is parent plus name. It never calls FoundationSeeder or resets tables. Do not use
+`migrate:fresh`, `--reset` or FoundationSeeder against the manual database.
+
+Open [Related posts](http://127.0.0.1:8000/admin/related-posts) and
+[Comments](http://127.0.0.1:8000/admin/comments) as the existing editor. Open the post starting
+“Detail example” for related Comments and attachment metadata, or Create/Edit for the structured
+Form. The Comments index shows the moderation registration's unapproved records; the parent
+relation shows approved comments according to its own local query. No relation editing or upload
+is introduced.
+
+### Isolated qualification
+
+Build from the root with `pnpm build`, then start the isolated
 server in a separate terminal (port 8011 must be free):
 
 ```sh
@@ -303,7 +369,16 @@ Feature on a relation returns to the parent Detail. Light/Dark and a 390px viewp
 long headers and tab overflow. The reader account can inspect its own parent but cannot access
 Comments, whose `viewAny` requires the editor capability.
 
-The new migration is a host example, not a core migration. Other hosts must define their own
+The relational migration is a host example, not a core migration. Other hosts must define their own
 models, HasMany methods, registered Resources and policies. Stop only the isolated server you
 started before running Playwright; the suite refuses server reuse and resets the same fixture.
 Evidence and current review status are in the [009 report](../../specs/009-detail-relations/review.md).
+
+The Form journeys cover Create/Edit with title route keys, false/null, local tab state,
+server errors and focus, keyboard activation, and native layout at desktop/mobile sizes in
+Light/Dark. A DTO fixture removes the host status default to exercise errors in two tabs;
+Laravel validation and saving remain real. Layout-only DTO variants qualify native horizontal
+and horizontal-labels using the same Field renderers. The ordinary demo uses responsive Grid
+because horizontal intentionally does not wrap. The Action suite exercises the shared schema
+composer in parameter dialogs. See the [010 report](../../specs/010-form-layouts/review.md) for
+executed checks, manual additions and independent/UI review status.

@@ -72,14 +72,14 @@ class ResourceTest extends TestCase
         $this->assertNull($post->published_on);
         $this->assertSame(1, $post->user_id);
         $this->assertSame('Keep', $post->creation_note);
-        $this->page('/admin/posts/'.$post->id.'/edit')->assertJsonCount(4, 'props.form.fields');
+        $this->page('/admin/posts/'.$post->id.'/edit')->assertJsonCount(4, 'props.form.schema');
     }
 
     public function test_replacement_form_does_not_merge_or_clear_common_fields(): void
     {
         $this->actingAs($this->user());
         $post = $this->record(['status' => 'published']);
-        $this->page('/admin/replacement/'.$post->id.'/edit')->assertJsonCount(1, 'props.form.fields');
+        $this->page('/admin/replacement/'.$post->id.'/edit')->assertJsonCount(1, 'props.form.schema')->assertJsonPath('props.form.schema.0.schema.0.kind', 'form-layout');
         $this->patch('/admin/replacement/'.$post->id, ['title' => 'Replacement', 'status' => 'draft'])->assertRedirect();
         $this->assertSame('published', $post->fresh()->status);
     }

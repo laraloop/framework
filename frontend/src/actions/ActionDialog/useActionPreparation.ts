@@ -15,8 +15,8 @@ function isFormData(value: unknown, key: string): value is ActionFormData {
   )
     return false;
   return (
-    'fields' in value.form &&
-    Array.isArray(value.form.fields) &&
+    'schema' in value.form &&
+    Array.isArray(value.form.schema) &&
     'values' in value.form &&
     value.form.values !== null &&
     typeof value.form.values === 'object' &&

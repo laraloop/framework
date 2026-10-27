@@ -59,7 +59,7 @@ final class ResourcePageData
                 'create' => __('Create'),
                 'edit' => __('Edit'),
                 'view' => __('View'),
-                'save' => __('Save'),
+                'save' => __('Save'), 'tabErrors' => __('Contains errors'), 'formSections' => __('Form sections'),
                 'saved' => __('Saved'),
                 'errors' => __('Please check the highlighted fields.'),
                 'moreActions' => __('More actions'),

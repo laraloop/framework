@@ -13,6 +13,8 @@ export function SelectField({
   return (
     <Selector
       label={field.label}
+      description={field.props.description}
+      labelTooltip={field.props.labelTooltip}
       value={value ?? undefined}
       options={field.props.options}
       onChange={onChange}

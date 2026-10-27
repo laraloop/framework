@@ -15,6 +15,9 @@ abstract class Field
 
     private ?string $operation = null;
 
+    /** @var array{description?: string, labelTooltip?: string} */
+    private array $metadata = [];
+
     /** @var list<mixed> */
     private array $rules = [];
 
@@ -33,6 +36,21 @@ abstract class Field
     public function label(string $label): static
     {
         $this->label = $label;
+
+        return $this;
+    }
+
+    public function description(string $text): static
+    {
+        $this->metadata['description'] = $text;
+
+        return $this;
+    }
+
+    /** Presented by compatible controls; Checkbox does not support a label tooltip. */
+    public function labelTooltip(string $text): static
+    {
+        $this->metadata['labelTooltip'] = $text;
 
         return $this;
     }
@@ -83,7 +101,7 @@ abstract class Field
 
     public function toData(): FieldData
     {
-        return new FieldData($this->name, $this->type(), $this->label ?? $this->name, $this->props());
+        return new FieldData($this->name, $this->type(), $this->label ?? $this->name, [...$this->props(), ...$this->metadata]);
     }
 
     public function resolve(Model $record): mixed

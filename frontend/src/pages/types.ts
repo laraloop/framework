@@ -38,6 +38,8 @@ export type PageProps = {
     save: string;
     saved: string;
     errors: string;
+    tabErrors: string;
+    formSections: string;
     moreActions: string;
     actions: string;
     more: string;

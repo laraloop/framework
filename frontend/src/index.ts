@@ -5,6 +5,9 @@ export type {
   FieldData,
   FieldValue,
   FormData,
+  FormNode,
+  FormTabNode,
+  FormFieldNode,
   FieldRendererProps,
 } from './forms/types';
 export type { ColumnData, CellProps, RowData, TableData } from './tables/types';

@@ -11,6 +11,8 @@ export function DateField({
   return (
     <DateInput
       label={field.label}
+      description={field.props.description}
+      labelTooltip={field.props.labelTooltip}
       value={(value as DateInputProps['value']) ?? undefined}
       onChange={(date) => onChange(date ?? null)}
       isDisabled={disabled}

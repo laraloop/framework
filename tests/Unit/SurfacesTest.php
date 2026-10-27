@@ -64,11 +64,11 @@ class SurfacesTest extends TestCase
         $this->assertSame(['value' => null], BooleanColumn::make('is_featured')->cellData($record));
         $record->is_featured = false;
         $this->assertSame(['value' => false], BooleanEntry::make('is_featured')->toData($record)->content);
-        $form = Form::make()->fields([Text::make('title')->rules(['nullable']), Checkbox::make('is_featured'), Date::make('published_on')->rules(['nullable'])]);
+        $form = Form::make()->schema([Text::make('title')->rules(['nullable']), Checkbox::make('is_featured'), Date::make('published_on')->rules(['nullable'])]);
         $data = $form->toData(new FormContext('create', $record))->toArray();
         $this->assertSame('', $data['values']->title);
         $this->assertFalse($data['values']->is_featured);
         $this->assertNull($data['values']->published_on);
-        $this->assertArrayNotHasKey('rules', $data['fields'][0]);
+        $this->assertArrayNotHasKey('rules', $data['schema'][0]);
     }
 }

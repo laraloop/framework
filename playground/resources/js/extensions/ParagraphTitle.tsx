@@ -6,12 +6,13 @@ export function ParagraphTitle({
   onChange,
   error,
   disabled,
-}: FieldRendererProps<string, { description: string }>) {
+}: FieldRendererProps<string>) {
   return (
     <TextArea
       label={field.label}
       htmlName={field.name}
       description={field.props.description}
+      labelTooltip={field.props.labelTooltip}
       value={value}
       onChange={onChange}
       isDisabled={disabled}

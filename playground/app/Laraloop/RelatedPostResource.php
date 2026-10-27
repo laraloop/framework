@@ -5,11 +5,21 @@ declare(strict_types=1);
 namespace App\Laraloop;
 
 use App\Models\DetailPost;
+use Laraloop\Forms\Fields\Checkbox;
+use Laraloop\Forms\Fields\Date;
+use Laraloop\Forms\Fields\Select;
+use Laraloop\Forms\Form;
+use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\FormLayout;
+use Laraloop\Layouts\Grid;
+use Laraloop\Layouts\Section;
+use Laraloop\Layouts\Tab;
+use Laraloop\Layouts\Tabs;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Table;
 
-/** The example is registered only in the isolated browser Panel. */
+/** Structured Form and read-only relations example. */
 class RelatedPostResource extends ExtendedPostResource
 {
     protected static string $key = 'app:resource:related-posts';
@@ -21,6 +31,36 @@ class RelatedPostResource extends ExtendedPostResource
     public function label(): string
     {
         return __('Related posts');
+    }
+
+    public function form(FormContext $context): Form
+    {
+        return Form::make()->schema([
+            Tabs::make('post')->schema([
+                Tab::make('content')->label(__('Content'))->schema([
+                    Section::make('content')->label(__('Post content'))->description(__('The title is also the record URL key.'))->schema([
+                        FormLayout::make()->schema([
+                            FormLayout::make()->direction('horizontal-labels')->schema([
+                                $this->titleField()->description(__('The public title of this post.'))->labelTooltip(__('Changing the title also changes the record URL.')),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+                Tab::make('publication')->label(__('Publication'))->schema([
+                    Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
+                        Section::make('publication')->label(__('Publishing settings'))->schema([
+                            Grid::make()->columns(['minWidth' => 220, 'max' => 2, 'repeat' => 'fit'])->schema([
+                                Select::make('status')->label(__('Status'))->description(__('Choose when the post becomes visible.'))->labelTooltip(__('Draft posts remain unpublished.'))->options(['draft' => __('Draft'), 'published' => __('Published')])->rules(['required']),
+                                Date::make('published_on')->label(__('Published on'))->labelTooltip(__('A date without a time zone.'))->rules(['nullable']),
+                            ]),
+                        ]),
+                        Section::make('visibility')->label(__('Visibility'))->schema([
+                            FormLayout::make()->schema([Checkbox::make('is_featured')->label(__('Featured'))->description(__('Promote this post.'))]),
+                        ]),
+                    ]),
+                ]),
+            ]),
+        ]);
     }
 
     public function relations(): array

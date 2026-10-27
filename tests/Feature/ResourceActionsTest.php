@@ -13,6 +13,9 @@ use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
+use Laraloop\Layouts\FormLayout;
+use Laraloop\Layouts\Tab;
+use Laraloop\Layouts\Tabs;
 use Laraloop\Notifications\Notification;
 use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Post;
@@ -63,13 +66,13 @@ class ResourceActionsTest extends TestCase
         $this->actingAs($this->user());
         $record = $this->record(['published_on' => '2026-10-23']);
         $calls = 0;
-        ActionResource::$definitions = [Action::make('publish')->form(Form::make()->fields([Date::make('date')->rules(['required']), Text::make('title')->rules(['nullable'])]))->fillForm(fn ($record) => ['date' => $record->published_on])->action(function ($record, $data) use (&$calls) {
+        ActionResource::$definitions = [Action::make('publish')->form(Form::make()->schema([Tabs::make('params')->schema([Tab::make('date')->schema([FormLayout::make()->schema([FormLayout::make()->direction('horizontal')->schema([Date::make('date')->rules(['required'])])])]), Tab::make('text')->schema([Text::make('title')->rules(['nullable'])])])]))->fillForm(fn ($record) => ['date' => $record->published_on])->action(function ($record, $data) use (&$calls) {
             $calls++;
             $this->assertSame(['date' => '2026-10-24'], $data);
             $record->update(['status' => 'published']);
         })];
         $invocation = $this->invocation($record);
-        $this->prepare('publish', $invocation)->assertOk()->assertJsonPath('form.values.date', '2026-10-23')->assertJsonPath('form.values.title', '');
+        $this->prepare('publish', $invocation)->assertOk()->assertJsonPath('form.values.date', '2026-10-23')->assertJsonPath('form.values.title', '')->assertJsonPath('form.schema.0.kind', 'tabs')->assertJsonPath('form.schema.0.schema.0.schema.0.schema.0.kind', 'form-layout')->assertJsonMissingPath('form.fields');
         $this->assertSame(0, $calls);
         $this->post('/admin/actions/_actions/publish', [...$invocation, 'data' => ['date' => 'invalid']])->assertRedirect()->assertSessionHasErrors('date', errorBag: 'laraloopAction');
         $this->assertSame(0, $calls);
@@ -86,7 +89,7 @@ class ResourceActionsTest extends TestCase
         $this->actingAs($this->user());
         $record = $this->record();
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->form(Form::make()->fields([Text::make('note')->rules(['required'])]))->action(function ($subject) use ($record, &$calls) {
+        ActionResource::$definitions = [Action::make('run')->form(Form::make()->schema([Text::make('note')->rules(['required'])]))->action(function ($subject) use ($record, &$calls) {
             $this->assertSame($record->id, $subject->id);
             $calls++;
         })];
@@ -139,7 +142,7 @@ class ResourceActionsTest extends TestCase
     {
         $this->actingAs($this->user());
         $calls = 0;
-        ActionResource::$definitions = [Action::make('new')->standalone()->authorize('create')->form(fn () => Form::make()->fields([Text::make('title')->rules(['required'])]))->fillForm(fn () => ['title' => 'Draft'])->action(function (array $data) use (&$calls) {
+        ActionResource::$definitions = [Action::make('new')->standalone()->authorize('create')->form(fn () => Form::make()->schema([Text::make('title')->rules(['required'])]))->fillForm(fn () => ['title' => 'Draft'])->action(function (array $data) use (&$calls) {
             $calls++;
             Notification::make('Specific outcome')->toast();
 

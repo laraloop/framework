@@ -1,20 +1,23 @@
-import { useRef, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
+import { useFormLayout } from '../../forms/useFormLayout';
 import { useForm } from '@inertiajs/react';
 import type { FormData, FieldValue } from '../../forms/types';
 
 export function useResourceForm({
   values,
+  schema,
   formKey,
   submit,
   blocked,
 }: {
   values: FormData['values'];
+  schema: FormData['schema'];
   formKey: string;
   submit: { method: 'post' | 'patch'; url: string };
   blocked: boolean;
 }) {
   const form = useForm<Record<string, FieldValue>>(values);
-  const element = useRef<HTMLFormElement>(null);
+  const { formRef, ...layout } = useFormLayout(schema);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.processing || blocked) return;
@@ -30,13 +33,8 @@ export function useResourceForm({
           form.setDefaults(confirmed.form.values);
         }
       },
-      onError: () =>
-        requestAnimationFrame(() =>
-          element.current
-            ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-            ?.focus(),
-        ),
+      onError: layout.revealErrors,
     });
   };
-  return { form, element, onSubmit };
+  return { form, formRef, layout, onSubmit };
 }

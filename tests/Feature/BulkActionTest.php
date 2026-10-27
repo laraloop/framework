@@ -29,7 +29,7 @@ class BulkActionTest extends TestCase
             $this->record();
         }
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->bulk()->form(Form::make()->fields([Text::make('note')->rules(['required'])]))->action(function (Collection $records) use (&$calls) {
+        ActionResource::$definitions = [Action::make('run')->bulk()->form(Form::make()->schema([Text::make('note')->rules(['required'])]))->action(function (Collection $records) use (&$calls) {
             $this->assertCount(31, $records);
             $calls++;
         })];
@@ -81,7 +81,7 @@ class BulkActionTest extends TestCase
         $this->record(['title' => 'Atlas foreign', 'status' => 'published', 'user_id' => 2]);
         $calls = 0;
         $seen = [];
-        ActionResource::$definitions = [Action::make('run')->bulk()->form(fn (Collection $records) => Form::make()->fields([Text::make('note')->rules(['required'])]))->fillForm(fn (Collection $records) => ['note' => (string) $records->count()])->action(function (Collection $records, array $data) use (&$calls, &$seen) {
+        ActionResource::$definitions = [Action::make('run')->bulk()->form(fn (Collection $records) => Form::make()->schema([Text::make('note')->rules(['required'])]))->fillForm(fn (Collection $records) => ['note' => (string) $records->count()])->action(function (Collection $records, array $data) use (&$calls, &$seen) {
             $calls++;
             $seen = $records->modelKeys();
             $this->assertSame(['note' => 'Validated'], $data);

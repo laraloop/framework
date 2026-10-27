@@ -27,7 +27,12 @@ export function DetailSchema({
           );
         if (group.kind === 'grid')
           return (
-            <Grid key={index} columns={group.columns} gap={4}>
+            <Grid
+              key={index}
+              columns={group.columns}
+              align={group.align}
+              gap={4}
+            >
               {group.schema.map((child, position) => (
                 <DetailSchema
                   key={position}

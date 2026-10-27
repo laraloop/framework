@@ -3,6 +3,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: [
     'foundation.spec.ts',
+    'form-layouts.spec.ts',
     'detail-relations.spec.ts',
     'table-query.spec.ts',
     'resource-actions.spec.ts',

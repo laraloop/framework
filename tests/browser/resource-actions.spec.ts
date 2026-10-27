@@ -11,6 +11,15 @@ test('record parameters, independent Edit state, standalone and destructive navi
   const dialog = new ActionDialog(page);
   await indexPage.action('Publish', 'Action post 01');
   await expect(dialog.date).toHaveValue('');
+  await expect(dialog.surface.locator('.astryx-card')).toHaveCount(1);
+  await expect(
+    dialog.surface.locator('.astryx-form-layout > .astryx-form-layout'),
+  ).toHaveCount(1);
+  await expect(
+    dialog.surface.getByText('Publication date for this post.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await dialog.submit('Publish');
   await expect(
     dialog.surface.getByText('The Published on field is required.', {

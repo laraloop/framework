@@ -10,6 +10,8 @@ export function TextField({
   return (
     <TextInput
       label={field.label}
+      description={field.props.description}
+      labelTooltip={field.props.labelTooltip}
       htmlName={field.name}
       value={value}
       onChange={onChange}

@@ -45,6 +45,8 @@ class DetailSchemaTest extends TestCase
         $this->assertSame(['entry', 'grid', 'grid'], array_column($a['schema'], 'kind'));
         $this->assertSame(['minWidth' => 320, 'max' => 2], $a['schema'][1]['columns']);
         $this->assertSame(1, $a['schema'][2]['columns']);
+        $this->assertArrayNotHasKey('align', $a['schema'][1]);
+        $this->assertArrayNotHasKey('align', $a['schema'][2]);
         $section = $a['schema'][1]['schema'][0];
         $this->assertSame('Content', $section['label']);
         $this->assertSame('Description', $section['description']);
@@ -53,6 +55,19 @@ class DetailSchemaTest extends TestCase
         $this->assertSame('B', $b['schema'][1]['schema'][0]['schema'][0]['schema'][0]['content']->value);
         $this->assertSame(['schema' => []], Detail::make()->schema([])->toData(new Post)->toArray());
         $this->assertSame(3, Grid::make()->columns(3)->getColumns());
+    }
+
+    public function test_grid_passes_only_explicit_options_and_validates_alignment(): void
+    {
+        foreach ([['minWidth' => 220.5], ['minWidth' => 220, 'repeat' => 'fit'], ['minWidth' => 220, 'max' => 3, 'repeat' => 'fill']] as $columns) {
+            foreach (['start', 'center', 'end', 'stretch'] as $align) {
+                $node = Detail::make()->schema([Grid::make()->columns($columns)->align($align)])->toData(new Post)->schema[0];
+                $this->assertSame($columns, $node['columns']);
+                $this->assertSame($align, $node['align']);
+            }
+        }
+        $this->expectExceptionMessage('Grid.align');
+        Grid::make()->align('baseline');
     }
 
     public function test_invalid_composition_reports_its_location(): void
@@ -73,7 +88,7 @@ class DetailSchemaTest extends TestCase
                 $this->assertStringContainsString($path, $error->getMessage());
             }
         }
-        foreach ([0, -1, [], ['minWidth' => 320], ['minWidth' => 0, 'max' => 2], ['minWidth' => '320', 'max' => 2], ['minWidth' => INF, 'max' => 2], ['minWidth' => 320, 'max' => 2.5], ['minWidth' => 320, 'max' => 0], ['minWidth' => 320, 'max' => 2, 'repeat' => 'fit']] as $columns) {
+        foreach ([0, -1, [], ['max' => 2], ['minWidth' => 220, 'max' => null], ['minWidth' => 220, 'repeat' => null], ['minWidth' => 0, 'max' => 2], ['minWidth' => '320', 'max' => 2], ['minWidth' => INF, 'max' => 2], ['minWidth' => 320, 'max' => 2.5], ['minWidth' => 320, 'max' => 0], ['minWidth' => 320, 'repeat' => 'auto'], ['minWidth' => 320, 'extra' => 2]] as $columns) {
             try {
                 Grid::make()->columns($columns);
                 $this->fail('Invalid columns accepted.');

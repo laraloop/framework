@@ -41,7 +41,7 @@ class PostResource extends Resource
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->fields([Text::make('title')->rules(['required', 'max:200']), Select::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])->rules(['required']), Date::make('published_on')->rules(['nullable']), Checkbox::make('is_featured'), Text::make('creation_note')->rules(['nullable'])->onlyOnCreate()]);
+        return Form::make()->schema([Text::make('title')->rules(['required', 'max:200']), Select::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])->rules(['required']), Date::make('published_on')->rules(['nullable']), Checkbox::make('is_featured'), Text::make('creation_note')->rules(['nullable'])->onlyOnCreate()]);
     }
 
     public function table(): Table

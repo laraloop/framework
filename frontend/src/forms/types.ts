@@ -1,12 +1,51 @@
+import type { GridAlign, GridColumns } from '../layouts/types';
+
+export type FieldMetadata = { description?: string; labelTooltip?: string };
 export type FieldValue = string | boolean | null;
 export type FieldData<TProps = Record<string, unknown>> = {
   name: string;
   type: string;
   label: string;
-  props: TProps;
+  props: TProps & FieldMetadata;
 };
+export type FormFieldNode = FieldData & { kind: 'field' };
+interface FormSection<TNode> {
+  kind: 'section';
+  key: string;
+  label: string;
+  description: string | null;
+  schema: TNode[];
+}
+interface FormGrid<TNode> {
+  kind: 'grid';
+  columns: GridColumns;
+  align: GridAlign;
+  schema: TNode[];
+}
+type FormLayoutNode = {
+  kind: 'form-layout';
+  direction: 'vertical' | 'horizontal' | 'horizontal-labels';
+  schema: (FormFieldNode | FormLayoutNode)[];
+};
+export type FormTabContent =
+  | FormFieldNode
+  | FormSection<FormTabContent>
+  | FormGrid<FormTabContent>
+  | FormLayoutNode;
+export type FormTabNode = {
+  kind: 'tab';
+  key: string;
+  label: string;
+  schema: FormTabContent[];
+};
+export type FormNode =
+  | FormFieldNode
+  | FormSection<FormNode>
+  | FormGrid<FormNode>
+  | FormLayoutNode
+  | { kind: 'tabs'; key: string; schema: FormTabNode[] };
 export type FormData = {
-  fields: FieldData[];
+  schema: FormNode[];
   values: Record<string, FieldValue>;
 };
 export type FieldRendererProps<

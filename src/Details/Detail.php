@@ -61,7 +61,7 @@ final class Detail
                 $sections[$node->key] = true;
                 $data[] = ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
             } elseif ($node instanceof Grid) {
-                $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+                $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), ...($node->getAlign() !== null ? ['align' => $node->getAlign()] : []), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
             } else {
                 throw new InvalidArgumentException("{$location}: expected Entry, Section or Grid.");
             }

@@ -10,6 +10,7 @@ export function CheckboxField({
   return (
     <CheckboxInput
       label={field.label}
+      description={field.props.description}
       htmlName={field.name}
       value={value}
       onChange={onChange}

@@ -8,53 +8,116 @@ use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use Laraloop\Forms\Data\FormData;
 use Laraloop\Forms\Fields\Field;
+use Laraloop\Layouts\FormLayout;
+use Laraloop\Layouts\Grid;
+use Laraloop\Layouts\Section;
+use Laraloop\Layouts\Tab;
+use Laraloop\Layouts\Tabs;
 
 final class Form
 {
-    /** @var list<Field> */
-    private array $fields = [];
+    /** @var array<mixed> */
+    private array $schema = [];
 
     public static function make(): self
     {
         return new self;
     }
 
-    /** @param list<Field> $fields */
-    public function fields(array $fields): self
+    /** @param array<mixed> $nodes */
+    public function schema(array $nodes): self
     {
-        $names = array_map(fn (Field $field) => $field->name, $fields);
-        if (count($names) !== count(array_unique($names))) {
-            throw new InvalidArgumentException('Duplicate field name.');
-        }
-        $this->fields = $fields;
+        $this->schema = $nodes;
 
         return $this;
     }
 
-    /** @return list<Field> */
-    private function participating(FormContext $context): array
+    /** @return array{schema: list<array<string, mixed>>, fields: list<Field>} */
+    private function prepare(FormContext $context): array
     {
-        $fields = array_values(array_filter($this->fields, fn (Field $field) => $field->participates($context)));
-        if ($context->operation === 'action' && in_array('_action', array_column($fields, 'name'), true)) {
-            throw new InvalidArgumentException('_action is reserved for action errors.');
+        $fields = [];
+        $names = [];
+        $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', false, $names, $fields);
+
+        return ['schema' => $schema, 'fields' => $fields];
+    }
+
+    /** @param array<mixed> $nodes
+     * @param array<string, true> $names
+     * @param list<Field> $fields
+     * @return list<array<string, mixed>> */
+    private function walk(array $nodes, FormContext $context, string $path, string $parent, bool $insideTab, array &$names, array &$fields): array
+    {
+        if (! array_is_list($nodes)) {
+            throw new InvalidArgumentException("{$path} must be an ordered list.");
+        }
+        $keys = [];
+        $data = [];
+        foreach ($nodes as $index => $node) {
+            $location = "{$path}[{$index}]";
+            if (($parent === 'tabs' && ! $node instanceof Tab) ||
+                ($parent === 'form-layout' && ! ($node instanceof Field || $node instanceof FormLayout)) ||
+                ($parent !== 'tabs' && $node instanceof Tab) ||
+                ($insideTab && $node instanceof Tabs)) {
+                throw new InvalidArgumentException("{$location}: invalid child of {$parent}; nested Tabs are not supported.");
+            }
+            if ($node instanceof Field) {
+                if (isset($names[$node->name])) {
+                    throw new InvalidArgumentException("{$location}: duplicate Field name [{$node->name}].");
+                }
+                $names[$node->name] = true;
+                if (! $node->participates($context)) {
+                    continue;
+                }
+                if ($context->operation === 'action' && $node->name === '_action') {
+                    throw new InvalidArgumentException("{$location}: _action is reserved for action errors.");
+                }
+                $fields[] = $node;
+                $data[] = ['kind' => 'field', ...$node->toData()->toArray()];
+
+                continue;
+            }
+            if (! ($node instanceof Section || $node instanceof Grid || $node instanceof Tabs || $node instanceof Tab || $node instanceof FormLayout)) {
+                throw new InvalidArgumentException("{$location}: expected Field or supported Form container.");
+            }
+            if ($node instanceof Section || $node instanceof Tabs || $node instanceof Tab) {
+                if (trim($node->key) === '' || isset($keys[$node->key])) {
+                    throw new InvalidArgumentException("{$location}: container key must be nonempty and unique among siblings [{$node->key}].");
+                }
+                $keys[$node->key] = true;
+            }
+            $definition = match (true) {
+                $node instanceof Section => ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription()],
+                $node instanceof Grid => ['kind' => 'grid', 'columns' => $node->getColumns()],
+                $node instanceof Tabs => ['kind' => 'tabs', 'key' => $node->key],
+                $node instanceof Tab => ['kind' => 'tab', 'key' => $node->key, 'label' => $node->getLabel()],
+                $node instanceof FormLayout => ['kind' => 'form-layout', 'direction' => $node->getDirection()],
+            };
+            $children = $this->walk($node->getSchema(), $context, "{$location}.schema", $definition['kind'], $insideTab || $node instanceof Tab, $names, $fields);
+            if ($children !== []) {
+                if ($node instanceof Grid) {
+                    $onlyFields = count(array_filter($children, fn (array $child) => $child['kind'] === 'field')) === count($children);
+                    $definition['align'] = $node->getAlign() ?? ($onlyFields ? 'end' : 'stretch');
+                }
+                $data[] = [...$definition, 'schema' => $children];
+            }
         }
 
-        return $fields;
+        return $data;
     }
 
     /** @param array<string, mixed>|null $values */
     public function toData(FormContext $context, ?array $values = null): FormData
     {
-        $fields = [];
+        $definition = $this->prepare($context);
         $prepared = [];
-        foreach ($this->participating($context) as $field) {
-            $fields[] = $field->toData();
+        foreach ($definition['fields'] as $field) {
             $prepared[$field->name] = $values !== null || $context->record === null
                 ? $field->prepareValue($values[$field->name] ?? null)
                 : $field->resolve($context->record);
         }
 
-        return new FormData($fields, $prepared);
+        return new FormData($definition['schema'], $prepared);
     }
 
     /** @param array<string, mixed> $input
@@ -63,7 +126,7 @@ final class Form
     {
         $rules = [];
         $labels = [];
-        foreach ($this->participating($context) as $field) {
+        foreach ($this->prepare($context)['fields'] as $field) {
             $rules[$field->name] = $field->validationRules();
             $labels[$field->name] = $field->toData()->label;
         }
@@ -77,7 +140,7 @@ final class Form
         if ($context->record === null) {
             throw new InvalidArgumentException('Cannot fill a form without a record.');
         }
-        foreach ($this->participating($context) as $field) {
+        foreach ($this->prepare($context)['fields'] as $field) {
             if (array_key_exists($field->name, $validated)) {
                 $field->fill($context->record, $validated[$field->name]);
             }

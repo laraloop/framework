@@ -1,6 +1,28 @@
 import type { Page } from '@playwright/test';
 export class ResourceFormPage {
   constructor(readonly page: Page) {}
+  tab(label: string) {
+    return this.page.getByRole('tab', { name: new RegExp(`^${label}(?::|$)`) });
+  }
+  async openTab(label: string) {
+    await this.tab(label).click();
+  }
+  get surface() {
+    return this.page.locator('form');
+  }
+  get cards() {
+    return this.surface.locator('.astryx-card');
+  }
+  async showLabelTooltip(label: string) {
+    await this.surface
+      .locator('.astryx-field-label')
+      .filter({ hasText: label })
+      .locator('.astryx-icon')
+      .hover();
+  }
+  get status() {
+    return this.page.getByRole('combobox', { name: 'Status', exact: true });
+  }
   get title() {
     return this.page.getByRole('textbox', { name: 'Title', exact: true });
   }

@@ -3,6 +3,7 @@
 namespace Laraloop\Tests\Unit;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
@@ -10,15 +11,96 @@ use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\FormLayout;
+use Laraloop\Layouts\Grid;
+use Laraloop\Layouts\Section;
+use Laraloop\Layouts\Tab;
+use Laraloop\Layouts\Tabs;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\TestCase;
 
 class FormTest extends TestCase
 {
+    public function test_schema_keeps_one_participation_validation_and_fill_cycle(): void
+    {
+        $local = new class('title') extends Text
+        {
+            public function type(): string
+            {
+                return 'test:local';
+            }
+        };
+        $form = Form::make()->schema([
+            Tabs::make('post')->schema([
+                Tab::make('content')->schema([Section::make('main')->schema([FormLayout::make()->schema([FormLayout::make()->direction('horizontal')->schema([$local->rules(['required'])])])])]),
+                Tab::make('publication')->label('Publication')->schema([Grid::make()->columns(2)->schema([
+                    FormLayout::make()->direction('horizontal-labels')->schema([Date::make('published_on')->rules(['nullable'])]),
+                    Checkbox::make('is_featured'),
+                ])]),
+                Tab::make('creation')->schema([Text::make('creation_note')->onlyOnCreate()->rules(['required'])]),
+            ]),
+            Section::make('edit')->schema([Text::make('edit_note')->onlyOnEdit()->rules(['nullable'])]),
+        ]);
+        $record = new Post(['title' => 'Old', 'creation_note' => 'Keep', 'published_on' => '2026-10-01', 'is_featured' => true]);
+        $context = new FormContext('edit', $record);
+        $data = $form->toData($context)->toArray();
+        $this->assertArrayNotHasKey('fields', $data);
+        $this->assertSame(['content', 'publication'], array_column($data['schema'][0]['schema'], 'key'));
+        $this->assertSame('test:local', $data['schema'][0]['schema'][0]['schema'][0]['schema'][0]['schema'][0]['schema'][0]['type']);
+        $this->assertSame(['title', 'published_on', 'is_featured', 'edit_note'], array_keys((array) $data['values']));
+        $this->assertSame(3, count($form->toData(new FormContext('create', new Post))->schema[0]['schema']));
+        $this->assertCount(1, $form->toData(new FormContext('create', new Post))->schema);
+        $valid = $form->validate($context, ['title' => 'Saved', 'is_featured' => false, 'published_on' => null, 'creation_note' => 'Attack', 'user_id' => 99]);
+        $form->fill($context, $valid);
+        $this->assertSame('Saved', $record->title);
+        $this->assertFalse($record->is_featured);
+        $this->assertNull($record->published_on);
+        $this->assertSame('Keep', $record->creation_note);
+        $this->assertArrayNotHasKey('user_id', $valid);
+        try {
+            $form->validate($context, ['title' => '', 'published_on' => 'invalid']);
+            $this->fail('Expected validation errors from both tabs.');
+        } catch (ValidationException $error) {
+            $this->assertSame(['title', 'published_on'], array_keys($error->errors()));
+        }
+        $this->assertSame([], Form::make()->schema([Section::make('empty')->schema([FormLayout::make()->schema([FormLayout::make()->schema([Text::make('only')->onlyOnCreate()])])])])->toData($context)->schema);
+        $empty = Form::make()->toData(new FormContext('create', new Post))->toArray();
+        $this->assertIsObject($empty['values']);
+    }
+
+    public function test_invalid_layouts_fail_with_a_schema_location_even_for_excluded_fields(): void
+    {
+        $cases = [
+            ['named' => Text::make('title')],
+            [Section::make('')->schema([])],
+            [Section::make('same'), Tabs::make('same')],
+            [Tabs::make('tabs')->schema([Text::make('title')])],
+            [Tab::make('orphan')],
+            [FormLayout::make()->schema([Grid::make()])],
+            [FormLayout::make()->schema([FormLayout::make()->schema([Section::make('invalid')])])],
+            [FormLayout::make()->schema([Tabs::make('invalid')])],
+            [Text::make('duplicate'), FormLayout::make()->schema([FormLayout::make()->schema([Text::make('duplicate')->onlyOnEdit()])])],
+            [Tabs::make('outer')->schema([Tab::make('tab')->schema([Section::make('s')->schema([Tabs::make('inner')])])])],
+            [Tabs::make('tabs')->schema([Tab::make('same'), Tab::make('same')])],
+            [Tabs::make('tabs')->schema([Tab::make('a')->schema([Text::make('title')->onlyOnCreate()]), Tab::make('b')->schema([Text::make('title')->onlyOnEdit()])])],
+            [new \stdClass],
+        ];
+        foreach ($cases as $nodes) {
+            try {
+                Form::make()->schema($nodes)->toData(new FormContext('create', new Post));
+                $this->fail('Expected invalid schema.');
+            } catch (InvalidArgumentException $error) {
+                $this->assertStringContainsString('Form.schema', $error->getMessage());
+            }
+        }
+        $this->expectExceptionMessage('FormLayout.direction');
+        FormLayout::make()->direction('wrap');
+    }
+
     public function test_explicit_parameters_share_preparation_without_reading_or_writing_a_model(): void
     {
         $record = new Post(['title' => 'Persisted', 'is_featured' => true]);
-        $form = Form::make()->fields([
+        $form = Form::make()->schema([
             Text::make('title')->rules(['required']), Checkbox::make('is_featured'),
             Date::make('published_on')->rules(['nullable']),
             Select::make('status')->options(['draft' => 'Draft'])->rules(['nullable']),
@@ -45,7 +127,7 @@ class FormTest extends TestCase
                 return 'custom '.$record->title;
             }
         };
-        $form = Form::make()->fields([$field]);
+        $form = Form::make()->schema([$field]);
         $context = new FormContext('edit', new Post(['title' => 'Title']));
         $this->assertSame('custom Title', $form->toData($context)->values['title']);
         $this->assertSame('', $form->toData($context, [])->values['title']);
@@ -53,9 +135,42 @@ class FormTest extends TestCase
         new FormContext('edit');
     }
 
+    public function test_field_metadata_preserves_extension_defaults_and_specific_props(): void
+    {
+        $field = new class('title') extends Text
+        {
+            protected function props(): array
+            {
+                return ['description' => 'Extension description', 'labelTooltip' => 'Extension tooltip', 'rows' => 3];
+            }
+        };
+        $this->assertSame(['description' => 'Extension description', 'labelTooltip' => 'Extension tooltip', 'rows' => 3], $field->toData()->props);
+        $this->assertSame(['description' => '', 'labelTooltip' => 'Configured tooltip', 'rows' => 3], $field->description('')->labelTooltip('Configured tooltip')->toData()->props);
+        $select = Select::make('status')->options(['draft' => 'Draft'])->description('Visibility')->labelTooltip('Choose status')->toData();
+        $this->assertSame([['value' => 'draft', 'label' => 'Draft']], $select->props['options']);
+        $this->assertSame('Visibility', $select->props['description']);
+        $this->assertSame('Choose status', $select->props['labelTooltip']);
+        $this->assertSame([], Text::make('plain')->toData()->props);
+    }
+
+    public function test_grid_alignment_uses_participating_direct_children_and_explicit_override(): void
+    {
+        $form = Form::make()->schema([
+            Grid::make()->columns(['minWidth' => 220, 'repeat' => 'fit'])->schema([
+                Text::make('title'), Section::make('creation')->schema([Text::make('note')->onlyOnCreate()]),
+            ]),
+            Grid::make()->align('center')->schema([Text::make('status')]),
+            Grid::make()->schema([FormLayout::make()->schema([Checkbox::make('is_featured')])]),
+        ]);
+        $edit = $form->toData(new FormContext('edit', new Post))->schema;
+        $this->assertSame(['end', 'center', 'stretch'], array_column($edit, 'align'));
+        $this->assertSame(['minWidth' => 220, 'repeat' => 'fit'], $edit[0]['columns']);
+        $this->assertSame('stretch', $form->toData(new FormContext('create', new Post))->schema[0]['align']);
+    }
+
     public function test_action_error_name_is_reserved(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        Form::make()->fields([Text::make('_action')])->toData(new FormContext('action'), []);
+        Form::make()->schema([Tabs::make('command')->schema([Tab::make('params')->schema([Text::make('_action')])])])->toData(new FormContext('action'), []);
     }
 }

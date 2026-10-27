@@ -4,7 +4,7 @@ import { useResourceForm } from './useResourceForm';
 import { Button, VStack, Text } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ResourceLayout } from '../../layout/ResourceLayout';
-import { FormFields } from '../../forms/FormFields';
+import { FormSchema } from '../../forms/FormSchema';
 import { ActionList } from '../../actions/ActionList';
 import { useActions } from '../../actions/useActions';
 import type { FormData } from '../../forms/types';
@@ -23,8 +23,9 @@ function FormInstance(page: Props) {
   const actions = useActions({
     origin: page.operation === 'edit' ? { page: 'edit' } : null,
   });
-  const { form, element, onSubmit } = useResourceForm({
+  const { form, formRef, layout, onSubmit } = useResourceForm({
     values: page.form.values,
+    schema: page.form.schema,
     formKey: page.formKey,
     submit: page.submit,
     blocked: actions.processing,
@@ -53,16 +54,27 @@ function FormInstance(page: Props) {
       }
     >
       <ActionError message={actions.error} />
-      <VStack maxWidth={640} paddingBlockStart={2} paddingBlockEnd={8}>
-        <form ref={element} noValidate onSubmit={onSubmit}>
+      <VStack
+        maxWidth={
+          page.form.schema.every((node) => node.kind === 'field')
+            ? 640
+            : undefined
+        }
+        paddingBlockStart={2}
+        paddingBlockEnd={8}
+      >
+        <form ref={formRef} noValidate onSubmit={onSubmit}>
           <VStack gap={6}>
             {form.hasErrors && (
               <div role="alert">
                 <Text>{page.ui.errors}</Text>
               </div>
             )}
-            <FormFields
-              fields={page.form.fields}
+            <FormSchema
+              schema={page.form.schema}
+              layout={layout}
+              errorLabel={page.ui.tabErrors}
+              tabsLabel={page.ui.formSections}
               values={form.data}
               errors={form.errors}
               onChange={(name, value) => form.setData(name, value)}

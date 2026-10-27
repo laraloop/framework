@@ -1,3 +1,5 @@
+import type { GridAlign, GridColumns } from '../layouts/types';
+
 export type EntryData<TContent = unknown, TProps = Record<string, unknown>> = {
   key: string;
   type: string;
@@ -16,7 +18,8 @@ export type DetailNode =
     }
   | {
       kind: 'grid';
-      columns: number | { minWidth: number; max: number };
+      columns: GridColumns;
+      align?: GridAlign;
       schema: DetailNode[];
     };
 export type DetailData = { schema: DetailNode[] };

@@ -8,8 +8,10 @@ use InvalidArgumentException;
 
 final class Grid
 {
-    /** @var int|array{minWidth: int|float, max: int} */
+    /** @var int|array{minWidth: int|float, max?: int, repeat?: 'fill'|'fit'} */
     private int|array $columns = 1;
+
+    private ?string $align = null;
 
     /** @var array<mixed> */
     private array $schema = [];
@@ -24,16 +26,39 @@ final class Grid
     {
         if (is_int($columns) && $columns > 0) {
             $this->columns = $columns;
-        } elseif (is_array($columns) && count($columns) === 2 && isset($columns['minWidth'], $columns['max']) &&
+        } elseif (is_array($columns) && isset($columns['minWidth']) &&
+            array_diff(array_keys($columns), ['minWidth', 'max', 'repeat']) === [] &&
             (is_int($columns['minWidth']) || is_float($columns['minWidth'])) &&
             is_finite((float) $columns['minWidth']) && $columns['minWidth'] > 0 &&
-            is_int($columns['max']) && $columns['max'] > 0) {
-            $this->columns = ['minWidth' => $columns['minWidth'], 'max' => $columns['max']];
+            (! array_key_exists('max', $columns) || (is_int($columns['max']) && $columns['max'] > 0)) &&
+            (! array_key_exists('repeat', $columns) || in_array($columns['repeat'], ['fill', 'fit'], true))) {
+            $this->columns = ['minWidth' => $columns['minWidth']];
+            if (isset($columns['max'])) {
+                $this->columns['max'] = $columns['max'];
+            }
+            if (isset($columns['repeat'])) {
+                $this->columns['repeat'] = $columns['repeat'];
+            }
         } else {
-            throw new InvalidArgumentException('Grid.columns requires a positive integer or positive minWidth and integer max.');
+            throw new InvalidArgumentException('Grid.columns requires a positive integer or positive finite minWidth, optional positive integer max and repeat fill/fit.');
         }
 
         return $this;
+    }
+
+    public function align(string $align): self
+    {
+        if (! in_array($align, ['start', 'center', 'end', 'stretch'], true)) {
+            throw new InvalidArgumentException('Grid.align requires start, center, end or stretch.');
+        }
+        $this->align = $align;
+
+        return $this;
+    }
+
+    public function getAlign(): ?string
+    {
+        return $this->align;
     }
 
     /** @param array<mixed> $nodes */
@@ -50,7 +75,7 @@ final class Grid
         return $this->schema;
     }
 
-    /** @return int|array{minWidth: int|float, max: int} */
+    /** @return int|array{minWidth: int|float, max?: int, repeat?: 'fill'|'fit'} */
     public function getColumns(): int|array
     {
         return $this->columns;
