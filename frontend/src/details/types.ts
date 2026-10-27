@@ -5,7 +5,21 @@ export type EntryData<TContent = unknown, TProps = Record<string, unknown>> = {
   props: TProps;
   content: TContent;
 };
-export type DetailData = { entries: EntryData[] };
+export type DetailNode =
+  | ({ kind: 'entry' } & EntryData)
+  | {
+      kind: 'section';
+      key: string;
+      label: string;
+      description: string | null;
+      schema: DetailNode[];
+    }
+  | {
+      kind: 'grid';
+      columns: number | { minWidth: number; max: number };
+      schema: DetailNode[];
+    };
+export type DetailData = { schema: DetailNode[] };
 export type EntryRendererProps<
   TContent = unknown,
   TProps = Record<string, unknown>,

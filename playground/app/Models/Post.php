@@ -7,6 +7,7 @@ namespace App\Models;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Post extends Model
 {
@@ -21,6 +22,24 @@ class Post extends Model
     protected function casts(): array
     {
         return ['published_on' => 'date', 'is_featured' => 'boolean'];
+    }
+
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class, 'post_id');
+    }
+
+    /** @return HasMany<Comment, $this> */
+    public function unreviewedComments(): HasMany
+    {
+        return $this->comments()->where('approved', false);
+    }
+
+    /** @return HasMany<Attachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'post_id');
     }
 
     protected static function booted(): void

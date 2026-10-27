@@ -1,0 +1,85 @@
+<?php
+
+namespace Laraloop\Tests\Unit;
+
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
+use Laraloop\Details\Detail;
+use Laraloop\Details\Entries\Entry;
+use Laraloop\Details\Entries\TextEntry;
+use Laraloop\Layouts\Grid;
+use Laraloop\Layouts\Section;
+use Laraloop\Tests\Fixtures\Post;
+use PHPUnit\Framework\TestCase;
+
+class DetailSchemaTest extends TestCase
+{
+    public function test_mixed_schema_preserves_order_values_and_local_section_identity(): void
+    {
+        $local = new class('custom') extends Entry
+        {
+            public function type(): string
+            {
+                return 'local:entry';
+            }
+
+            public function content(Model $record): array
+            {
+                return ['value' => $record->title];
+            }
+        };
+        $detail = Detail::make()->schema([
+            TextEntry::make('title'),
+            Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
+                Section::make('left')->label('Content')->description('Description')->schema([
+                    Section::make('shared')->schema([$local]),
+                ]),
+                Section::make('right')->schema([
+                    Section::make('shared')->schema([TextEntry::make('status')]),
+                ]),
+            ]),
+            Grid::make()->schema([]),
+        ]);
+        $a = $detail->toData(new Post(['title' => 'A', 'status' => 'draft']))->toArray();
+        $b = $detail->toData(new Post(['title' => 'B']))->toArray();
+        $this->assertSame(['entry', 'grid', 'grid'], array_column($a['schema'], 'kind'));
+        $this->assertSame(['minWidth' => 320, 'max' => 2], $a['schema'][1]['columns']);
+        $this->assertSame(1, $a['schema'][2]['columns']);
+        $section = $a['schema'][1]['schema'][0];
+        $this->assertSame('Content', $section['label']);
+        $this->assertSame('Description', $section['description']);
+        $this->assertSame('local:entry', $section['schema'][0]['schema'][0]['type']);
+        $this->assertSame('A', $section['schema'][0]['schema'][0]['content']->value);
+        $this->assertSame('B', $b['schema'][1]['schema'][0]['schema'][0]['schema'][0]['content']->value);
+        $this->assertSame(['schema' => []], Detail::make()->schema([])->toData(new Post)->toArray());
+        $this->assertSame(3, Grid::make()->columns(3)->getColumns());
+    }
+
+    public function test_invalid_composition_reports_its_location(): void
+    {
+        $cases = [
+            [['named' => TextEntry::make('title')], 'Detail.schema'],
+            [[new \stdClass], 'Detail.schema[0]'],
+            [[TextEntry::make('title'), Grid::make()->schema([TextEntry::make('title')])], 'Detail.schema[1].schema[0]'],
+            [[Section::make(' ')], 'Detail.schema[0]'],
+            [[Section::make('same'), Section::make('same')], 'Detail.schema[1]'],
+            [[Grid::make()->schema(['named' => TextEntry::make('title')])], 'Detail.schema[0].schema'],
+        ];
+        foreach ($cases as [$schema, $path]) {
+            try {
+                Detail::make()->schema($schema)->toData(new Post);
+                $this->fail('Invalid schema accepted.');
+            } catch (InvalidArgumentException $error) {
+                $this->assertStringContainsString($path, $error->getMessage());
+            }
+        }
+        foreach ([0, -1, [], ['minWidth' => 320], ['minWidth' => 0, 'max' => 2], ['minWidth' => '320', 'max' => 2], ['minWidth' => INF, 'max' => 2], ['minWidth' => 320, 'max' => 2.5], ['minWidth' => 320, 'max' => 0], ['minWidth' => 320, 'max' => 2, 'repeat' => 'fit']] as $columns) {
+            try {
+                Grid::make()->columns($columns);
+                $this->fail('Invalid columns accepted.');
+            } catch (InvalidArgumentException $error) {
+                $this->assertStringContainsString('Grid.columns', $error->getMessage());
+            }
+        }
+    }
+}

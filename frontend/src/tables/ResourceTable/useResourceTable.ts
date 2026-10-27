@@ -1,6 +1,6 @@
+import { useTableSort } from './useTableSort';
 import {
   useTableSelection,
-  useTableSortable,
   useTableColumnSettings,
   useTableStickyColumns,
 } from '@astryxdesign/core/Table';
@@ -54,23 +54,7 @@ export function useResourceTable({
         );
     },
   });
-  const sortPlugin = useTableSortable<RowData>({
-    sort: effectiveSort?.key
-      ? [
-          {
-            sortKey: effectiveSort.key,
-            direction:
-              effectiveSort.direction === 'asc' ? 'ascending' : 'descending',
-          },
-        ]
-      : [],
-    onSortChange: ([sort]) => {
-      if (sort)
-        onSort(`${sort.direction === 'descending' ? '-' : ''}${sort.sortKey}`);
-    },
-    allowUnsortedState: false,
-    isMultiSortEnabled: false,
-  });
+  const sortPlugin = useTableSort(effectiveSort, onSort);
   const columnSettings = useTableColumnSettings<RowData>({
     ...view.settings.columnSettingsConfig,
     activeColumnKeys: [

@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Laraloop\AdminPanel;
 use App\Laraloop\BrowserPanel;
+use App\Models\DetailPost;
 use App\Models\User;
+use App\Policies\PostPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laraloop\Panels\Panel;
@@ -18,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(PanelRegistry $panels): void
     {
+        Gate::policy(DetailPost::class, PostPolicy::class);
         Gate::define('accessLaraloopPanel', fn (User $user, Panel $panel) => $user->can_access_panel);
         $panels->register(AdminPanel::make());
         if ($this->app->environment('browser-testing')) {

@@ -36,6 +36,10 @@ final class ResourcePageData
             'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'navigation' => $navigation],
             'resource' => ['key' => $config->key(), 'label' => $config->resource->label()],
             'ui' => [
+                'recordNavigation' => __('Record navigation'),
+                'relationEmpty' => __('No related records'),
+                'relationEmptyDescription' => __('There are no records in this relation.'),
+                'relationInvalidDescription' => __('Reset sorting and pagination to display this relation.'),
                 'colorMode' => __('Color mode'),
                 'lightMode' => __('Light'),
                 'darkMode' => __('Dark'),

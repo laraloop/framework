@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\Entries\PostStatusEntry;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -135,9 +136,9 @@ class PostResource extends Resource
 
     public function detail(): Detail
     {
-        return Detail::make()->entries([
+        return Detail::make()->schema([
             TextEntry::make('title')->label(__('Title')),
-            TextEntry::make('status')->label(__('Status'))->formatUsing(fn ($value) => $value === 'published' ? __('Published') : __('Draft')),
+            PostStatusEntry::make('status')->label(__('Status')),
             DateEntry::make('published_on')->label(__('Published on')),
             BooleanEntry::make('is_featured')->label(__('Featured')),
         ]);

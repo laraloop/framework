@@ -28,14 +28,20 @@ final class ResourceContext
     {
         $query = $config->newQuery($request);
 
-        return $query->where($query->getModel()->qualifyColumn($query->getModel()->getRouteKeyName()), $key)->firstOrFail();
+        $model = $query->getModel();
+
+        return $query->where($model->qualifyColumn($model->getRouteKeyName()), $key)->firstOrFail();
     }
 
-    public function url(Panel $panel, ResourceConfiguration $config, string $operation, ?Model $record = null, ?string $action = null): string
+    public function url(Panel $panel, ResourceConfiguration $config, string $operation, ?Model $record = null, ?string $action = null, ?string $relation = null): string
     {
         $parameters = $record === null ? [] : ['record' => $record->getRouteKey()];
         if ($action !== null) {
             $parameters['action'] = $action;
+        }
+
+        if ($relation !== null) {
+            $parameters['relation'] = $relation;
         }
 
         return route($config->routeName($panel->key(), $operation), $parameters, false);

@@ -8,31 +8,65 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Laraloop\Details\Data\DetailData;
 use Laraloop\Details\Entries\Entry;
+use Laraloop\Layouts\Grid;
+use Laraloop\Layouts\Section;
 
 final class Detail
 {
-    /** @var list<Entry> */
-    private array $entries = [];
+    /** @var array<mixed> */
+    private array $schema = [];
 
     public static function make(): self
     {
         return new self;
     }
 
-    /** @param list<Entry> $entries */
-    public function entries(array $entries): self
+    /** @param array<mixed> $nodes */
+    public function schema(array $nodes): self
     {
-        $keys = array_map(fn (Entry $entry) => $entry->key, $entries);
-        if (count($keys) !== count(array_unique($keys))) {
-            throw new InvalidArgumentException('Duplicate entry key.');
-        }
-        $this->entries = $entries;
+        $this->schema = $nodes;
 
         return $this;
     }
 
     public function toData(Model $record): DetailData
     {
-        return new DetailData(array_map(fn (Entry $entry) => $entry->toData($record), $this->entries));
+        $entries = [];
+
+        return new DetailData($this->prepare($this->schema, $record, 'Detail.schema', $entries));
+    }
+
+    /** @param array<mixed> $nodes
+     * @param array<string, true> $entries
+     * @return list<array<string, mixed>> */
+    private function prepare(array $nodes, Model $record, string $path, array &$entries): array
+    {
+        if (! array_is_list($nodes)) {
+            throw new InvalidArgumentException("{$path} must be an ordered list.");
+        }
+        $sections = [];
+        $data = [];
+        foreach ($nodes as $index => $node) {
+            $location = "{$path}[{$index}]";
+            if ($node instanceof Entry) {
+                if (isset($entries[$node->key])) {
+                    throw new InvalidArgumentException("{$location}: duplicate Entry key [{$node->key}].");
+                }
+                $entries[$node->key] = true;
+                $data[] = ['kind' => 'entry', ...$node->toData($record)->toArray()];
+            } elseif ($node instanceof Section) {
+                if (trim($node->key) === '' || isset($sections[$node->key])) {
+                    throw new InvalidArgumentException("{$location}: Section key must be nonempty and unique among siblings [{$node->key}].");
+                }
+                $sections[$node->key] = true;
+                $data[] = ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+            } elseif ($node instanceof Grid) {
+                $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+            } else {
+                throw new InvalidArgumentException("{$location}: expected Entry, Section or Grid.");
+            }
+        }
+
+        return $data;
     }
 }

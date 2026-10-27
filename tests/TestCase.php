@@ -10,7 +10,9 @@ use Inertia\ServiceProvider;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\LaraloopServiceProvider;
 use Laraloop\Tests\Fixtures\ActionResource;
+use Laraloop\Tests\Fixtures\CommentResource;
 use Laraloop\Tests\Fixtures\Post;
+use Laraloop\Tests\Fixtures\RelationResource;
 use Laraloop\Tests\Fixtures\TestPanel;
 use Laraloop\Tests\Fixtures\TestProvider;
 use Laraloop\Tests\Fixtures\User;
@@ -26,6 +28,11 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     {
         TestPanel::$queryCalls = 0;
         ActionResource::$definitions = [];
+        RelationResource::$definitions = null;
+        RelationResource::$detailCalls = 0;
+        RelationResource::$relationCalls = 0;
+        CommentResource::$tableCalls = 0;
+        CommentResource::$actionCalls = 0;
         $app['config']->set('database.default', 'sqlite');
         $app['config']->set('database.connections.sqlite', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
         $app['config']->set('session.driver', 'array');
@@ -37,6 +44,14 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        Schema::create('comments', function (Blueprint $table) {
+            $table->id();
+            $table->string('slug')->unique();
+            $table->string('parent_title');
+            $table->integer('tenant');
+            $table->string('body');
+            $table->boolean('approved')->default(true);
+        });
         Schema::create('posts', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');

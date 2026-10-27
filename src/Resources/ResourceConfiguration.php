@@ -51,7 +51,12 @@ class ResourceConfiguration
         return $this;
     }
 
-    /** @param Closure(Builder<Model>, Request): mixed $callback */
+    /**
+     * Customize the supplied Eloquent builder; the callback return value is ignored.
+     * Group orWhere clauses with where(function (...) { ... }) to preserve other query conditions.
+     *
+     * @param  Closure(Builder<Model>, Request): mixed  $callback
+     */
     public function query(Closure $callback): static
     {
         $this->queryCallback = $callback;
@@ -59,7 +64,12 @@ class ResourceConfiguration
         return $this;
     }
 
-    /** @param Closure(Builder<Model>, Request): mixed $callback */
+    /**
+     * Customize the Index builder after the common query; the callback return value is ignored.
+     * Group orWhere clauses with where(function (...) { ... }) to preserve other query conditions.
+     *
+     * @param  Closure(Builder<Model>, Request): mixed  $callback
+     */
     public function indexQuery(Closure $callback): static
     {
         $this->indexCallback = $callback;
@@ -71,14 +81,24 @@ class ResourceConfiguration
     public function newQuery(Request $request, bool $index = false): Builder
     {
         $query = ($this->resource->model())::query();
-        if ($this->queryCallback) {
-            ($this->queryCallback)($query, $request);
-        }
+        $this->applyQuery($query, $request);
         if ($index && $this->indexCallback) {
             ($this->indexCallback)($query, $request);
         }
 
         return $query;
+    }
+
+    /**
+     * Apply only the common configuration to an existing Eloquent builder.
+     *
+     * @param  Builder<Model>  $query
+     */
+    public function applyQuery(Builder $query, Request $request): void
+    {
+        if ($this->queryCallback !== null) {
+            ($this->queryCallback)($query, $request);
+        }
     }
 
     public function routeName(string $panel, string $operation): string

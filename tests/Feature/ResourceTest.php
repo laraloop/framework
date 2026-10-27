@@ -51,7 +51,7 @@ class ResourceTest extends TestCase
         $this->page('/admin/posts')->assertOk()->assertJsonCount(25, 'props.table.rows')->assertJsonPath('props.table.pagination.total', 30)->assertJsonPath('props.table.rows.0.key', (string) $draft->id);
         $this->page('/admin/posts?page=2')->assertJsonCount(5, 'props.table.rows');
         $this->page('/admin/published')->assertJsonPath('props.table.pagination.total', 29);
-        $this->page('/admin/published/'.$draft->id)->assertOk()->assertJsonPath('props.detail.entries.0.content.text', 'First post');
+        $this->page('/admin/published/'.$draft->id)->assertOk()->assertJsonPath('props.detail.schema.0.content.text', 'First post');
         $this->page('/admin/posts/'.$foreign->id)->assertNotFound();
         $this->page('/admin/posts/'.$foreign->id.'/edit')->assertNotFound();
         $this->patch('/admin/posts/'.$foreign->id, ['title' => 'Attack'])->assertNotFound();

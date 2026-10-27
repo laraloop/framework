@@ -11,7 +11,8 @@ type Fixtures = {
     | 'FoundationSeeder'
     | 'TableQuerySeeder'
     | 'ResourceActionsSeeder'
-    | 'ResponsiveShellSeeder';
+    | 'ResponsiveShellSeeder'
+    | 'DetailRelationsSeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;

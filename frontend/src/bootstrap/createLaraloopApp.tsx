@@ -8,6 +8,7 @@ import { RuntimeContext } from './context';
 import type { RegistryConfigurator } from './registry';
 import { ResourceIndexPage } from '../pages/ResourceIndexPage/ResourceIndexPage';
 import { ResourceFormPage } from '../pages/ResourceFormPage/ResourceFormPage';
+import { ResourceRelationPage } from '../pages/ResourceRelationPage/ResourceRelationPage';
 import { ResourceDetailPage } from '../pages/ResourceDetailPage';
 export function createLaraloopApp(
   options: {
@@ -21,6 +22,7 @@ export function createLaraloopApp(
     ResourceIndex: ResourceIndexPage,
     ResourceForm: ResourceFormPage,
     ResourceDetail: ResourceDetailPage,
+    ResourceRelation: ResourceRelationPage,
   };
   return createInertiaApp({
     resolve(name) {

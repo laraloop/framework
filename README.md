@@ -32,7 +32,7 @@ public function form(FormContext $context): Form
 ```
 
 `Table::make()->columns([...])` accepts `TextColumn`, `DateColumn` and `BooleanColumn` from
-`Laraloop\Tables\Columns`. `Detail::make()->entries([...])` accepts the corresponding
+`Laraloop\Tables\Columns`. `Detail::make()->schema([...])` accepts the corresponding
 `TextEntry`, `DateEntry` and `BooleanEntry` from `Laraloop\Details\Entries`.
 Text and Date presentations accept `formatUsing(fn ($value, $record): ?string => ...)`.
 Date preserves its separate canonical `YYYY-MM-DD` value. Null is presented as an em dash;
@@ -82,8 +82,107 @@ permissions are separate; Index restrictions do not restrict direct Detail/Edit 
 
 The generated endpoints are `GET/POST /{panel}/{resource}`, `GET .../create`,
 `GET .../{record}`, `GET .../{record}/edit`, and `PATCH .../{record}`.
-Record lookup uses the Eloquent route key inside the common query. Lists paginate 20 records
+Record lookup uses the Eloquent route key inside the common query. Lists paginate 25 records by default
 with the primary key appended as a stable ordering criterion. There is no delete endpoint.
+
+## Structured Detail and read-only relations
+
+`Detail::schema()` is the only Detail composition API, including flat lists. It accepts Entry,
+`Laraloop\Layouts\Section` and `Laraloop\Layouts\Grid` nodes in declaration order:
+
+```php
+use Laraloop\Details\Detail;
+use Laraloop\Details\Entries\{TextEntry, DateEntry};
+use Laraloop\Layouts\{Grid, Section};
+
+public function detail(): Detail
+{
+    return Detail::make()->schema([
+        Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
+            Section::make('content')->label(__('Content'))
+                ->description(__('Post information'))
+                ->schema([TextEntry::make('title')->label(__('Title'))]),
+            Section::make('publication')->label(__('Publication'))
+                ->schema([DateEntry::make('published_on')->label(__('Published on'))]),
+        ]),
+    ]);
+}
+```
+
+Every schema must be an ordered list. Entry keys are unique throughout the Detail; Section keys
+are nonempty and unique among sibling Sections. Grid defaults to one column: a positive integer
+is fixed, while positive `minWidth` and positive integer `max` enable native responsive layout.
+Section/Grid can be nested. Unsupported nodes and invalid declarations fail with configuration
+errors; no Form changes or universal schema engine are introduced.
+
+Consecutive Entry nodes form a semantic MetadataList. Flat labels sit beside values on desktop
+and above them on mobile; labels inside Section/Grid sit above values. A Grid child owns one
+cell. Section uses native Card/Section/Heading/Text. The Entry contract and registry remain the
+same for built-in and custom renderers; `DetailData.schema` distinguishes layout `kind` from
+Entry renderer `type`.
+
+Declare read-only lists on the parent Resource:
+
+```php
+use Laraloop\Relations\HasMany;
+use Laraloop\Tables\Table;
+
+public function relations(): array
+{
+    return [
+        HasMany::make('comments')->label(__('Comments'))
+            ->resource(CommentResource::class, registration: 'moderation')
+            ->table(fn (Table $table): Table => $table
+                ->defaultSort('created_at', 'desc')
+                ->pagination(default: 10, options: [10, 25, 50]))
+            ->query(fn ($query, $request) => $query->where('approved', true)),
+    ];
+}
+```
+
+The named model method must return Eloquent HasMany with the target Resource model. Its name is
+one PHP identifier and URL segment; `edit` is reserved. Duplicate declarations are errors.
+The child must already be registered in the same Panel. Its exact class plus optional registration
+name resolves the existing configuration; missing or ambiguous references fail, including a
+`default` registration alongside another. `relations()` defaults to an empty array.
+
+Without `table()`, the child Resource supplies the Table. A Table replaces it, or a callback
+receives a local Table and returns the configured Table. Setters replace earlier values; columns
+are not merged by key. Declare fresh definitions rather than retaining mutable request state.
+The local query callback mutates its supplied builder; its return value is ignored.
+
+The query starts from the native Eloquent relation builder. The registered child's common query
+callback runs first, followed by the optional local callback; child `indexQuery()` is not inherited.
+Native relation constraints, eager loading, `withCount()` and explicitly removed global scopes
+are preserved on that builder. Record lookup adds the requested route key condition directly
+to the configured common query; links use route keys.
+
+Resource `query()`, `indexQuery()` and HasMany `query()` callbacks are general Eloquent
+customizations. Group `orWhere` clauses yourself so they respect the other query conditions,
+including when defining the model's relationship method:
+
+```php
+->query(fn (Builder $query) => $query->where(function (Builder $query) {
+    $query->where('status', 'published')->orWhere('is_featured', true);
+}))
+```
+
+Laraloop does not rewrite ungrouped OR clauses or reconstruct builders from ID subqueries.
+This does not change the grouping of conditions generated internally for Table search/filters.
+
+`GET /{panel}/{resource}/{record}/{relation}` repeats Panel access, parent `viewAny`/common
+query/`view`, then child `viewAny`. A child denial hides its tab; direct requests repeat the
+check. Only authorized View links appear on rows, without requiring child `actions()` entries.
+A denied row-level `view` does not remove a row from an otherwise authorized SQL list.
+
+Details and relation tabs navigate with Inertia and load only the active surface. Related tables
+accept only `sort`, `page`, `per_page`: no search, filters, selection, View options or write
+commands. Unknown parameters are ignored and not propagated. Invalid supported criteria return
+a contextual empty state without child list/count queries; Reset criteria opens that relation's
+base URL. Valid empty lists have distinct feedback. Tab changes restart defaults; changing sort
+or page size resets page 1, while pagination preserves the criteria. History/reload follow URLs.
+The shared header keeps parent actions with `detail` origin: ordinary commands return to the
+canonical Detail and explicit application redirects still win.
 
 ## Resource icons and table presentation
 
@@ -102,7 +201,7 @@ The shared shell persists across Inertia visits within a Panel. Use document lin
 Panels; the middleware also reloads the document for an Inertia visit across that boundary,
 combining Panel identity with the native asset version. The destination runs its own bootstrap. On desktop the Index header/footer stay visible
 while Resource content scrolls; below 768px the entire Index scrolls in AppShell's main. Inertia
-restores the native scroll regions through history. Form/Detail retain their existing layout.
+restores the native scroll regions through history. Detail and relation pages use the same responsive scroll ownership; Form retains its existing layout.
 Sidebar width (260px initially, 220–420px range) and collapse persist through Astryx per Panel.
 The TopNav offers Light/Dark/System, stored locally per Panel; System follows OS changes live.
 These are browser preferences, not account settings. Selected rows retain checkboxes and accessible

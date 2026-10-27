@@ -1,6 +1,7 @@
 import { Newspaper, Send } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
 import '@laraloop/core/style.css';
+import { PostStatusEntry } from './extensions/PostStatusEntry';
 import { ParagraphTitle } from './extensions/ParagraphTitle';
 import {
   SegmentedSelectEditor,
@@ -9,13 +10,14 @@ import {
 } from './extensions/SegmentedSelectEditor';
 void createLaraloopApp({
   theme: { icons: { 'app:publish': <Send />, 'app:posts': <Newspaper /> } },
-  configure({ registerField, registerFilter }) {
+  configure({ registerField, registerFilter, registerEntry }) {
     registerFilter<SegmentedSelectOptions>('app:segmented-select', {
       Editor: SegmentedSelectEditor,
       getString: (value, props) =>
         props.options.find((option) => option.value === readValue(value))
           ?.label ?? value,
     });
+    registerEntry('app:post-status', { content: PostStatusEntry });
     registerField('playground:paragraph-title', { form: ParagraphTitle });
   },
 });

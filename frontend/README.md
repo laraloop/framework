@@ -56,7 +56,7 @@ Registration does not grant server permissions. Generic TypeScript parameters ar
 validation of a PHP payload.
 
 Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
-`EntryData`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row
+`EntryData`, `DetailNode`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row
 links; page actions provide header/bulk catalogs while the structural Index link remains separate. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
@@ -110,7 +110,7 @@ The Inertia layout keeps Astryx AppShell and the native collapsible SideNav moun
 Resource pages own their heading, commands and LayoutContent. The shell fills the viewport.
 Index uses a fixed header/footer with scrollable content on desktop; on mobile its auto-height
 layout scrolls in the AppShell main. Both regions stay marked for Inertia history restoration.
-Form/Detail keep their fill layout. No manual scroll restoration or parallel media query is added.
+Detail/Relation share that responsive scroll ownership. Form keeps its fill layout. No manual scroll restoration or parallel media query is added.
 
 One Theme and LayerProvider live in the persistent layout, using the theme created once at
 bootstrap. Native SideNav persists resize/collapse under the per-Panel autoSaveId
@@ -161,3 +161,25 @@ result, selection clears. Partial pages cannot establish that fact from the excl
 
 Index renders feedback, Action errors, toolbar and table as siblings in the native content
 flow, so Toolbar/Section edge compensation respects the actual preceding banner.
+
+## Record pages and Detail schema
+
+`DetailData.schema` is an ordered union of `DetailNode`: `kind: 'entry'` retains EntryData;
+`kind: 'section'` has key, label, nullable description and child schema; `kind: 'grid'` has
+columns (positive integer or `{ minWidth, max }`) and child schema. Only Entry `type` selects
+a registered renderer. A layout registry or host page file is not needed.
+
+ResourceDetailPage and ResourceRelationPage share ResourceRecordLayout: parent identity,
+header actions, feedback and native navigation TabList with Inertia links. Server props select
+the active link. On mobile the heading and commands occupy separate rows; long titles are
+clamped to two lines and retain their full accessible name. Native tab overflow keeps links
+reachable. Record pages are keyed by Panel, registration and route key.
+
+ResourceTableContent and useTableSort share column/cell presentation and native sorting.
+The Index wrapper retains its selection, settings and ActionList; RelationTable renders only
+server-authorized View links. Relation visits use validated sort/page/page-size values, with no
+parallel cache, selection state or capabilities framework. ResourcePagination is shared.
+
+See the [PHP guide](../README.md#structured-detail-and-read-only-relations) for declarations,
+access rules and replacement semantics. The Playground registers `app:post-status` through
+`registerEntry`, using the same typed Entry contract as core renderers.

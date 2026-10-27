@@ -141,7 +141,7 @@ The manual database is preserved: its current contents determine available resul
 it for this feature. Browser tests select `TableQuerySeeder` through the fixture's `seeder` option;
 Foundation tests retain their default scenario. The protected `foundation:database --reset`
 command accepts `--seeder=FoundationSeeder`, `--seeder=TableQuerySeeder` or
-`--seeder=ResourceActionsSeeder` or `--seeder=ResponsiveShellSeeder` and still refuses
+`--seeder=ResourceActionsSeeder`, `--seeder=ResponsiveShellSeeder` or `--seeder=DetailRelationsSeeder` and still refuses
 any database other than the designated browser SQLite. The scenario has 27 editor-owned posts,
 including duplicate titles, independent status/boolean combinations and fixed dates around
 20–22 October 2026, plus a matching record belonging to another user.
@@ -250,3 +250,60 @@ changing global selection; use a nonexistent search in the manual preview to ins
 
 The [007 report](../../specs/007-responsive-shell/review.md) records actual checks,
 environment limits and the separate pending independent/UI reviews.
+
+## Detail and relations scenario (isolated preview)
+
+Posts uses a flat Detail schema; Extended posts uses two responsive Section cards and the local
+`app:post-status` Entry. The browser-only Panel additionally registers Related posts, Comments
+and Attachments. Related posts uses a long title as route key, Comments plus attachment metadata,
+and an empty “Comments awaiting review” tab. The child registrations retain their own scopes
+and policies. This example does not enable uploads or relationship editing.
+
+Do not migrate or seed the manual database for this scenario. The manual server at 8000 and
+its `.env` stay in place. Build from the root with `pnpm build`, then start the existing isolated
+server in a separate terminal (port 8011 must be free):
+
+```sh
+node tests/browser/server.mjs
+```
+
+Prepare its fixture from the root only after comparing CLI/HTTP targets. This command verifies
+the actual environment, SQLite realpath and absence of cached configuration before using the
+guarded Artisan reset; it affects only the disposable browser fixture:
+
+```sh
+node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { app, database, environment, baseURL } from './tests/browser/environment.mjs';
+const artisan = (args) => JSON.parse(execFileSync('php', ['artisan', ...args], {
+  cwd: app, env: environment, encoding: 'utf8',
+}));
+const cli = artisan(['foundation:database']);
+const response = await fetch(baseURL + '/_browser/environment');
+if (!response.ok) throw new Error('HTTP target unavailable');
+const http = await response.json();
+for (const state of [cli, http]) {
+  if (state.environment !== 'browser-testing' || state.connection !== 'sqlite' ||
+      state.configCached || realpathSync(state.database) !== realpathSync(database)) {
+    throw new Error('Unsafe database target');
+  }
+}
+console.log({ cli, http });
+console.log(artisan(['foundation:database', '--reset', '--seeder=DetailRelationsSeeder']));
+JS
+```
+
+Open `http://127.0.0.1:8011/login`, sign in as `editor@example.test` / `password`, then visit
+`http://127.0.0.1:8011/_browser/panel/related-posts`. Open the record starting “Detail example”.
+Comments has 31 rows, a default size of 10 and sortable columns; Comment 02 has no View link.
+The excluded child-scope and other-parent records never appear in its Comments list. Use the
+metadata and empty tabs, browser history, a direct `?sort=unknown` URL and Reset criteria.
+Feature on a relation returns to the parent Detail. Light/Dark and a 390px viewport exercise
+long headers and tab overflow. The reader account can inspect its own parent but cannot access
+Comments, whose `viewAny` requires the editor capability.
+
+The new migration is a host example, not a core migration. Other hosts must define their own
+models, HasMany methods, registered Resources and policies. Stop only the isolated server you
+started before running Playwright; the suite refuses server reuse and resets the same fixture.
+Evidence and current review status are in the [009 report](../../specs/009-detail-relations/review.md).

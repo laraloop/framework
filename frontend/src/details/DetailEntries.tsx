@@ -1,11 +1,17 @@
 import { MetadataList, MetadataListItem } from '@astryxdesign/core';
 import { useRuntime } from '../bootstrap/context';
-import type { DetailData } from './types';
-export function DetailEntries({ detail }: { detail: DetailData }) {
+import type { EntryData } from './types';
+export function DetailEntries({
+  entries,
+  labelPosition,
+}: {
+  entries: EntryData[];
+  labelPosition: 'top' | 'start';
+}) {
   const runtime = useRuntime();
   return (
-    <MetadataList label={{ position: 'top' }}>
-      {detail.entries.map((entry) => {
+    <MetadataList label={{ position: labelPosition }}>
+      {entries.map((entry) => {
         const Content = runtime.entry(entry.type);
         return (
           <MetadataListItem key={entry.key} label={entry.label}>

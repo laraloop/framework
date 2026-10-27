@@ -55,6 +55,17 @@ final class PanelRegistry
         return $this->resources[$panel] ?? [];
     }
 
+    /** @param class-string<\Laraloop\Resources\Resource> $class */
+    public function resolveResource(string $panel, string $class, ?string $registration = null): ResourceConfiguration
+    {
+        $matches = array_values(array_filter($this->resources($panel), fn (ResourceConfiguration $config) => $class === $config->resource::class && ($registration === null || $config->name === $registration)));
+        if (count($matches) !== 1) {
+            throw new InvalidArgumentException('Missing or ambiguous Resource registration: '.$class.' ('.($registration ?? 'unspecified').') in '.$panel);
+        }
+
+        return $matches[0];
+    }
+
     public function resource(string $panel, string $key): ResourceConfiguration
     {
         return $this->resources[$panel][$key] ?? throw new InvalidArgumentException("Unknown resource: {$key}");

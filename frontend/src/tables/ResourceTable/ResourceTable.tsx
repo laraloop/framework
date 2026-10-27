@@ -1,23 +1,12 @@
 import { useResourceTable } from './useResourceTable';
-import {
-  ACTION_COLUMN_KEY,
-  columnIdentity,
-  dataColumnKey,
-  hasRowActions,
-} from '../columnIdentity';
+import { ResourceTableContent } from './ResourceTableContent';
+import { hasRowActions } from '../columnIdentity';
 import type { TableView } from '../useTableView';
 import type { ReactNode } from 'react';
-import { Table, HStack, Icon } from '@astryxdesign/core';
 import type { TableQueryData } from '../../filters/types';
-import {
-  pixel,
-  proportional,
-  type TableColumn,
-} from '@astryxdesign/core/Table';
 import { ActionList } from '../../actions/ActionList';
 import type { ActionData, BulkSelection } from '../../actions/types';
-import { useRuntime } from '../../bootstrap/context';
-import type { TableData, RowData } from '../types';
+import type { TableData } from '../types';
 import type { PageProps } from '../../pages/types';
 export function ResourceTable({
   table,
@@ -42,15 +31,6 @@ export function ResourceTable({
   onAction: (action: ActionData) => void;
   disabled: boolean;
 }) {
-  const runtime = useRuntime();
-  const columns: TableColumn<RowData>[] = table.columns.map((column) => ({
-    ...columnIdentity(column),
-    width: proportional(1, { minWidth: 140 }),
-    renderCell: (item) => {
-      const Cell = runtime.column(column.type);
-      return <Cell column={column} cell={item.cells[column.key]} />;
-    },
-  }));
   const showActions = hasRowActions(table.rows);
   const plugins = useResourceTable({
     rows: table.rows,
@@ -62,82 +42,25 @@ export function ResourceTable({
     disabled,
     showActions,
   });
-  if (table.rows.length === 0) return emptyState;
-  if (showActions)
-    columns.push({
-      key: ACTION_COLUMN_KEY,
-      header: '',
-      width: pixel(210),
-      renderCell: (item) => (
-        <ActionList
-          actions={item.actions}
-          onAction={onAction}
-          disabled={disabled}
-          moreLabel={ui.moreActions}
-          align="end"
-        />
-      ),
-    });
   return (
-    <>
-      <Table
-        density={view.density}
-        plugins={{
-          ...plugins,
-          sort: {
-            ...plugins.sort,
-            transformHeaderCell: (props, column, index, columns) => {
-              if (
-                !column.sortable &&
-                effectiveSort?.key != null &&
-                dataColumnKey(effectiveSort.key) === column.key
-              ) {
-                // A trusted default can target a visible column without enabling user sorting.
-                return {
-                  ...props,
-                  htmlProps: {
-                    ...props.htmlProps,
-                    'aria-sort':
-                      effectiveSort.direction === 'asc'
-                        ? 'ascending'
-                        : 'descending',
-                  },
-                  content: (
-                    <HStack gap={1}>
-                      {props.content}
-                      <Icon
-                        icon={
-                          effectiveSort.direction === 'asc'
-                            ? 'arrowUp'
-                            : 'arrowDown'
-                        }
-                        size="xsm"
-                        color="accent"
-                        aria-hidden
-                      />
-                    </HStack>
-                  ),
-                };
-              }
-              return (
-                plugins.sort.transformHeaderCell?.(
-                  props,
-                  column,
-                  index,
-                  columns,
-                ) ?? props
-              );
-            },
-          },
-        }}
-        data={table.rows}
-        columns={columns}
-        idKey="key"
-        rowCount={table.pagination.total}
-        rowIndexStart={
-          (table.pagination.page - 1) * table.pagination.perPage + 1
-        }
-      />
-    </>
+    <ResourceTableContent
+      table={table}
+      emptyState={emptyState}
+      density={view.density}
+      plugins={plugins}
+      rowActions={
+        showActions
+          ? (item) => (
+              <ActionList
+                actions={item.actions}
+                onAction={onAction}
+                disabled={disabled}
+                moreLabel={ui.moreActions}
+                align="end"
+              />
+            )
+          : undefined
+      }
+    />
   );
 }

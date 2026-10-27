@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Laraloop\Http;
+
+use Illuminate\Database\Eloquent\Model;
+use Laraloop\Actions\ActionPresenter;
+use Laraloop\Actions\Data\ActionData;
+use Laraloop\Panels\Panel;
+use Laraloop\Panels\PanelRegistry;
+use Laraloop\Relations\HasMany;
+use Laraloop\Resources\ResourceConfiguration;
+
+/** @internal Shared presentation for the requested record page, without loading tab datasets. */
+final class ResourceRecordData
+{
+    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceContext $context, private readonly ResourceAccess $access, private readonly PanelRegistry $panels, private readonly ActionPresenter $actions) {}
+
+    /** @param array<string, HasMany> $relations
+     * @return array<string, mixed> */
+    public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, array $relations, ?string $active = null): array
+    {
+        $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => $this->context->url($panel, $config, 'show', $record)]];
+        foreach ($relations as $relation) {
+            $child = $this->panels->resolveResource($panel->key(), $relation->resourceClass(), $relation->registration());
+            if ($this->access->allows('viewAny', $child->resource->model())) {
+                $tabs[] = ['key' => 'relation:'.$relation->name, 'label' => $relation->getLabel(), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $relation->name)];
+            }
+        }
+
+        return [
+            ...$this->pages->forResource($panel, $config),
+            'recordKey' => (string) $record->getRouteKey(),
+            'recordNavigation' => ['items' => $tabs, 'activeKey' => $active === null ? 'details' : 'relation:'.$active],
+            'links' => ['index' => $this->context->url($panel, $config, 'index')],
+            'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->forPage($config->resource->actionDefinitions(), $panel, $config, 'detail', 'record', $record)), 'bulk' => []],
+        ];
+    }
+}

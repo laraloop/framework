@@ -12,6 +12,10 @@ export type PageProps = {
   };
   resource: { key: string; label: string };
   ui: {
+    recordNavigation: string;
+    relationEmpty: string;
+    relationEmptyDescription: string;
+    relationInvalidDescription: string;
     colorMode: string;
     lightMode: string;
     darkMode: string;
@@ -68,4 +72,12 @@ export type PageProps = {
   };
   links: { index: string };
   actions: { header: ActionData[]; bulk: ActionData[] };
+};
+
+export type RecordPageProps = PageProps & {
+  recordKey: string;
+  recordNavigation: {
+    items: { key: string; label: string; url: string }[];
+    activeKey: string;
+  };
 };

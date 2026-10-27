@@ -51,6 +51,6 @@ class PostResource extends Resource
 
     public function detail(): Detail
     {
-        return Detail::make()->entries([TextEntry::make('title'), DateEntry::make('published_on'), BooleanEntry::make('is_featured')]);
+        return Detail::make()->schema([TextEntry::make('title'), DateEntry::make('published_on'), BooleanEntry::make('is_featured')]);
     }
 }

@@ -6,12 +6,12 @@ namespace Laraloop\Details\Data;
 
 final class DetailData
 {
-    /** @param list<EntryData> $entries */
-    public function __construct(public array $entries) {}
+    /** @param list<array<string, mixed>> $schema */
+    public function __construct(public array $schema) {}
 
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return ['entries' => array_map(fn (EntryData $entry) => $entry->toArray(), $this->entries)];
+        return ['schema' => $this->schema];
     }
 }

@@ -19,7 +19,7 @@ use Laraloop\Tables\Query\TableQuery;
 
 final class ResourceController
 {
-    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions) {}
+    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions, private readonly ResourceRecordData $records) {}
 
     private function record(Request $request, ResourceConfiguration $config, string $ability): Model
     {
@@ -68,11 +68,8 @@ final class ResourceController
         $record = $this->record($request, $config, 'view');
 
         return Inertia::render('ResourceDetail', [
-            ...$this->pages->forResource($panel, $config),
-            'recordKey' => (string) $record->getRouteKey(),
+            ...$this->records->forRecord($panel, $config, $record, $config->resource->relationDefinitions()),
             'detail' => $config->resource->detail()->toData($record)->toArray(),
-            'links' => ['index' => $this->context->url($panel, $config, 'index')],
-            'actions' => $this->pageActions($panel, $config, 'detail', $record),
         ]);
     }
 

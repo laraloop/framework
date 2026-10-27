@@ -11,6 +11,7 @@ use Laraloop\Http\ActionFormController;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
+use Laraloop\Http\ResourceRelationController;
 use Laraloop\Panels\PanelRegistry;
 
 final class LaraloopServiceProvider extends ServiceProvider
@@ -46,6 +47,11 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_resource', $resource->key())
                             ->name($resource->routeName($panel->key(), $action));
                     }
+                    Route::get($base.'/{record}/{relation}', ResourceRelationController::class)
+                        ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
+                        ->defaults('_laraloop_panel', $panel->key())
+                        ->defaults('_laraloop_resource', $resource->key())
+                        ->name($resource->routeName($panel->key(), 'relation'));
                 }
             }
         });

@@ -9,6 +9,7 @@ use Laraloop\Actions\Action;
 use Laraloop\Details\Detail;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Table;
 
 abstract class Resource
@@ -72,6 +73,27 @@ abstract class Resource
         }
 
         return $actions;
+    }
+
+    /** @return list<HasMany> */
+    public function relations(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, HasMany> */
+    final public function relationDefinitions(): array
+    {
+        $relations = [];
+        foreach ($this->relations() as $relation) {
+            $relation->resourceClass();
+            if (isset($relations[$relation->name])) {
+                throw new \InvalidArgumentException('Duplicate relation name: '.$relation->name);
+            }
+            $relations[$relation->name] = $relation;
+        }
+
+        return $relations;
     }
 
     public function icon(): ?string
