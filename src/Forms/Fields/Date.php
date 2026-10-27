@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraloop\Forms\Fields;
 
+use Laraloop\Forms\FormContext;
 use Laraloop\Support\DateValue;
 
 class Date extends Field
@@ -13,7 +14,7 @@ class Date extends Field
         return 'date';
     }
 
-    protected function structuralRules(): array
+    protected function structuralRules(?FormContext $context = null): array
     {
         return ['date_format:Y-m-d'];
     }

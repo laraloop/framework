@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraloop\Forms\Fields;
 
+use Laraloop\Forms\FormContext;
+
 class Checkbox extends Field
 {
     public function type(): string
@@ -11,7 +13,7 @@ class Checkbox extends Field
         return 'checkbox';
     }
 
-    protected function structuralRules(): array
+    protected function structuralRules(?FormContext $context = null): array
     {
         return ['boolean'];
     }

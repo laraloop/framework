@@ -322,13 +322,78 @@ Fields add structural Laravel rules; `rules([...])` adds application rules. Flat
 supported. Text edits strings, Select uses string-valued options, Date uses `YYYY-MM-DD` or null,
 and Checkbox uses booleans. Text maps an initial null to an empty string. Laravel's normal
 empty-string normalization applies on submission. Only participating validated fields are assigned,
-through Eloquent attributes; the controller saves once after complete validation. The host remains
+through each field’s fill behavior; the controller saves once after complete validation. The host remains
 responsible for ownership/defaults, policies, casts and model events.
 
 CRUD validation uses normal Laravel/Inertia redirects and the `laraloopResource` error bag. The form retains invalid input, focuses the first
 invalid control, and resynchronizes with server-confirmed values after success. Switching panel,
 registration, operation or record creates a distinct form instance. Astryx owns native DateInput
 draft behavior; there is no general client validator or blur coordinator.
+
+## BelongsTo fields
+
+Resource Create/Edit forms can select a single related record using native Astryx Typeahead:
+
+```php
+use Laraloop\Forms\Fields\BelongsTo;
+
+BelongsTo::make('post') // Comment::post(), not the foreign-key column
+    ->label(__('Post'))
+    ->resource(PostResource::class)
+    ->titleAttribute('title')
+    ->descriptionAttribute('status')
+    ->placeholder(__('Search posts…'))
+    ->hasEntriesOnFocus()
+    ->query(fn ($query) => $query->where('status', 'published'))
+    ->rules(['required']);
+```
+
+Declare the Eloquent BelongsTo relationship on the source model and register the target Resource
+in the current Panel. Use `resource(PostResource::class, registration: 'editorial')` when the
+class has multiple registrations. Missing/ambiguous registrations, mismatched models and
+unsupported relations (including MorphTo) are configuration errors. `titleAttribute()` names
+a textual column; `descriptionAttribute()` optionally resolves text or null for result items.
+`description()` and `labelTooltip()` remain the field's own metadata.
+
+Optional settings are `minQueryLength(1)`, `debounceMs(150)`, `optionsLimit(10)` and
+`hasEntriesOnFocus(false)` with these defaults. Limits and minimum query length must be positive;
+debounce may be zero. Empty-query bootstrap is enabled only by `hasEntriesOnFocus()`. The server
+limits results and checks the minimum length independently of browser input. Native Typeahead
+owns debounce, loading, clearing, keyboard interactions and lookup failures; there is no custom
+network feedback or retry. Free text does not assign a record.
+
+The native relation builder preserves explicit Eloquent conditions, eager loading and scope
+removals. The target registration's common query runs before the local field query; Index
+criteria are not inherited. Callback return values are ignored. Group `orWhere` clauses with
+`where(function (...) { ... })` to preserve other conditions. Results are ordered by configured
+orders, then title and owner key. Only the title is searched.
+
+The Form stores the relation's owner key as a string or null, independently of route keys and
+foreign-key names. Lookup and new assignments require target policy/list access and the same
+candidate scope; neither target `update` nor per-record `view` filters options. Source Create/Edit
+access is checked separately. Laravel validates every submitted new choice, including forged IDs.
+Use `rules(['nullable'])` only if the host schema permits clearing the foreign key.
+
+In Edit, the persisted choice remains visible even when excluded by the local candidate filter.
+If common scope or target access prevents reading it, a translated generic label replaces its
+content. Submitting that same persisted key preserves the association; application validation
+still applies. This exception never applies to Create defaults or client-supplied initial values.
+Eloquent associates/dissociates the source model; the ordinary controller saves it once, without
+saving the target. An omitted optional field leaves its existing value unchanged.
+
+The backend generates a context-specific `optionsUrl` and `selectedOption` in field props.
+`GET /{panel}/{resource}/_fields/{field}/options` accepts `operation`, the source `record` route key
+for Edit, and optional string `q` (up to 500 characters), returning `{items: [...]}`. Unknown,
+excluded or non-searchable fields return 404. Caller-supplied limits or target configuration do
+not expand the PHP definition. `BelongsToOption` and `BelongsToProps` are exported TypeScript types.
+
+`FormContext` also carries optional `request`, `panel` and `resource` for Resource CRUD.
+Field extensions may accept `?FormContext $context = null` in `props()`, `structuralRules()`,
+`validationRules()` and `toData()`; update overridden signatures accordingly. `getLabel()` reads
+the label without serialization, and `Form::fields($context)` returns participating leaves without
+preparing presentation props. A searchable extension implements the small `ProvidesOptions`
+interface. No new Field type checks are required in Form. BelongsTo requires the Resource context;
+Action parameters, inline creation and other relationship types are outside this release.
 
 ## Frontend and separate host pages
 

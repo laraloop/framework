@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Forms\Fields;
 
 use Illuminate\Validation\Rule;
+use Laraloop\Forms\FormContext;
 
 class Select extends Field
 {
@@ -24,12 +25,12 @@ class Select extends Field
         return 'select';
     }
 
-    protected function structuralRules(): array
+    protected function structuralRules(?FormContext $context = null): array
     {
         return ['string', Rule::in(array_keys($this->options))];
     }
 
-    protected function props(): array
+    protected function props(?FormContext $context = null): array
     {
         $options = [];
         foreach ($this->options as $value => $label) {

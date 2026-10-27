@@ -33,11 +33,11 @@ final class Form
     }
 
     /** @return array{schema: list<array<string, mixed>>, fields: list<Field>} */
-    private function prepare(FormContext $context): array
+    private function prepare(FormContext $context, bool $serialize = false): array
     {
         $fields = [];
         $names = [];
-        $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', false, $names, $fields);
+        $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', false, $names, $fields, $serialize);
 
         return ['schema' => $schema, 'fields' => $fields];
     }
@@ -46,7 +46,7 @@ final class Form
      * @param array<string, true> $names
      * @param list<Field> $fields
      * @return list<array<string, mixed>> */
-    private function walk(array $nodes, FormContext $context, string $path, string $parent, bool $insideTab, array &$names, array &$fields): array
+    private function walk(array $nodes, FormContext $context, string $path, string $parent, bool $insideTab, array &$names, array &$fields, bool $serialize): array
     {
         if (! array_is_list($nodes)) {
             throw new InvalidArgumentException("{$path} must be an ordered list.");
@@ -73,7 +73,7 @@ final class Form
                     throw new InvalidArgumentException("{$location}: _action is reserved for action errors.");
                 }
                 $fields[] = $node;
-                $data[] = ['kind' => 'field', ...$node->toData()->toArray()];
+                $data[] = $serialize ? ['kind' => 'field', ...$node->toData($context)->toArray()] : ['kind' => 'field'];
 
                 continue;
             }
@@ -93,7 +93,7 @@ final class Form
                 $node instanceof Tab => ['kind' => 'tab', 'key' => $node->key, 'label' => $node->getLabel()],
                 $node instanceof FormLayout => ['kind' => 'form-layout', 'direction' => $node->getDirection()],
             };
-            $children = $this->walk($node->getSchema(), $context, "{$location}.schema", $definition['kind'], $insideTab || $node instanceof Tab, $names, $fields);
+            $children = $this->walk($node->getSchema(), $context, "{$location}.schema", $definition['kind'], $insideTab || $node instanceof Tab, $names, $fields, $serialize);
             if ($children !== []) {
                 if ($node instanceof Grid) {
                     $onlyFields = count(array_filter($children, fn (array $child) => $child['kind'] === 'field')) === count($children);
@@ -106,10 +106,16 @@ final class Form
         return $data;
     }
 
+    /** @return list<Field> */
+    public function fields(FormContext $context): array
+    {
+        return $this->prepare($context)['fields'];
+    }
+
     /** @param array<string, mixed>|null $values */
     public function toData(FormContext $context, ?array $values = null): FormData
     {
-        $definition = $this->prepare($context);
+        $definition = $this->prepare($context, true);
         $prepared = [];
         foreach ($definition['fields'] as $field) {
             $prepared[$field->name] = $values !== null || $context->record === null
@@ -127,8 +133,8 @@ final class Form
         $rules = [];
         $labels = [];
         foreach ($this->prepare($context)['fields'] as $field) {
-            $rules[$field->name] = $field->validationRules();
-            $labels[$field->name] = $field->toData()->label;
+            $rules[$field->name] = $field->validationRules($context);
+            $labels[$field->name] = $field->getLabel();
         }
 
         return Validator::make($input, $rules, [], $labels)->validate();

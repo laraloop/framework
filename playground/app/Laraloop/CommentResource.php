@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace App\Laraloop;
 
 use App\Models\Comment;
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
 use Laraloop\Details\Entries\TextEntry;
+use Laraloop\Forms\Fields\BelongsTo;
+use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\Tab;
+use Laraloop\Layouts\Tabs;
 use Laraloop\Resources\Resource;
 use Laraloop\Tables\Columns\DateColumn;
 use Laraloop\Tables\Columns\TextColumn;
@@ -30,6 +37,11 @@ class CommentResource extends Resource
         return __('Comments');
     }
 
+    public function actions(): array
+    {
+        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit')];
+    }
+
     public function table(): Table
     {
         return Table::make()->columns([
@@ -45,6 +57,19 @@ class CommentResource extends Resource
 
     public function form(FormContext $context): Form
     {
-        return Form::make();
+        return Form::make()->schema([
+            Tabs::make('comment')->schema([
+                Tab::make('content')->label(__('Content'))->schema([
+                    Text::make('body')->label(__('Comment'))->rules(['required', 'max:1000']),
+                ]),
+                Tab::make('post')->label(__('Post'))->schema([
+                    BelongsTo::make('post')->label(__('Post'))->resource(PostResource::class)
+                        ->titleAttribute('title')->descriptionAttribute('status')
+                        ->description(__('Choose a published post.'))->labelTooltip(__('Only posts available in this panel can be selected.'))
+                        ->placeholder(__('Search posts…'))->hasEntriesOnFocus()
+                        ->query(fn ($query) => $query->where('status', 'published'))->rules(['required']),
+                ]),
+            ]),
+        ]);
     }
 }

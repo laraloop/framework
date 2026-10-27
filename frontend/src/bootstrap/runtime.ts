@@ -1,5 +1,6 @@
 import { createRegistries } from './registry';
 import type { RegistryConfigurator } from './registry';
+import { BelongsToField } from '../forms/fields/BelongsToField';
 import { TextField } from '../forms/fields/TextField';
 import { SelectField } from '../forms/fields/SelectField';
 import { DateField } from '../forms/fields/DateField';
@@ -14,6 +15,7 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerField('belongs-to', { form: BelongsToField });
   registry.registerField('text', { form: TextField });
   registry.registerField('select', { form: SelectField });
   registry.registerField('date', { form: DateField });

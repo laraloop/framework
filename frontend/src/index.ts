@@ -2,6 +2,8 @@ import './style.css';
 export { createLaraloopApp } from './bootstrap/createLaraloopApp';
 export type { RegistryConfigurator } from './bootstrap/registry';
 export type {
+  BelongsToOption,
+  BelongsToProps,
   FieldData,
   FieldValue,
   FormData,

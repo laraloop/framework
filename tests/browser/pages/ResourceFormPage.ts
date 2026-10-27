@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
   constructor(readonly page: Page) {}
   tab(label: string) {
@@ -19,6 +19,35 @@ export class ResourceFormPage {
       .filter({ hasText: label })
       .locator('.astryx-icon')
       .hover();
+  }
+  relationInput(label: string) {
+    return this.page.getByRole('combobox', { name: label, exact: true });
+  }
+  async searchRelation(label: string, query: string) {
+    const input = this.relationInput(label);
+    const token = input.locator('..').getByRole('button');
+    if (await token.count()) {
+      const currentLabel = await token.innerText();
+      await token.click();
+      // Native token editing fills the input on the next animation frame.
+      await expect(input).toHaveValue(currentLabel);
+    }
+    await input.fill(query);
+  }
+  relationOption(title: string) {
+    return this.page
+      .getByRole('option')
+      .filter({ has: this.page.getByText(title, { exact: true }) });
+  }
+  async chooseRelation(title: string) {
+    await this.relationOption(title).click();
+  }
+  async clearRelation(label: string) {
+    await this.surface
+      .locator('.astryx-field')
+      .filter({ has: this.relationInput(label) })
+      .getByRole('button', { name: 'Clear selection', exact: true })
+      .click();
   }
   get status() {
     return this.page.getByRole('combobox', { name: 'Status', exact: true });

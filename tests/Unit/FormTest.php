@@ -139,7 +139,7 @@ class FormTest extends TestCase
     {
         $field = new class('title') extends Text
         {
-            protected function props(): array
+            protected function props(?FormContext $context = null): array
             {
                 return ['description' => 'Extension description', 'labelTooltip' => 'Extension tooltip', 'rows' => 3];
             }
@@ -166,6 +166,29 @@ class FormTest extends TestCase
         $this->assertSame(['end', 'center', 'stretch'], array_column($edit, 'align'));
         $this->assertSame(['minWidth' => 220, 'repeat' => 'fit'], $edit[0]['columns']);
         $this->assertSame('stretch', $form->toData(new FormContext('create', new Post))->schema[0]['align']);
+    }
+
+    public function test_leaf_collection_validation_and_fill_do_not_serialize_presentation(): void
+    {
+        $field = new class('title') extends Text
+        {
+            public int $presentations = 0;
+
+            protected function props(?FormContext $context = null): array
+            {
+                $this->presentations++;
+
+                return ['operation' => $context?->operation];
+            }
+        };
+        $form = Form::make()->schema([Section::make('main')->schema([$field->label('Title')->rules(['required'])])]);
+        $context = new FormContext('edit', new Post);
+        $this->assertSame([$field], $form->fields($context));
+        $data = $form->validate($context, ['title' => 'Saved']);
+        $form->fill($context, $data);
+        $this->assertSame(0, $field->presentations);
+        $this->assertSame('edit', $form->toData($context)->schema[0]['schema'][0]['props']->operation);
+        $this->assertSame(1, $field->presentations);
     }
 
     public function test_action_error_name_is_reserved(): void

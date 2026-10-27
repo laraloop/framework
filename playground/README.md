@@ -382,3 +382,26 @@ and horizontal-labels using the same Field renderers. The ordinary demo uses res
 because horizontal intentionally does not wrap. The Action suite exercises the shared schema
 composer in parameter dialogs. See the [010 report](../../specs/010-form-layouts/review.md) for
 executed checks, manual additions and independent/UI review status.
+
+## Comment → Post selector
+
+Comments now has Create/Edit page actions and a structured form with Content and Post tabs.
+The Post Typeahead searches published posts within the current user's registered Post scope,
+showing the title and publication status. The host assigns Comment ownership and a UUID slug
+on creation; those attributes and moderation flags are not editable form inputs.
+
+Open `/admin/comments/create`, enter a comment, select a published post and save. Edit shows
+the persisted selection even if it is now a draft; such a draft cannot be newly selected.
+The source Comment keeps its own slug when its Post changes. No manual migration or seeder
+is needed for this feature: existing manual records are preserved.
+
+The isolated `BelongsToSeeder` composes the existing relation scenario, including more than ten
+published candidates and `/admin/comments/belongs-to-draft/edit` linked to Foundation post 01.
+Search for Foundation post 30 to find a candidate beyond the initial ten. Empty the Post or
+Comment and submit to inspect Laravel errors, tab revelation, focus and retained selection.
+This seeder refuses non-browser database targets. Use the verified fixture workflow above;
+never seed/reset the manual database for these checks. A running isolated preview must be
+coordinated before test fixture resets. The three BelongsTo journeys reuse ResourceFormPage.
+
+See the [011 delivery report](../../specs/011-belongs-to/review.md) for executed checks, preview
+addresses and the pending independent/UI review.

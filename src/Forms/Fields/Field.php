@@ -85,23 +85,28 @@ abstract class Field
     abstract public function type(): string;
 
     /** @return list<mixed> */
-    abstract protected function structuralRules(): array;
+    abstract protected function structuralRules(?FormContext $context = null): array;
 
     /** @return list<mixed> */
-    public function validationRules(): array
+    public function validationRules(?FormContext $context = null): array
     {
-        return [...$this->rules, ...$this->structuralRules()];
+        return [...$this->rules, ...$this->structuralRules($context)];
     }
 
     /** @return array<string, mixed> */
-    protected function props(): array
+    protected function props(?FormContext $context = null): array
     {
         return [];
     }
 
-    public function toData(): FieldData
+    public function toData(?FormContext $context = null): FieldData
     {
-        return new FieldData($this->name, $this->type(), $this->label ?? $this->name, [...$this->props(), ...$this->metadata]);
+        return new FieldData($this->name, $this->type(), $this->getLabel(), [...$this->props($context), ...$this->metadata]);
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label ?? $this->name;
     }
 
     public function resolve(Model $record): mixed

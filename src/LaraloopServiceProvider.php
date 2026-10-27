@@ -11,6 +11,7 @@ use Laraloop\Http\ActionFormController;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
+use Laraloop\Http\ResourceFieldOptionsController;
 use Laraloop\Http\ResourceRelationController;
 use Laraloop\Panels\PanelRegistry;
 
@@ -33,7 +34,7 @@ final class LaraloopServiceProvider extends ServiceProvider
             foreach ($panels->all() as $panel) {
                 foreach ($panels->resources($panel->key()) as $resource) {
                     $base = '/'.$panel->path().'/'.$resource->slug();
-                    foreach ([['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
+                    foreach ([['GET', '/_fields/{field}/options', ResourceFieldOptionsController::class, 'fields.options'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
                         Route::match([$verb], $base.$suffix, $controller)
                             ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())

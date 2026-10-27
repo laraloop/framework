@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraloop\Forms\Fields;
 
+use Laraloop\Forms\FormContext;
+
 class Text extends Field
 {
     public function type(): string
@@ -11,7 +13,7 @@ class Text extends Field
         return 'text';
     }
 
-    protected function structuralRules(): array
+    protected function structuralRules(?FormContext $context = null): array
     {
         return ['string'];
     }

@@ -78,19 +78,19 @@ final class ResourceController
         [$panel, $config] = $this->context->resolve($request);
         $this->access->authorize('create', $config->resource->model());
 
-        return $this->formPage($panel, $config, new ($config->resource->model()), 'create');
+        return $this->formPage($request, $panel, $config, new ($config->resource->model()), 'create');
     }
 
     public function edit(Request $request): Response
     {
         [$panel, $config] = $this->context->resolve($request);
 
-        return $this->formPage($panel, $config, $this->record($request, $config, 'update'), 'edit');
+        return $this->formPage($request, $panel, $config, $this->record($request, $config, 'update'), 'edit');
     }
 
-    private function formPage(Panel $panel, ResourceConfiguration $config, Model $record, string $operation): Response
+    private function formPage(Request $request, Panel $panel, ResourceConfiguration $config, Model $record, string $operation): Response
     {
-        $context = new FormContext($operation, $record);
+        $context = new FormContext($operation, $record, $request, $panel, $config);
         $form = $operation === 'create' ? $config->resource->createForm($context) : $config->resource->editForm($context);
 
         return Inertia::render('ResourceForm', [
@@ -113,7 +113,7 @@ final class ResourceController
         [$panel, $config] = $this->context->resolve($request);
         $this->access->authorize('create', $config->resource->model());
         $record = new ($config->resource->model());
-        $context = new FormContext('create', $record);
+        $context = new FormContext('create', $record, $request, $panel, $config);
         $form = $config->resource->createForm($context);
         try {
             $validated = $form->validate($context, $request->all());
@@ -131,7 +131,7 @@ final class ResourceController
     {
         [$panel, $config] = $this->context->resolve($request);
         $record = $this->record($request, $config, 'update');
-        $context = new FormContext('edit', $record);
+        $context = new FormContext('edit', $record, $request, $panel, $config);
         $form = $config->resource->editForm($context);
         try {
             $validated = $form->validate($context, $request->all());

@@ -58,3 +58,18 @@ export type FieldRendererProps<
   error?: string;
   disabled: boolean;
 };
+
+export type BelongsToOption = {
+  id: string;
+  label: string;
+  auxiliaryData?: { description: string };
+};
+export type BelongsToProps = {
+  optionsUrl: string;
+  selectedOption: BelongsToOption | null;
+  placeholder: string;
+  minQueryLength: number;
+  debounceMs: number;
+  maxMenuItems: number;
+  hasEntriesOnFocus: boolean;
+};
