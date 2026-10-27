@@ -39,7 +39,7 @@ class CommentResource extends Resource
 
     public function actions(): array
     {
-        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit')];
+        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton()->onPages('index', 'edit'), EditAction::make()->icon('laraloop:edit')];
     }
 
     public function table(): Table

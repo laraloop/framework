@@ -15,6 +15,7 @@ use InvalidArgumentException;
 use Laraloop\Forms\BelongsToQuery;
 use Laraloop\Forms\Contracts\ProvidesOptions;
 use Laraloop\Forms\FormContext;
+use Laraloop\Http\ResourceAccess;
 use Laraloop\Resources\Resource;
 
 class BelongsTo extends Field implements ProvidesOptions
@@ -208,10 +209,35 @@ class BelongsTo extends Field implements ProvidesOptions
             if ($context?->operation === 'edit' && $context->record !== null && $this->unchanged($context->record, $value)) {
                 return;
             }
-            if (! is_string($value) || ! $query->allowed() || ! $query->query()->where($query->relationship->getQualifiedOwnerKeyName(), $value)->exists()) {
+            $candidate = is_string($value) && $query->allowed()
+                ? $query->query()->where($query->relationship->getQualifiedOwnerKeyName(), $value)->first() : null;
+            if ($candidate === null) {
                 $fail(__('The selected :attribute is invalid.', ['attribute' => $this->getLabel()]));
+
+                return;
+            }
+            // Related already authorizes the concrete parent; the inverse may load its base model.
+            if ($context !== null && $this->isFixed($context)) {
+                return;
+            }
+            $decision = app(ResourceAccess::class)->additionDecision($candidate, $query->relationship->getChild()::class);
+            if ($decision->denied()) {
+                $fail(ResourceAccess::message($decision));
             }
         }];
+    }
+
+    /** @internal Verify a fixed Create parent without interpreting application validation rules. */
+    public function allowsFixedParent(FormContext $context): bool
+    {
+        $query = $this->queryContext($context);
+
+        return $query->allowed() && $query->query()->where($query->relationship->getQualifiedOwnerKeyName(), $this->resolve($query->relationship->getChild()))->exists();
+    }
+
+    private function isFixed(FormContext $context): bool
+    {
+        return $context->record !== null && ($context->relation?->isInverse($this, $context->record) ?? false);
     }
 
     public function fill(Model $record, mixed $value): void
@@ -259,8 +285,17 @@ class BelongsTo extends Field implements ProvidesOptions
             $parameters['record'] = $context->record->getRouteKey();
         }
 
+        if ($context->relation !== null) {
+            unset($parameters['record']);
+            if ($context->operation === 'edit') {
+                $parameters['related_record'] = $context->record->getRouteKey();
+            }
+        }
+
         return [
-            'optionsUrl' => route($context->resource->routeName($context->panel->key(), 'fields.options'), $parameters, false),
+            'optionsUrl' => $context->relation?->url('fields.options', extra: $parameters)
+                ?? route($context->resource->routeName($context->panel->key(), 'fields.options'), $parameters, false),
+            'isDisabled' => $this->isFixed($context),
             'selectedOption' => $selected,
             'placeholder' => $this->placeholder ?? __('Search…'),
             'minQueryLength' => $this->minQueryLength,
@@ -272,6 +307,9 @@ class BelongsTo extends Field implements ProvidesOptions
 
     public function options(FormContext $context, string $query): array
     {
+        if ($this->isFixed($context)) {
+            return [];
+        }
         $source = $this->queryContext($context);
         $source->authorize();
         $query = trim($query);

@@ -37,8 +37,8 @@ function FormInstance(page: Props) {
       actions={
         <>
           <Button
-            label={page.ui.index}
-            href={page.links.index}
+            label={page.links.back?.label ?? page.ui.index}
+            href={page.links.back?.url ?? page.links.index}
             as={Link}
             variant="secondary"
           />

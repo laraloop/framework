@@ -1,6 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
   constructor(readonly page: Page) {}
+  async back(label: string) {
+    const link = this.page
+      .getByRole('group', { name: 'Page actions', exact: true })
+      .getByRole('link', { name: label, exact: true });
+    const url = await link.getAttribute('href');
+    await link.click();
+    if (url) await this.page.waitForURL(url);
+  }
   tab(label: string) {
     return this.page.getByRole('tab', { name: new RegExp(`^${label}(?::|$)`) });
   }

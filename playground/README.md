@@ -404,4 +404,35 @@ never seed/reset the manual database for these checks. A running isolated previe
 coordinated before test fixture resets. The three BelongsTo journeys reuse ResourceFormPage.
 
 See the [011 delivery report](../../specs/011-belongs-to/review.md) for executed checks, preview
-addresses and the pending independent/UI review.
+addresses and independent/UI review status.
+
+## HasMany CRUD
+
+Related posts → Comments inherits Create/View/Edit from CommentResource. Create is in the tab
+toolbar; the parent header still edits/features the Post. Comments awaiting review overrides
+the list with View only. The Comment form keeps its Content/Post tabs: in the contextual flow,
+Post is selected and disabled. Save and cancel return to the relation with its defaults; list
+criteria are not carried into CRUD URLs. View/Edit use the Comment slug under the parent's route.
+
+`PostPolicy::addComment()` demonstrates an application rule: featured posts reject a new Comment
+with the public message “Comments are closed for featured posts.” This applies to both related
+Create and a new association selected in the ordinary Comment form. Changing an existing Comment
+without changing its Post remains allowed. The Typeahead still lists candidates independently
+of this addition decision.
+
+For isolated review, use `HasManyActionsSeeder` through the verified Artisan workflow above,
+replacing `--seeder=DetailRelationsSeeder`. It composes BelongsToSeeder, makes the long-title
+Related post published/unfeatured and adds “Comments closed example”. BelongsToSeeder uses
+unfeatured posts so its selector journeys remain independent of the demonstration denial.
+Neither seeder may target the manual database. No new migration is required.
+
+On port 8011, sign in as `editor@example.test` / `password`, open `/admin/related-posts`, then the
+“Detail example…” record and Comments. Change sort/page size, open Create, leave Comment empty
+to inspect validation, then fill and save. The new Comment is unapproved by the host default:
+find it in Comments awaiting review, not in the approved list. View/Edit Comment 06 in Comments
+to try refresh, return and Save. In `/admin/comments/create`, select “Comments closed example”
+to inspect the addition denial and retained form values.
+
+Three HasMany journeys reuse the existing fixture and page objects; authorization and native
+Eloquent configuration are covered in PHP. See the [012 report](../../specs/012-hasmany-actions/review.md)
+for executed checks, preserved environments, preview and pending independent/Human UI reviews.

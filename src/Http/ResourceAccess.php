@@ -42,6 +42,22 @@ final class ResourceAccess
         return Response::deny(__('Not allowed'));
     }
 
+    /** @param class-string<Model> $relatedModel */
+    public function additionDecision(Model $parent, string $relatedModel): Response
+    {
+        $policy = $this->gate->getPolicyFor($parent);
+        if ($policy === null) {
+            return Response::deny(__('Not allowed'));
+        }
+        $ability = 'add'.class_basename($relatedModel);
+        $result = $this->gate->raw($ability, $parent);
+        if ($result !== null) {
+            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('Not allowed')));
+        }
+
+        return method_exists($policy, $ability) ? Response::deny(__('Not allowed')) : Response::allow();
+    }
+
     public static function message(Response $decision): string
     {
         $message = $decision->message();

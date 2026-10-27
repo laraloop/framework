@@ -44,7 +44,7 @@ export function BelongsToField({
           description={item.auxiliaryData?.description}
         />
       )}
-      isDisabled={disabled}
+      isDisabled={disabled || field.props.isDisabled}
       aria-invalid={error ? true : undefined}
       status={error ? { type: 'error', message: error } : undefined}
       width="100%"

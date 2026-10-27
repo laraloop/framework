@@ -10,6 +10,12 @@ export class ResourceRelationPage {
       exact: true,
     });
   }
+  async create() {
+    const link = this.page.getByRole('link', { name: 'Create', exact: true });
+    const url = await link.getAttribute('href');
+    await link.click();
+    if (url) await this.page.waitForURL(url);
+  }
   async sort(column: string) {
     await this.page
       .getByRole('button', { name: new RegExp(`^Sort by ${column}(,|$)`) })

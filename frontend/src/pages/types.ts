@@ -72,7 +72,7 @@ export type PageProps = {
     moveUp: string;
     moveDown: string;
   };
-  links: { index: string };
+  links: { index: string; back?: { label: string; url: string } };
   actions: { header: ActionData[]; bulk: ActionData[] };
 };
 

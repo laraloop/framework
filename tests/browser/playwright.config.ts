@@ -5,6 +5,7 @@ export default defineConfig({
     'foundation.spec.ts',
     'form-layouts.spec.ts',
     'belongs-to.spec.ts',
+    'hasmany-actions.spec.ts',
     'detail-relations.spec.ts',
     'table-query.spec.ts',
     'resource-actions.spec.ts',

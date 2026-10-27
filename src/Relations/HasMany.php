@@ -9,12 +9,39 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Resources\Resource;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Table;
 
 final class HasMany
 {
+    /** @var array<string, Action>|null */
+    private ?array $actionOverride = null;
+
+    /** @param list<Action> $actions */
+    public function actions(array $actions): self
+    {
+        foreach ($actions as $action) {
+            if (! $action instanceof CreateAction && ! $action instanceof ViewAction && ! $action instanceof EditAction) {
+                throw new InvalidArgumentException('HasMany actions support only Create, View and Edit presets.');
+            }
+        }
+        $this->actionOverride = Action::definitions($actions);
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function actionDefinitions(ResourceConfiguration $config): array
+    {
+        return $this->actionOverride ?? array_filter($config->resource->actionDefinitions(),
+            fn (Action $action) => $action instanceof CreateAction || $action instanceof ViewAction || $action instanceof EditAction);
+    }
+
     private ?string $label = null;
 
     /** @var class-string<\Laraloop\Resources\Resource>|null */

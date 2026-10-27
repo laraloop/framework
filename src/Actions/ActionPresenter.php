@@ -9,6 +9,7 @@ use Laraloop\Actions\Data\ActionData;
 use Laraloop\Http\ResourceAccess;
 use Laraloop\Http\ResourceContext;
 use Laraloop\Panels\Panel;
+use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 
 final class ActionPresenter
@@ -17,7 +18,7 @@ final class ActionPresenter
 
     /** @param array<string, Action> $definitions
      * @return list<ActionData> */
-    public function forPage(array $definitions, Panel $panel, ResourceConfiguration $config, string $page, string $target, ?Model $record = null): array
+    public function forPage(array $definitions, Panel $panel, ResourceConfiguration $config, string $page, string $target, ?Model $record = null, ?RelationContext $relation = null): array
     {
         $result = [];
         foreach ($definitions as $action) {
@@ -25,12 +26,15 @@ final class ActionPresenter
                 continue;
             }
             $decision = $target === 'bulk' ? null : $this->access->decision($action->ability(), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            if ($relation !== null && $action instanceof CreateAction) {
+                $decision = $relation->createDecision();
+            }
             $denied = $decision?->denied() ?? false;
             if ($denied && (! $action->showsUnauthorized() || $decision->status() !== null)) {
                 continue;
             }
             $behavior = $action->isLink()
-                ? ['kind' => 'link', 'url' => $action->navigation() === null ? $action->destination($record) : $this->context->url($panel, $config, $action->navigation(), $record), 'visit' => $action->navigation() === null ? 'document' : 'inertia']
+                ? ['kind' => 'link', 'url' => $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record)), 'visit' => $action->navigation() === null ? 'document' : 'inertia']
                 : ['kind' => 'command', 'formUrl' => $action->hasForm() ? $this->context->url($panel, $config, 'actions.form', action: $action->name) : null, 'submitUrl' => $this->context->url($panel, $config, 'actions.execute', action: $action->name), 'dialog' => $action->dialog()];
             $result[] = new ActionData($action->presentation(), $behavior, $denied, $denied ? ResourceAccess::message($decision) : null, $record === null ? null : (string) $record->getRouteKey());
         }

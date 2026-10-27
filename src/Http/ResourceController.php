@@ -12,8 +12,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
+use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Notifications\Notification;
 use Laraloop\Panels\Panel;
+use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
 
@@ -21,22 +24,35 @@ final class ResourceController
 {
     public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions, private readonly ResourceRecordData $records) {}
 
-    private function record(Request $request, ResourceConfiguration $config, string $ability): Model
+    /** @return array{Panel, ResourceConfiguration, RelationContext|null} */
+    private function resolve(Request $request): array
     {
-        $record = $this->context->record($request, $config, (string) $request->route('record'));
+        if ($request->route('relation') !== null) {
+            $relation = RelationContext::resolve($request);
+
+            return [$relation->panel, $relation->resource, $relation];
+        }
+        [$panel, $config] = $this->context->resolve($request);
+
+        return [$panel, $config, null];
+    }
+
+    private function record(Request $request, ResourceConfiguration $config, string $ability, ?RelationContext $relation = null): Model
+    {
+        $record = $relation?->record((string) $request->route('relatedRecord')) ?? $this->context->record($request, $config, (string) $request->route('record'));
         $this->access->authorize($ability, $record);
 
         return $record;
     }
 
     /** @return array{header:list<array<string, mixed>>, bulk:list<array<string, mixed>>} */
-    private function pageActions(Panel $panel, ResourceConfiguration $config, string $page, ?Model $record = null): array
+    private function pageActions(Panel $panel, ResourceConfiguration $config, string $page, ?Model $record = null, ?RelationContext $relation = null): array
     {
-        $definitions = $config->resource->actionDefinitions();
+        $definitions = $relation?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions();
         $serialize = fn (array $actions) => array_values(array_map(fn (ActionData $action) => $action->toArray(), $actions));
 
         return [
-            'header' => $serialize($this->actions->forPage($definitions, $panel, $config, $page, $page === 'index' ? 'standalone' : 'record', $record)),
+            'header' => $serialize($this->actions->forPage($definitions, $panel, $config, $page, $page === 'index' ? 'standalone' : 'record', $record, $relation)),
             'bulk' => $page === 'index' ? $serialize($this->actions->forPage($definitions, $panel, $config, $page, 'bulk')) : [],
         ];
     }
@@ -64,83 +80,101 @@ final class ResourceController
 
     public function show(Request $request): Response
     {
-        [$panel, $config] = $this->context->resolve($request);
-        $record = $this->record($request, $config, 'view');
+        [$panel, $config, $relation] = $this->resolve($request);
+        $record = $this->record($request, $config, 'view', $relation);
 
         return Inertia::render('ResourceDetail', [
-            ...$this->records->forRecord($panel, $config, $record, $config->resource->relationDefinitions()),
+            ...$this->records->forRecord($panel, $config, $record, $relation === null ? $config->resource->relationDefinitions() : [], origin: $relation),
             'detail' => $config->resource->detail()->toData($record)->toArray(),
         ]);
     }
 
     public function create(Request $request): Response
     {
-        [$panel, $config] = $this->context->resolve($request);
+        [$panel, $config, $relation] = $this->resolve($request);
         $this->access->authorize('create', $config->resource->model());
 
-        return $this->formPage($request, $panel, $config, new ($config->resource->model()), 'create');
+        return $this->formPage($request, $panel, $config, $relation?->make() ?? new ($config->resource->model()), 'create', $relation);
     }
 
     public function edit(Request $request): Response
     {
-        [$panel, $config] = $this->context->resolve($request);
+        [$panel, $config, $relation] = $this->resolve($request);
 
-        return $this->formPage($request, $panel, $config, $this->record($request, $config, 'update'), 'edit');
+        return $this->formPage($request, $panel, $config, $this->record($request, $config, 'update', $relation), 'edit', $relation);
     }
 
-    private function formPage(Request $request, Panel $panel, ResourceConfiguration $config, Model $record, string $operation): Response
+    private function form(ResourceConfiguration $config, FormContext $context): Form
     {
-        $context = new FormContext($operation, $record, $request, $panel, $config);
-        $form = $operation === 'create' ? $config->resource->createForm($context) : $config->resource->editForm($context);
+        $resource = $config->resource;
+        $form = $context->operation === 'create' ? $resource->createForm($context) : $resource->editForm($context);
+        if ($context->operation === 'create') {
+            $context->relation?->createDecision($form, $context)->authorize();
+        }
+
+        return $form;
+    }
+
+    private function formPage(Request $request, Panel $panel, ResourceConfiguration $config, Model $record, string $operation, ?RelationContext $relation = null): Response
+    {
+        $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
+        $form = $this->form($config, $context);
+        $submit = $operation === 'create' ? 'store' : 'update';
+        $subject = $operation === 'create' ? null : $record;
+        $links = ['index' => $this->context->url($panel, $config, 'index')];
+        if ($relation !== null) {
+            $links['back'] = $relation->back();
+        }
 
         return Inertia::render('ResourceForm', [
             ...$this->pages->forResource($panel, $config),
-            'formKey' => $panel->key().'|'.$config->key().'|'.$operation.'|'.$record->getRouteKey(),
+            'formKey' => $panel->key().'|'.$config->key().'|'.($relation === null ? '' : $relation->formKey().'|').$operation.'|'.$record->getRouteKey(),
             'operation' => $operation,
             'recordKey' => $record->exists ? (string) $record->getRouteKey() : null,
             'form' => $form->toData($context)->toArray(),
-            'submit' => [
-                'method' => $operation === 'create' ? 'post' : 'patch',
-                'url' => $this->context->url($panel, $config, $operation === 'create' ? 'store' : 'update', $operation === 'create' ? null : $record),
-            ],
-            'links' => ['index' => $this->context->url($panel, $config, 'index')],
-            'actions' => $operation === 'edit' ? $this->pageActions($panel, $config, 'edit', $record) : ['header' => [], 'bulk' => []],
+            'submit' => ['method' => $operation === 'create' ? 'post' : 'patch', 'url' => $relation?->url($submit, $subject) ?? $this->context->url($panel, $config, $submit, $subject)],
+            'links' => $links,
+            'actions' => $operation === 'edit' ? $this->pageActions($panel, $config, 'edit', $record, $relation) : ['header' => [], 'bulk' => []],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        [$panel, $config] = $this->context->resolve($request);
-        $this->access->authorize('create', $config->resource->model());
-        $record = new ($config->resource->model());
-        $context = new FormContext('create', $record, $request, $panel, $config);
-        $form = $config->resource->createForm($context);
-        try {
-            $validated = $form->validate($context, $request->all());
-        } catch (ValidationException $exception) {
-            throw $exception->errorBag('laraloopResource');
-        }
-        $form->fill($context, $validated);
-        $record->save();
-        $canEdit = $this->access->allows('update', $record);
-
-        return redirect($this->context->url($panel, $config, $canEdit ? 'edit' : 'index', $canEdit ? $record : null));
+        return $this->save($request, 'create');
     }
 
     public function update(Request $request): RedirectResponse
     {
-        [$panel, $config] = $this->context->resolve($request);
-        $record = $this->record($request, $config, 'update');
-        $context = new FormContext('edit', $record, $request, $panel, $config);
-        $form = $config->resource->editForm($context);
+        return $this->save($request, 'edit');
+    }
+
+    private function save(Request $request, string $operation): RedirectResponse
+    {
+        [$panel, $config, $relation] = $this->resolve($request);
+        if ($operation === 'create') {
+            $this->access->authorize('create', $config->resource->model());
+            $record = $relation?->make() ?? new ($config->resource->model());
+        } else {
+            $record = $this->record($request, $config, 'update', $relation);
+        }
+        $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
+        $form = $this->form($config, $context);
+        $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
         try {
-            $validated = $form->validate($context, $request->all());
+            $validated = $form->validate($context, $input);
         } catch (ValidationException $exception) {
             throw $exception->errorBag('laraloopResource');
         }
         $form->fill($context, $validated);
-        $record->save();
+        if ($relation !== null) {
+            $relation->save($record);
+            Notification::make(__('Saved'))->success()->toast();
 
-        return redirect($this->context->url($panel, $config, 'edit', $record));
+            return redirect($relation->url('index'));
+        }
+        $record->save();
+        $canEdit = $operation === 'edit' || $this->access->allows('update', $record);
+
+        return redirect($this->context->url($panel, $config, $canEdit ? 'edit' : 'index', $canEdit ? $record : null));
     }
 }

@@ -57,7 +57,7 @@ const relatedIndex = '/_browser/panel/related-posts';
 const parentTitle =
   'Detail example with a long record key for responsive navigation and readable actions on narrow screens';
 
-test.describe('read-only related records', () => {
+test.describe('related records', () => {
   test.use({ seeder: 'DetailRelationsSeeder' });
   test('URL, sorting, pagination, tabs and child View keep distinct datasets', async ({
     page,
@@ -72,7 +72,9 @@ test.describe('read-only related records', () => {
     await expect(relation.rows).toHaveCount(10);
     await expect(relation.rows.first()).toContainText('Comment 01');
     await expect(
-      relation.rows.filter({ hasText: 'Comment 02' }).getByRole('link'),
+      relation.rows
+        .filter({ hasText: 'Comment 02' })
+        .getByRole('link', { name: 'View', exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(
@@ -84,7 +86,7 @@ test.describe('read-only related records', () => {
     await expect(page.locator('tbody').getByRole('button')).toHaveCount(0);
     await expect(
       page.locator('tbody').getByRole('link', { name: 'Edit', exact: true }),
-    ).toHaveCount(0);
+    ).toHaveCount(10);
     await relation.sort('Comment');
     await expect(relation.rows.first()).toContainText('Comment 31');
     await relation.next();
@@ -112,7 +114,7 @@ test.describe('read-only related records', () => {
     await expect(relation.rows).toHaveCount(10);
     expect(new URL(page.url()).search).toBe('');
     await relation.view('Comment 01');
-    await expect(page).toHaveURL('/_browser/panel/comments/comment-01');
+    await expect(page).toHaveURL(parentUrl + '/comments/comment-01');
     await expect(detailPage.value('Comment')).toContainText('Comment 01');
     await page.goBack();
     await expect(page).toHaveURL(parentUrl + '/comments');

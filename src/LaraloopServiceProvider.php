@@ -48,6 +48,18 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_resource', $resource->key())
                             ->name($resource->routeName($panel->key(), $action));
                     }
+                    Route::get($base.'/{record}/{relation}/_fields/{field}/options', ResourceFieldOptionsController::class)
+                        ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
+                        ->defaults('_laraloop_panel', $panel->key())
+                        ->defaults('_laraloop_resource', $resource->key())
+                        ->name($resource->routeName($panel->key(), 'relation.fields.options'));
+                    foreach ([['GET', '/create', 'create'], ['POST', '', 'store'], ['GET', '/{relatedRecord}/edit', 'edit'], ['GET', '/{relatedRecord}', 'show'], ['PATCH', '/{relatedRecord}', 'update']] as [$verb, $suffix, $action]) {
+                        Route::match([$verb], $base.'/{record}/{relation}'.$suffix, [ResourceController::class, $action])
+                            ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
+                            ->defaults('_laraloop_panel', $panel->key())
+                            ->defaults('_laraloop_resource', $resource->key())
+                            ->name($resource->routeName($panel->key(), 'relation.'.$action));
+                    }
                     Route::get($base.'/{record}/{relation}', ResourceRelationController::class)
                         ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
                         ->defaults('_laraloop_panel', $panel->key())

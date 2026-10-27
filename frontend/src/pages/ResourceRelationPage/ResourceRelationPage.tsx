@@ -1,4 +1,6 @@
-import { Button, EmptyState } from '@astryxdesign/core';
+import { Button, EmptyState, HStack, Toolbar } from '@astryxdesign/core';
+import { ActionList } from '../../actions/ActionList';
+import type { ActionData } from '../../actions/types';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ResourceRecordLayout } from '../../layout/ResourceRecordLayout/ResourceRecordLayout';
 import { RelationTable } from '../../tables/RelationTable';
@@ -8,7 +10,13 @@ import type { TableData } from '../../tables/types';
 import type { RelationQueryData } from './types';
 import type { RecordPageProps } from '../types';
 type Props = RecordPageProps & {
-  relation: { key: string; label: string; resourceKey: string; url: string };
+  relation: {
+    key: string;
+    label: string;
+    resourceKey: string;
+    url: string;
+    actions: ActionData[];
+  };
   table: TableData | null;
   tableQuery: RelationQueryData;
 };
@@ -59,10 +67,31 @@ function RelationInstance(page: Props) {
         )
       }
     >
+      {page.relation.actions.length > 0 && (
+        <Toolbar
+          label={page.ui.tableActions}
+          size="sm"
+          variant="transparent"
+          dividers={['bottom']}
+          startContent={
+            <HStack width="100%">
+              <ActionList
+                actions={page.relation.actions}
+                onAction={() => {}}
+                moreLabel={page.ui.actions}
+                overflowTrigger="label"
+                disabled={query.navigating}
+              />
+            </HStack>
+          }
+        />
+      )}
       {page.table ? (
         <RelationTable
           table={page.table}
           emptyState={empty}
+          moreLabel={page.ui.moreActions}
+          disabled={query.navigating}
           effectiveSort={page.tableQuery.effectiveSort}
           onSort={(sort) => query.visit({ sort })}
         />

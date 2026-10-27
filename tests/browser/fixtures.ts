@@ -13,7 +13,8 @@ type Fixtures = {
     | 'ResourceActionsSeeder'
     | 'ResponsiveShellSeeder'
     | 'DetailRelationsSeeder'
-    | 'BelongsToSeeder';
+    | 'BelongsToSeeder'
+    | 'HasManyActionsSeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;

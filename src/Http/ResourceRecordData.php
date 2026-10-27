@@ -10,6 +10,7 @@ use Laraloop\Actions\Data\ActionData;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Relations\HasMany;
+use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 
 /** @internal Shared presentation for the requested record page, without loading tab datasets. */
@@ -19,9 +20,9 @@ final class ResourceRecordData
 
     /** @param array<string, HasMany> $relations
      * @return array<string, mixed> */
-    public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, array $relations, ?string $active = null): array
+    public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, array $relations, ?string $active = null, ?RelationContext $origin = null): array
     {
-        $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => $this->context->url($panel, $config, 'show', $record)]];
+        $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => ($origin?->url('show', $record) ?? $this->context->url($panel, $config, 'show', $record))]];
         foreach ($relations as $relation) {
             $child = $this->panels->resolveResource($panel->key(), $relation->resourceClass(), $relation->registration());
             if ($this->access->allows('viewAny', $child->resource->model())) {
@@ -33,8 +34,8 @@ final class ResourceRecordData
             ...$this->pages->forResource($panel, $config),
             'recordKey' => (string) $record->getRouteKey(),
             'recordNavigation' => ['items' => $tabs, 'activeKey' => $active === null ? 'details' : 'relation:'.$active],
-            'links' => ['index' => $this->context->url($panel, $config, 'index')],
-            'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->forPage($config->resource->actionDefinitions(), $panel, $config, 'detail', 'record', $record)), 'bulk' => []],
+            'links' => ['index' => $this->context->url($panel, $config, 'index'), ...($origin === null ? [] : ['back' => $origin->back()])],
+            'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->forPage($origin?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions(), $panel, $config, 'detail', 'record', $record, $origin)), 'bulk' => []],
         ];
     }
 }

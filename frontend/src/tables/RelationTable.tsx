@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { HStack, Icon, IconButton } from '@astryxdesign/core';
-import { Link } from '@inertiajs/react';
+import { ActionList } from '../actions/ActionList';
 import { ResourceTableContent } from './ResourceTable/ResourceTableContent';
 import { useTableSort } from './ResourceTable/useTableSort';
 import { hasRowActions } from './columnIdentity';
@@ -12,8 +11,12 @@ export function RelationTable({
   emptyState,
   effectiveSort,
   onSort,
+  moreLabel,
+  disabled,
 }: {
   table: TableData;
+  moreLabel: string;
+  disabled: boolean;
   emptyState: ReactNode;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
@@ -24,27 +27,16 @@ export function RelationTable({
       table={table}
       emptyState={emptyState}
       plugins={{ sort }}
-      actionWidth={64}
       rowActions={
         hasRowActions(table.rows)
           ? (row) => (
-              <HStack hAlign="end">
-                {row.actions.map(
-                  (action) =>
-                    action.behavior.kind === 'link' && (
-                      <IconButton
-                        key={action.key}
-                        label={action.label}
-                        tooltip={action.label}
-                        icon={<Icon icon={action.icon ?? 'laraloop:view'} />}
-                        as={Link}
-                        href={action.behavior.url}
-                        size="sm"
-                        variant="ghost"
-                      />
-                    ),
-                )}
-              </HStack>
+              <ActionList
+                actions={row.actions}
+                onAction={() => {}}
+                moreLabel={moreLabel}
+                align="end"
+                disabled={disabled}
+              />
             )
           : undefined
       }

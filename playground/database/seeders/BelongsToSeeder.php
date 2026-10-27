@@ -16,6 +16,8 @@ class BelongsToSeeder extends Seeder
     {
         BrowserEnvironment::assertIsolated();
         $this->call(DetailRelationsSeeder::class);
+        // This isolated lookup scenario needs candidates open to new comments.
+        Post::query()->update(['is_featured' => false]);
         $editor = User::where('email', 'editor@example.test')->firstOrFail();
         $draft = Post::where('user_id', $editor->id)->where('title', 'Foundation post 01')->firstOrFail();
         Comment::create(['slug' => 'belongs-to-draft', 'user_id' => $editor->id, 'post_id' => $draft->id, 'body' => 'Linked to an existing draft', 'approved' => false]);

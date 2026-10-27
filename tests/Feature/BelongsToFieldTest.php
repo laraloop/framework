@@ -2,6 +2,7 @@
 
 namespace Laraloop\Tests\Feature;
 
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +21,7 @@ use Laraloop\Tests\Fixtures\LookupPolicy;
 use Laraloop\Tests\Fixtures\LookupProvider;
 use Laraloop\Tests\Fixtures\LookupResource;
 use Laraloop\Tests\Fixtures\Post;
+use Laraloop\Tests\Fixtures\PostPolicy;
 use Laraloop\Tests\Fixtures\PostResource;
 use Laraloop\Tests\Fixtures\RelationPost;
 use Laraloop\Tests\Fixtures\RelationResource;
@@ -67,6 +69,26 @@ class BelongsToFieldTest extends TestCase
     private function lookup(array $query = []): string
     {
         return '/lookup/comments/_fields/post/options?'.http_build_query(['operation' => 'create', ...$query]);
+    }
+
+    public function test_addition_denial_blocks_create_and_reparenting_but_not_unchanged_or_null(): void
+    {
+        $this->record(['title' => 'A', 'status' => 'published']);
+        $this->record(['title' => 'B', 'status' => 'published']);
+        $child = $this->comment();
+        Gate::policy(RelationPost::class, BelongsToAdditionPolicy::class);
+        $this->getJson($this->lookup(['q' => 'B']))->assertJsonPath('items.0.label', 'B');
+        $this->post('/lookup/comments', ['body' => 'Denied', 'post' => 'B'])->assertSessionHasErrors(['post' => 'Closed to new links'], errorBag: 'laraloopResource');
+        $url = '/lookup/comments/'.$child->slug;
+        $this->patch($url, ['body' => 'Denied', 'post' => 'B'])->assertSessionHasErrors(['post' => 'Closed to new links'], errorBag: 'laraloopResource');
+        $this->assertSame('Existing', $child->fresh()->body);
+        $this->assertSame('A', $child->fresh()->parent_title);
+        $this->patch($url, ['body' => 'Kept', 'post' => 'A'])->assertRedirect();
+        $this->assertSame('Kept', $child->fresh()->body);
+        LookupResource::$definition = Form::make()->schema([$this->field()->rules(['nullable'])]);
+        $this->patch($url, ['post' => null])->assertRedirect();
+        $this->assertNull($child->fresh()->parent_title);
+        $this->assertSame(1, LookupComment::count());
     }
 
     public function test_resource_create_edit_uses_owner_key_and_only_saves_the_comment(): void
@@ -262,5 +284,13 @@ class BelongsToFieldTest extends TestCase
         $this->page('/lookup/comments/'.$comment->slug.'/edit')->assertOk()->assertJsonPath('props.form.schema.0.schema.1.schema.0.props.selectedOption', ['id' => 'A', 'label' => 'Record unavailable']);
         $this->patch('/lookup/comments/'.$comment->slug, ['post' => 'A', 'body' => 'Kept'])->assertRedirect();
         $this->assertSame('A', $comment->fresh()->parent_title);
+    }
+}
+
+class BelongsToAdditionPolicy extends PostPolicy
+{
+    public function addLookupComment($user, $parent): Response
+    {
+        return Response::deny('Closed to new links');
     }
 }

@@ -65,6 +65,7 @@ export type BelongsToOption = {
   auxiliaryData?: { description: string };
 };
 export type BelongsToProps = {
+  isDisabled?: boolean;
   optionsUrl: string;
   selectedOption: BelongsToOption | null;
   placeholder: string;

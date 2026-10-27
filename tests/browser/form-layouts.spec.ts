@@ -233,8 +233,12 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  const dateBounds = (await formPage.date.boundingBox())!;
-  expect(dateBounds.x + dateBounds.width).toBeLessThanOrEqual(374);
+  await expect
+    .poll(async () => {
+      const dateBounds = (await formPage.date.boundingBox())!;
+      return dateBounds.x + dateBounds.width;
+    })
+    .toBeLessThanOrEqual(374);
   await shell.mode('Dark');
   await page.screenshot({
     path: 'apps/playground/storage/app/form-publication-mobile-dark.png',

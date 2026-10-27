@@ -19,7 +19,7 @@ class ResourceRelationsTest extends TestCase
         return Comment::create(['slug' => $slug, 'parent_title' => 'parent-key', 'tenant' => 1, 'body' => $slug, 'approved' => true, ...$attributes]);
     }
 
-    public function test_intersection_pagination_route_keys_and_read_only_view_actions(): void
+    public function test_intersection_pagination_route_keys_and_no_implicit_view_actions(): void
     {
         $this->actingAs($this->user());
         $this->record(['title' => 'parent-key']);
@@ -39,17 +39,16 @@ class ResourceRelationsTest extends TestCase
         $this->assertSame(34, $props['table']['pagination']['total']);
         $this->assertCount(10, $props['table']['rows']);
         $this->assertSame('comment-01', $props['table']['rows'][0]['key']);
-        $this->assertSame('/admin/moderated-comments/comment-01', $props['table']['rows'][0]['actions'][0]['behavior']['url']);
-        $this->assertSame('view', $props['table']['rows'][0]['actions'][0]['key']);
+        $this->assertSame([], $props['table']['rows'][0]['actions']);
         $this->assertArrayNotHasKey('filters', $props['tableQuery']);
         $this->assertArrayNotHasKey('config', $props['tableQuery']);
         $this->assertSame('tests:comments:moderation', $props['relation']['resourceKey']);
         $this->assertSame('relation:comments', $props['recordNavigation']['activeKey']);
         $this->assertArrayNotHasKey('detail', $props);
         $this->assertSame(0, RelationResource::$detailCalls);
-        $this->assertSame(1, RelationResource::$relationCalls);
+        $this->assertSame(2, RelationResource::$relationCalls);
         $this->assertSame(1, CommentResource::$tableCalls);
-        $this->assertSame(0, CommentResource::$actionCalls);
+        $this->assertSame(1, CommentResource::$actionCalls);
         $this->assertSame(['/admin/relation-posts/parent-key', '/admin/relation-posts/parent-key/comments', '/admin/relation-posts/parent-key/otherComments'], array_column($props['recordNavigation']['items'], 'url'));
         $this->page('/admin/relation-posts/parent-key/comments?sort=-body&per_page=25&page=2')->assertJsonPath('props.table.pagination.page', 2)->assertJsonCount(9, 'props.table.rows')->assertJsonPath('props.tableQuery.effectiveSort.direction', 'desc');
         $last = $this->page('/admin/relation-posts/parent-key/comments?page=4')->assertOk()->json('props.table.rows');

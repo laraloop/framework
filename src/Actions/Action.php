@@ -12,6 +12,29 @@ use Laraloop\Forms\Form;
 
 class Action
 {
+    /** @param list<Action> $definitions
+     * @return array<string, Action> */
+    public static function definitions(array $definitions): array
+    {
+        $actions = [];
+        $primary = null;
+        foreach ($definitions as $action) {
+            $action->validate();
+            if ($action->isPrimary()) {
+                if ($primary !== null) {
+                    throw new InvalidArgumentException('Multiple primary Index actions: '.$primary.' and '.$action->name);
+                }
+                $primary = $action->name;
+            }
+            if (isset($actions[$action->name])) {
+                throw new InvalidArgumentException('Duplicate action name: '.$action->name);
+            }
+            $actions[$action->name] = $action;
+        }
+
+        return $actions;
+    }
+
     protected string $target = 'record';
 
     protected ?string $navigation = null;

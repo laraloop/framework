@@ -4,10 +4,15 @@ namespace Laraloop\Tests\Unit;
 
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Table;
+use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Comment;
 use Laraloop\Tests\Fixtures\CommentResource;
 use Laraloop\Tests\Fixtures\PostResource;
@@ -17,6 +22,36 @@ use Laraloop\Tests\TestCase;
 
 class RelationTest extends TestCase
 {
+    public function test_action_overrides_share_validation_and_never_mutate_other_definitions(): void
+    {
+        $config = ActionResource::make();
+        ActionResource::$definitions = [
+            CreateAction::make(), ViewAction::make(),
+            EditAction::make(), Action::make('custom')->action(fn () => null),
+        ];
+        $inherited = HasMany::make('comments')->resource($config->resource::class);
+        $this->assertSame(['create', 'view', 'edit'], array_keys($inherited->actionDefinitions($config)));
+        $local = HasMany::make('comments')->resource($config->resource::class)->actions([EditAction::make('change'), ViewAction::make('inspect')]);
+        $this->assertSame(['change', 'inspect'], array_keys($local->actionDefinitions($config)));
+        $local->actions([]);
+        $this->assertSame([], $local->actionDefinitions($config));
+        $this->assertSame(['create', 'view', 'edit'], array_keys($inherited->actionDefinitions($config)));
+        $this->assertCount(4, $config->resource->actionDefinitions());
+        foreach ([
+            [Action::make('custom')->action(fn () => null)],
+            [ViewAction::make(), EditAction::make('view')],
+            [CreateAction::make(), CreateAction::make('second')],
+            [ViewAction::make()->authorize('custom')],
+        ] as $actions) {
+            try {
+                $local->actions($actions);
+                $this->fail('Expected invalid local actions.');
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_exact_registration_resolution_and_local_replacement_setters(): void
     {
         $panels = app(PanelRegistry::class);

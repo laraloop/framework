@@ -85,7 +85,7 @@ The generated endpoints are `GET/POST /{panel}/{resource}`, `GET .../create`,
 Record lookup uses the Eloquent route key inside the common query. Lists paginate 25 records by default
 with the primary key appended as a stable ordering criterion. There is no delete endpoint.
 
-## Structured Detail and read-only relations
+## Structured Detail and HasMany relations
 
 `Detail::schema()` is the only Detail composition API, including flat lists. It accepts Entry,
 `Laraloop\Layouts\Section` and `Laraloop\Layouts\Grid` nodes in declaration order:
@@ -123,7 +123,7 @@ cell. Section uses native Card/Section/Heading/Text. The Entry contract and regi
 same for built-in and custom renderers; `DetailData.schema` distinguishes layout `kind` from
 Entry renderer `type`.
 
-Declare read-only lists on the parent Resource:
+Declare related lists on the parent Resource:
 
 ```php
 use Laraloop\Relations\HasMany;
@@ -174,17 +174,62 @@ This does not change the grouping of conditions generated internally for Table s
 
 `GET /{panel}/{resource}/{record}/{relation}` repeats Panel access, parent `viewAny`/common
 query/`view`, then child `viewAny`. A child denial hides its tab; direct requests repeat the
-check. Only authorized View links appear on rows, without requiring child `actions()` entries.
+check. Row links come from the effective Action definitions described below.
 A denied row-level `view` does not remove a row from an otherwise authorized SQL list.
 
 Details and relation tabs navigate with Inertia and load only the active surface. Related tables
-accept only `sort`, `page`, `per_page`: no search, filters, selection, View options or write
-commands. Unknown parameters are ignored and not propagated. Invalid supported criteria return
+accept only `sort`, `page`, `per_page`: no search, filters, selection, View options, bulk or
+custom commands. Unknown parameters are ignored and not propagated. Invalid supported criteria return
 a contextual empty state without child list/count queries; Reset criteria opens that relation's
 base URL. Valid empty lists have distinct feedback. Tab changes restart defaults; changing sort
 or page size resets page 1, while pagination preserves the criteria. History/reload follow URLs.
 The shared header keeps parent actions with `detail` origin: ordinary commands return to the
 canonical Detail and explicit application redirects still win.
+
+### Related Create, View and Edit
+
+By default a HasMany inherits the registered child Resource's Create/View/Edit presets in their
+declared order. Other inherited Action types are omitted. `actions([...])` replaces that list;
+`actions([])` hides all actions. Only these three presets are accepted in an explicit list.
+Duplicate keys and primary placement keep the ordinary Action validation rules.
+
+```php
+use Laraloop\Actions\ViewAction;
+
+HasMany::make('comments')->resource(CommentResource::class);
+HasMany::make('unreviewedComments')->resource(CommentResource::class)
+    ->actions([ViewAction::make()->onPages('index')]);
+```
+
+Create appears in the relation toolbar, below the parent's tabs. View/Edit use the shared row
+Action renderer. `onPages('index')` controls rows; `detail` and `edit` control the contextual
+child headers. Parent header actions remain parent actions. Hiding a preset does not deny its
+endpoint: every direct request still repeats scope and policy checks.
+
+Nested routes extend `/{panel}/{resource}/{record}/{relation}` with `/create`,
+`/{relatedRecord}` and `/{relatedRecord}/edit`; POST to the base creates, PATCH to the child
+updates. Existing Resource forms and Detail are reused. Save produces `Saved` feedback and
+returns to the relation's base URL, as do cancel/back links. List criteria are not carried into
+CRUD URLs; the relation reopens with its defaults. Ordinary CRUD redirects stay unchanged.
+
+All paths require Panel access, parent list/view access and child list access. Create additionally
+requires child `create` and the parent's `add{ChildModel}` decision; it does not require parent
+`update`. View/Edit require the child's `view`/`update` respectively; Edit does not additionally
+require child `view`. See the BelongsTo section for the same addition rule in ordinary forms.
+
+The server fixes the parent through the native Eloquent relation, including when the form has
+no inverse field or a client forges/omits its value. Matching inverse BelongsTo fields stay in
+the schema, selected and disabled. Matching uses foreign/owner/local keys and compatible parent
+model, table and connection, including parent subclasses; other BelongsTo fields remain ordinary.
+Create verifies the fixed parent against the inverse field's candidate scope before showing the
+form and again before saving. Edit preserves the existing parent. Validation, fill and save stay
+in the common form pipeline; reading conditions do not become write defaults.
+
+Contextual field lookup uses `/_fields/{field}/options`, with `operation` and (in Edit)
+`related_record`. The fixed inverse returns no candidates after authorization. Generated
+`links.back` and URLs keep the relation origin without a client store. Contextual child Detail
+does not expose a second level of relation tabs. Delete, bulk, custom commands and inline
+creation are outside this capability.
 
 ## Resource icons and table presentation
 
@@ -372,7 +417,15 @@ The Form stores the relation's owner key as a string or null, independently of r
 foreign-key names. Lookup and new assignments require target policy/list access and the same
 candidate scope; neither target `update` nor per-record `view` filters options. Source Create/Edit
 access is checked separately. Laravel validates every submitted new choice, including forged IDs.
-Use `rules(['nullable'])` only if the host schema permits clearing the foreign key.
+A new assignment also checks `add{SourceModel}` on the selected parent's policy (for example,
+`PostPolicy::addComment(User $user, Post $post)`). This applies both in Create and when changing
+the persisted parent in ordinary Edit, without requiring an inverse HasMany declaration.
+A missing parent policy denies access; a missing addition method allows it only when Gate
+returns no decision. Explicit denials and Gate hooks remain authoritative. The public policy
+message, or translated `Not allowed`, becomes a field error before fill/save. This permission
+does not filter the Typeahead menu. An unchanged persisted key and nullable dissociation do
+not request a new addition. Use `rules(['nullable'])` only if the host schema permits clearing
+the foreign key.
 
 In Edit, the persisted choice remains visible even when excluded by the local candidate filter.
 If common scope or target access prevents reading it, a translated generic label replaces its

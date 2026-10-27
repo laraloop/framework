@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Laraloop;
 
 use App\Models\DetailPost;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
@@ -19,7 +20,7 @@ use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Table;
 
-/** Structured Form and read-only relations example. */
+/** Structured Form and contextual HasMany CRUD example. */
 class RelatedPostResource extends ExtendedPostResource
 {
     protected static string $key = 'app:resource:related-posts';
@@ -71,6 +72,7 @@ class RelatedPostResource extends ExtendedPostResource
                 ->table(fn (Table $table): Table => $table->defaultSort('body')->pagination(default: 10, options: [10, 25, 50])),
             HasMany::make('attachments')->label(__('Attachment metadata'))->resource(AttachmentResource::class),
             HasMany::make('unreviewedComments')->label(__('Comments awaiting review'))->resource(CommentResource::class, registration: 'moderation')
+                ->actions([ViewAction::make()->icon('laraloop:view')->iconButton()])
                 ->table(Table::make()->columns([TextColumn::make('body')->label(__('Comment'))->sortable()])),
         ];
     }

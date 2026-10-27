@@ -17,6 +17,11 @@ class LookupComment extends Comment
             ->where(fn ($q) => $q->where('status', '!=', 'blocked')->orWhere('status', 'published'));
     }
 
+    public function parentAlias(): BelongsTo
+    {
+        return $this->post();
+    }
+
     public function numbered(): BelongsTo
     {
         return $this->belongsTo(RelationPost::class, 'parent_title', 'id');

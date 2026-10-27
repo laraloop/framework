@@ -12,6 +12,24 @@ use Laraloop\Tests\TestCase;
 
 class ActionAuthorizationTest extends TestCase
 {
+    public function test_addition_is_a_dedicated_fallback_preserving_gate_responses_and_missing_policy(): void
+    {
+        $this->actingAs($this->user());
+        $access = app(ResourceAccess::class);
+        $parent = $this->record();
+        $this->assertTrue($access->additionDecision($parent, Post::class)->allowed());
+        $this->assertFalse($access->allows('addPost', $parent));
+        Gate::policy(Post::class, AdditionPolicy::class);
+        $this->assertSame('Closed', $access->additionDecision($parent, Post::class)->message());
+        $this->assertSame(404, $access->additionDecision($parent, Post::class)->status());
+        $this->assertFalse($access->additionDecision($parent, Model::class)->allowed());
+        Gate::before(fn ($user, $ability) => $ability === 'addPost' ? true : null);
+        $this->assertTrue($access->additionDecision($parent, Post::class)->allowed());
+        $this->assertFalse($access->additionDecision(new NoActionPolicyModel, Post::class)->allowed());
+        Gate::after(fn ($user, $ability, $result) => $ability === 'addMissing' ? false : null);
+        $this->assertFalse($access->additionDecision($parent, 'Missing')->allowed());
+    }
+
     public function test_missing_methods_fall_back_but_explicit_denials_and_status_survive(): void
     {
         $this->actingAs($this->user());
@@ -69,3 +87,16 @@ class ActionMissingPolicy
     }
 }
 class NoActionPolicyModel extends Model {}
+
+class AdditionPolicy extends PostPolicy
+{
+    public function addPost($user, $post): Response
+    {
+        return Response::denyWithStatus(404, 'Closed');
+    }
+
+    public function addModel($user, $post): ?bool
+    {
+        return null;
+    }
+}

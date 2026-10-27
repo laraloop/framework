@@ -30,6 +30,11 @@ class PostPolicy
         return $user->can_manage_posts && $post->user_id === $user->id;
     }
 
+    public function addComment(User $user, Post $post): Response
+    {
+        return $post->is_featured ? Response::deny(__('Comments are closed for featured posts.')) : Response::allow();
+    }
+
     public function publish(User $user, Post $post): Response
     {
         if (! $this->update($user, $post)) {
