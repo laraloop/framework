@@ -102,6 +102,36 @@ class ResourceRelationBulkActionsTest extends TestCase
         $this->page('/related/comments')->assertJsonPath('props.table.pagination.total', 0);
     }
 
+    public function test_related_bulk_origin_accepts_absent_or_null_sort_and_keeps_its_return_context(): void
+    {
+        $selected = $this->child('00001');
+        $unselected = $this->child('00002');
+        $foreign = $this->child('foreign', ['parent_title' => 'other']);
+        foreach ([[], ['sort' => null], ['sort' => '-body']] as $sort) {
+            $input = $this->invocation(['mode' => 'ids', 'ids' => ['00001']]);
+            unset($input['origin']['query']['sort']);
+            $input['origin']['query'] = [...$input['origin']['query'], ...$sort];
+            $get = $input;
+            if (array_key_exists('sort', $sort) && $sort['sort'] === null) {
+                $get['origin']['query']['sort'] = '';
+            }
+            $before = $this->calls;
+            $this->getJson($this->endpoint().'/form?'.http_build_query($get))->assertOk()->assertJsonPath('key', 'prefix');
+            $this->assertSame($before, $this->calls);
+            $return = ['filters' => '[]', 'page' => 2];
+            if (isset($sort['sort'])) {
+                $return['sort'] = $sort['sort'];
+            }
+            $return['per_page'] = 10;
+            $this->post($this->endpoint(), $input)->assertRedirect('/related/parents/0007/comments?'.http_build_query($return));
+            $this->assertSame($before + 1, $this->calls);
+            $this->assertSame(['00001'], $this->keys);
+            $this->assertStringStartsWith('Done ', $selected->fresh()->body);
+            $this->assertSame('Match 00002', $unselected->fresh()->body);
+            $this->assertSame('Match foreign', $foreign->fresh()->body);
+        }
+    }
+
     public function test_explicit_ids_are_checked_before_skips_and_query_errors_before_child_reads(): void
     {
         $this->child('00001');

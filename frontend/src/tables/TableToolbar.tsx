@@ -64,21 +64,18 @@ export function TableToolbar({
       <StackItem>{viewOptions}</StackItem>
     </HStack>
   );
-  // These siblings share the content flow with banners and Table, so Section sees the real edges.
-  return (
+  // Keep the Toolbar beside page feedback so Astryx collapses only actual container edges.
+  return compact ? (
     <>
-      {compact ? (
-        <Toolbar
-          label={ui.tableActions}
-          size="sm"
-          variant="transparent"
-          dividers={['bottom']}
-          startContent={controls}
-        />
-      ) : (
-        controls
-      )}
-      {compact && open && search}
+      <Toolbar
+        label={ui.tableActions}
+        size="sm"
+        variant="transparent"
+        startContent={controls}
+      />
+      {open && search}
     </>
+  ) : (
+    controls
   );
 }

@@ -27,7 +27,7 @@ final class ResourceRelationController
         $name = $relation->name;
         $child = $origin->resource;
         $definition = $relation->tableDefinition($child);
-        $criteria = TableQuery::fromParameters($definition, $request->query());
+        $criteria = new TableQuery($definition, $request);
         foreach ($definition->getFilters() as $filter) {
             $filter->validateModel(new ($child->resource->model()));
         }

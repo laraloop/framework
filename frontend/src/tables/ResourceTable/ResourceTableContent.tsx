@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Table } from '@astryxdesign/core';
+import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
 import {
   pixel,
   proportional,
@@ -45,6 +46,12 @@ export function ResourceTableContent({
     });
   return (
     <Table
+      // Resource tables sit on the page surface; Astryx otherwise assumes a Card.
+      style={
+        {
+          '--table-sticky-background': colorVars['--color-background-surface'],
+        } as CSSProperties
+      }
       density={density}
       plugins={plugins}
       data={table.rows}

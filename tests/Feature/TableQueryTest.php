@@ -43,7 +43,7 @@ class TableQueryTest extends TestCase
 
     public function test_errors_keep_their_parameter_source_including_unrepresentable_filters(): void
     {
-        $criteria = TableQuery::fromParameters(Table::make(), ['filters' => '{', 'sort' => 'unknown', 'page' => 0, 'per_page' => 13]);
+        $criteria = new TableQuery(Table::make(), ['filters' => '{', 'sort' => 'unknown', 'page' => 0, 'per_page' => 13]);
         $this->assertSame(['per_page', 'page', 'sort', 'filters'], array_column($criteria->data->toArray()['errors'], 'source'));
         $this->assertSame([null, null, null, null], array_column($criteria->data->errors, 'condition'));
     }
@@ -73,12 +73,12 @@ class TableQueryTest extends TestCase
         }
         $this->page($this->url([], ['per_page' => 50, 'sort' => 'invalid']))->assertJsonPath('props.tableQuery.requestedPerPage', 50)->assertJsonPath('props.table', null);
         $table = Table::make()->pagination(30, [10, 30, 60]);
-        $this->assertSame(30, TableQuery::fromParameters($table, [])->perPage);
-        $this->assertSame(60, TableQuery::fromParameters($table, ['per_page' => '60'])->perPage);
-        $this->assertFalse(TableQuery::fromParameters($table, ['per_page' => 25])->data->valid());
+        $this->assertSame(30, (new TableQuery($table, []))->perPage);
+        $this->assertSame(60, (new TableQuery($table, ['per_page' => '60']))->perPage);
+        $this->assertFalse((new TableQuery($table, ['per_page' => 25]))->data->valid());
         $limit = intdiv(PHP_INT_MAX, 60);
-        $this->assertTrue(TableQuery::fromParameters($table, ['per_page' => 60, 'page' => $limit])->data->valid());
-        $this->assertFalse(TableQuery::fromParameters($table, ['per_page' => 60, 'page' => $limit + 1])->data->valid());
+        $this->assertTrue((new TableQuery($table, ['per_page' => 60, 'page' => $limit]))->data->valid());
+        $this->assertFalse((new TableQuery($table, ['per_page' => 60, 'page' => $limit + 1]))->data->valid());
     }
 
     public function test_search_conjunction_repeated_conditions_callback_and_scope(): void
@@ -184,7 +184,7 @@ class TableQueryTest extends TestCase
         $table = Table::make()->columns([TextColumn::make('title')])->filters([$custom->options(['draft' => 'Draft'])->operators(['matches'])]);
         foreach ([['"draft"', true], ['"unknown"', false], ['{', false]] as [$value, $valid]) {
             $condition = $this->condition('status', 'matches', $value, 'custom');
-            $criteria = TableQuery::fromParameters($table, ['filters' => json_encode([$condition])]);
+            $criteria = new TableQuery($table, ['filters' => json_encode([$condition])]);
             $this->assertSame($valid, $criteria->data->valid());
             $this->assertSame([$condition], $criteria->data->filters);
         }
@@ -202,7 +202,7 @@ class TableQueryTest extends TestCase
             ['filters' => json_encode([$this->condition('status', 'SQL', 'draft')])],
             ['filters' => json_encode([$this->condition('status', Operator::IS, 'draft', 'string')])],
             ['filters' => json_encode([$this->condition('status', Operator::IS, 'invalid')])],
-            ['sort' => ''], ['page' => ''], ['sort' => 'status'], ['sort' => 'title desc'], ['sort' => ['title']], ['page' => 0], ['page' => 'bad'], ['page' => [1]],
+            ['sort' => ''], ['sort' => '   '], ['page' => ''], ['sort' => 'status'], ['sort' => 'title desc'], ['sort' => ['title']], ['page' => 0], ['page' => 'bad'], ['page' => [1]],
         ];
         foreach ($cases as $params) {
             TestPanel::$queryCalls = 0;

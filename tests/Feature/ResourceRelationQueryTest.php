@@ -47,10 +47,17 @@ class ResourceRelationQueryTest extends TestCase
     {
         $this->actingAs($this->user());
         $this->record(['title' => 'parent-key']);
+        Comment::create(['slug' => 'second', 'parent_title' => 'parent-key', 'tenant' => 1, 'body' => 'B', 'approved' => true]);
+        Comment::create(['slug' => 'first', 'parent_title' => 'parent-key', 'tenant' => 1, 'body' => 'A', 'approved' => true]);
+        DB::flushQueryLog();
         DB::enableQueryLog();
-        foreach (['filters=invalid', 'filters[]=x', 'sort=tenant', 'per_page=999', 'page=0'] as $query) {
+        foreach (['filters=invalid', 'filters[]=x', 'sort=', 'sort=%20%20%20', 'sort=tenant', 'per_page=999', 'page=0'] as $query) {
             $this->page('/admin/relation-posts/parent-key/comments?'.$query)->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false);
         }
         $this->assertCount(0, array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'from "comments"')));
+        $this->page($this->url())->assertOk()->assertJsonPath('props.tableQuery.valid', true)
+            ->assertJsonPath('props.tableQuery.requestedSort', null)
+            ->assertJsonPath('props.tableQuery.effectiveSort', ['key' => 'body', 'direction' => 'asc'])
+            ->assertJsonPath('props.table.pagination.total', 2)->assertJsonPath('props.table.rows.0.key', 'first');
     }
 }

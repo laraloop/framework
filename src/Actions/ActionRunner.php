@@ -122,7 +122,11 @@ final class ActionRunner
             foreach ($table->getFilters() as $filter) {
                 $filter->validateModel(new ($config->resource->model()));
             }
-            $criteria = TableQuery::fromParameters($table, $parameters);
+            // Only Action payloads use null to represent the default sort.
+            if (array_key_exists('sort', $parameters) && $parameters['sort'] === null) {
+                unset($parameters['sort']);
+            }
+            $criteria = new TableQuery($table, $parameters);
             if (! $criteria->data->valid()) {
                 $this->invalidInvocation($request, array_column($criteria->data->errors, 'message'));
             }

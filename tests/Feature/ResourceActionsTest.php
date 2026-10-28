@@ -111,6 +111,45 @@ class ResourceActionsTest extends TestCase
         $this->post('/admin/actions/_actions/run', $missing)->assertBadRequest();
     }
 
+    public function test_index_bulk_origin_accepts_absent_or_null_sort_but_rejects_unknown_sort(): void
+    {
+        $this->actingAs($this->user());
+        $selected = $this->record();
+        $unselected = $this->record();
+        $calls = 0;
+        ActionResource::$definitions = [Action::make('run')->bulk()->authorize('update')
+            ->form(Form::make()->schema([Text::make('note')->rules(['required'])]))
+            ->action(function ($records, $data) use ($selected, &$calls): void {
+                $this->assertSame([$selected->id], $records->modelKeys());
+                $calls++;
+                $records->first()->update(['creation_note' => $data['note']]);
+            })];
+        foreach ([[], ['sort' => null], ['sort' => '-title']] as $sort) {
+            $input = ['target' => ['kind' => 'bulk', 'selection' => ['mode' => 'ids', 'ids' => [(string) $selected->id]]],
+                'origin' => ['page' => 'index', 'query' => ['filters' => '[]', 'page' => 1, ...$sort]], 'data' => ['note' => 'Saved']];
+            $get = $input;
+            if (array_key_exists('sort', $sort) && $sort['sort'] === null) {
+                // Query strings carry the nullable Action value as an empty string.
+                $get['origin']['query']['sort'] = '';
+            }
+            $before = $calls;
+            $this->prepare('run', $get)->assertOk()->assertJsonPath('key', 'run');
+            $this->assertSame($before, $calls);
+            $return = ['filters' => '[]', 'page' => 1];
+            if (isset($sort['sort'])) {
+                $return['sort'] = $sort['sort'];
+            }
+            $this->post('/admin/actions/_actions/run', $input)->assertRedirect('/admin/actions?'.http_build_query($return));
+            $this->assertSame($before + 1, $calls);
+            $this->assertSame('Saved', $selected->fresh()->creation_note);
+            $this->assertNull($unselected->fresh()->creation_note);
+        }
+        $input['origin']['query']['sort'] = 'unknown';
+        $this->prepare('run', $input)->assertUnprocessable();
+        $this->post('/admin/actions/_actions/run', $input)->assertBadRequest();
+        $this->assertSame(3, $calls);
+    }
+
     public function test_direct_requests_cannot_bypass_scope_origin_or_changed_permissions(): void
     {
         $record = $this->record();

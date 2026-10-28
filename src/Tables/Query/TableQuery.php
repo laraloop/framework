@@ -116,16 +116,6 @@ final class TableQuery
         }
     }
 
-    /** @param array<string, mixed> $parameters */
-    public static function fromParameters(Table $table, array $parameters): self
-    {
-        if (array_key_exists('sort', $parameters) && $parameters['sort'] === null) {
-            unset($parameters['sort']);
-        }
-
-        return new self($table, $parameters);
-    }
-
     /** @param 'filters'|'sort'|'page'|'per_page' $source */
     private function error(string $source, ?int $condition, string $message): void
     {

@@ -161,7 +161,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
             <Layout
               height={compact ? 'auto' : 'fill'}
               header={
-                <LayoutHeader padding={0} hasDivider>
+                <LayoutHeader padding={0}>
                   <VStack gap={0}>
                     <Section padding={4} variant="transparent">
                       <ResourceTableHeading
@@ -209,32 +209,36 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                       />
                     ) : (
                       <Section
-                        paddingInline={4}
-                        paddingBlock={2}
+                        paddingInline={6}
+                        paddingBlock={4}
                         variant="transparent"
                       >
-                        <TableToolbar
-                          standalone={standalone}
-                          compact={compact}
-                          disabled={busy || !page.tableQuery.valid}
-                          ui={page.ui}
-                          open={searchOpen}
-                          onOpenChange={setSearchOpen}
-                          search={
-                            page.tableQuery.config.fields.length > 0 && (
-                              <TableFilters
-                                query={page.tableQuery}
-                                filters={query.filters}
-                                onChange={(filters) => query.visit({ filters })}
-                              />
-                            )
-                          }
-                          viewOptions={
-                            page.table && (
-                              <TableViewOptions view={view} ui={page.ui} />
-                            )
-                          }
-                        />
+                        <VStack gap={2}>
+                          <TableToolbar
+                            standalone={standalone}
+                            compact={compact}
+                            disabled={busy || !page.tableQuery.valid}
+                            ui={page.ui}
+                            open={searchOpen}
+                            onOpenChange={setSearchOpen}
+                            search={
+                              page.tableQuery.config.fields.length > 0 && (
+                                <TableFilters
+                                  query={page.tableQuery}
+                                  filters={query.filters}
+                                  onChange={(filters) =>
+                                    query.visit({ filters })
+                                  }
+                                />
+                              )
+                            }
+                            viewOptions={
+                              page.table && (
+                                <TableViewOptions view={view} ui={page.ui} />
+                              )
+                            }
+                          />
+                        </VStack>
                       </Section>
                     )}
                   </VStack>
@@ -247,25 +251,31 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                   scroll-region=""
                   label={page.relation.label}
                 >
-                  {page.table ? (
-                    <ResourceTable
-                      table={page.table}
-                      emptyState={empty}
-                      view={view}
-                      ui={page.ui}
-                      disabled={busy}
-                      selection={
-                        page.relation.bulkActions.length
-                          ? { value: selection, onChange: changeSelection }
-                          : undefined
-                      }
-                      onAction={actions.open}
-                      effectiveSort={page.tableQuery.effectiveSort}
-                      onSort={(sort) => query.visit({ sort })}
-                    />
-                  ) : (
-                    empty
-                  )}
+                  <Section
+                    variant="transparent"
+                    paddingInline={6}
+                    paddingBlock={0}
+                  >
+                    {page.table ? (
+                      <ResourceTable
+                        table={page.table}
+                        emptyState={empty}
+                        view={view}
+                        ui={page.ui}
+                        disabled={busy}
+                        selection={
+                          page.relation.bulkActions.length
+                            ? { value: selection, onChange: changeSelection }
+                            : undefined
+                        }
+                        onAction={actions.open}
+                        effectiveSort={page.tableQuery.effectiveSort}
+                        onSort={(sort) => query.visit({ sort })}
+                      />
+                    ) : (
+                      empty
+                    )}
+                  </Section>
                 </LayoutContent>
               }
               footer={
