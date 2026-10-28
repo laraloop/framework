@@ -83,7 +83,8 @@ permissions are separate; Index restrictions do not restrict direct Detail/Edit 
 The generated endpoints are `GET/POST /{panel}/{resource}`, `GET .../create`,
 `GET .../{record}`, `GET .../{record}/edit`, and `PATCH .../{record}`.
 Record lookup uses the Eloquent route key inside the common query. Lists paginate 25 records by default
-with the primary key appended as a stable ordering criterion. There is no delete endpoint.
+with the primary key appended as a stable ordering criterion. Delete, Restore and ForceDelete use
+the shared POST Action endpoint, rather than separate CRUD deletion endpoints.
 
 ## Structured Detail and HasMany relations
 
@@ -670,3 +671,53 @@ modified-record count. Feedback is not replayed by Back/Forward.
 The [Playground catalog](../../apps/playground/app/Laraloop/PostResource.php) demonstrates record,
 standalone, destructive and bulk actions. See the [003 report](../../specs/003-resource-actions/review.md)
 for qualification and remaining limits.
+
+## Delete, Restore and ForceDelete
+
+Use the same presets for record and bulk commands, with distinct names:
+
+```php
+use Laraloop\Actions\{DeleteAction, RestoreAction, ForceDeleteAction};
+use Laraloop\Tables\Filters\TrashedFilter;
+
+// In table():
+Table::make()->columns([TextColumn::make('title')])->filters([TrashedFilter::make()]);
+
+// In actions():
+return [
+    DeleteAction::make()->onPages('index', 'detail', 'edit'),
+    RestoreAction::make(),
+    ForceDeleteAction::make(),
+    DeleteAction::make('delete-selected')->bulk(),
+    RestoreAction::make('restore-selected')->bulk(),
+    ForceDeleteAction::make('force-delete-selected')->bulk()->skipUnauthorizedRecords(),
+];
+```
+
+Delete works on active models and calls `delete()`: ordinary models are physically removed,
+while models using Laravel `SoftDeletes` are soft deleted. Restore and ForceDelete require
+that trait and only apply to trashed records; they call `restore()` and `forceDelete()`.
+The filter also requires SoftDeletes. All three presets require confirmation and their own
+policy abilities (`delete`, `restore`, `forceDelete`), without fallback or bulk-specific abilities.
+A missing policy or operation method denies access. Label, icon, confirmation text and success
+message remain customizable; replacing the ability/command, adding a parameter Form or using
+`standalone()` is invalid. Record presets appear on Index and Detail by default.
+
+`TrashedFilter::make('trashed')->label(__('Deletion status'))` uses the native PowerSearch enum
+with `active`, `trashed`, `all` and only `is`. Without a token the host's normal query remains
+unchanged. With a token only SoftDeletingScope is removed; ownership, other global scopes,
+search and explicit conditions are preserved. Repeated tokens compose with AND. The filter
+cannot replace its query callback or provide arbitrary options. Custom soft-delete columns
+and route keys are supported.
+
+The ordinary Detail may show authorized trashed records. Edit/Update and custom commands remain
+active-only; Related tabs are hidden while the parent is trashed. Lookup and Related CRUD do
+not acquire the new resolution mode. Delete/ForceDelete from a record page return to the canonical
+Index; Restore from Detail remains on that record. Commands from Index retain validated criteria.
+
+Bulk commands resolve the current dataset and every explicit selected ID before discarding
+non-applicable states. Permissions are checked on all remaining records before any execution;
+`skipUnauthorizedRecords()` counts only policy denials, not ignored states. No applicable or
+authorized records means no execution or success. Each model's events run, including vetoes:
+`false` yields an Action error, while exceptions keep the existing error path. Execution is
+synchronous, without an automatic transaction, rollback, cascade, retry or chunked callback.

@@ -6,6 +6,7 @@ namespace Laraloop\Actions;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ final class ActionRunner
 
     public function execute(Request $request): RedirectResponse
     {
-        [$action, $subject, $origin, $excluded] = $this->resolve($request);
+        [$action, $subject, $origin, $excluded, $successOrigin] = $this->resolve($request);
         $flash = Inertia::getFlashed();
         try {
             $form = $action->parameterForm($subject);
@@ -62,10 +63,10 @@ final class ActionRunner
             Notification::make(__(':count records excluded by authorization.', ['count' => $excluded]))->warning()->banner();
         }
 
-        return $response ?? redirect($origin);
+        return $response ?? redirect($successOrigin);
     }
 
-    /** @return array{Action, Model|Collection<int, Model>|null, string, int} */
+    /** @return array{Action, Model|Collection<int, Model>|null, string, int, string} */
     private function resolve(Request $request): array
     {
         [$panel, $config] = $this->context->resolve($request);
@@ -110,12 +111,13 @@ final class ActionRunner
         }
         $criteria = null;
         $subject = null;
-        if ($action->target() === 'record') {
-            $subject = $this->context->record($request, $config, $validated['target']['recordKey']);
-        }
         if ($page === 'index') {
             $parameters = $validated['origin']['query'];
-            $criteria = TableQuery::fromParameters($config->resource->table(), $parameters);
+            $table = $config->resource->table();
+            foreach ($table->getFilters() as $filter) {
+                $filter->validateModel(new ($config->resource->model()));
+            }
+            $criteria = TableQuery::fromParameters($table, $parameters);
             if (! $criteria->data->valid()) {
                 $this->invalidInvocation($request, array_column($criteria->data->errors, 'message'));
             }
@@ -127,9 +129,14 @@ final class ActionRunner
                 $parameters['per_page'] = $criteria->data->requestedPerPage;
             }
             $origin = $this->context->url($panel, $config, 'index').'?'.http_build_query($parameters);
-        } else {
+        }
+        if ($action->target() === 'record') {
+            $subject = $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
+        }
+        if ($page !== 'index') {
             // Only record actions can originate on a persisted record page.
             abort_unless($subject instanceof Model, 400);
+            abort_if($page === 'edit' && in_array(SoftDeletes::class, class_uses_recursive($subject), true) && method_exists($subject, 'trashed') && $subject->trashed(), 404);
             $this->access->authorize($page === 'detail' ? 'view' : 'update', $subject);
             $origin = $this->context->url($panel, $config, $page === 'detail' ? 'show' : 'edit', $subject);
         }
@@ -141,6 +148,10 @@ final class ActionRunner
             $records = $selection->query($config, $request, $criteria)->get();
             $resolvedKeys = $records->map(fn (Model $record) => (string) $record->getRouteKey())->all();
             abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
+            $records = $records->filter(fn (Model $record) => $action->appliesTo($record));
+            if ($records->isEmpty() && $action->includesTrashed()) {
+                $this->reject($request, $origin, __('No records to process.'), 422);
+            }
             $allowed = [];
             foreach ($records as $record) {
                 if ($this->access->allows($action->ability(), $record, $action->usesDefaultAuthorization())) {
@@ -157,6 +168,9 @@ final class ActionRunner
                 $this->reject($request, $origin, __('No authorized records to process.'), 422);
             }
         } else {
+            if ($subject instanceof Model && ! $action->appliesTo($subject)) {
+                $this->reject($request, $origin, __('No records to process.'), 422);
+            }
             $decision = $this->access->decision($action->ability(), $subject ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($decision->denied()) {
                 if ($decision->status() !== null) {
@@ -166,7 +180,10 @@ final class ActionRunner
             }
         }
 
-        return [$action, $subject, $origin, $excluded];
+        $successOrigin = $page !== 'index' && $action->removesRecord()
+            ? $this->context->url($panel, $config, 'index') : $origin;
+
+        return [$action, $subject, $origin, $excluded, $successOrigin];
     }
 
     /** @param array<string> $errors */

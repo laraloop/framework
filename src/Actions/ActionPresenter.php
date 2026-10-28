@@ -25,6 +25,9 @@ final class ActionPresenter
             if ($action->target() !== $target || ! in_array($page, $action->pages(), true)) {
                 continue;
             }
+            if ($record !== null && ! $action->appliesTo($record)) {
+                continue;
+            }
             $decision = $target === 'bulk' ? null : $this->access->decision($action->ability(), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($relation !== null && $action instanceof CreateAction) {
                 $decision = $relation->createDecision();

@@ -56,7 +56,13 @@ abstract class Resource
     /** @return array<string, Action> */
     final public function actionDefinitions(): array
     {
-        return Action::definitions($this->actions());
+        $actions = Action::definitions($this->actions());
+        $model = new (static::$model);
+        foreach ($actions as $action) {
+            $action->validateModel($model);
+        }
+
+        return $actions;
     }
 
     /** @return list<HasMany> */

@@ -119,6 +119,8 @@ abstract class Filter
     /** @param Builder<Model> $query */
     final public function apply(Builder $query, mixed $value, string $operator): void
     {
+        $this->validateModel($query->getModel());
+        $this->prepareQuery($query);
         // Nest every callback too: an application OR must not escape the resource scope.
         $query->where(function (Builder $nested) use ($value, $operator): void {
             if ($this->applyCallback !== null) {
@@ -132,6 +134,12 @@ abstract class Filter
             }
         });
     }
+
+    /** @internal Validate model-dependent filter configuration before SQL. */
+    public function validateModel(Model $model): void {}
+
+    /** @param Builder<Model> $query */
+    protected function prepareQuery(Builder $query): void {}
 
     /** @param Builder<Model> $query */
     abstract protected function applyValue(Builder $query, mixed $value, string $operator): void;

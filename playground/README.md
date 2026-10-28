@@ -436,3 +436,30 @@ to inspect the addition denial and retained form values.
 Three HasMany journeys reuse the existing fixture and page objects; authorization and native
 Eloquent configuration are covered in PHP. See the [012 report](../../specs/012-hasmany-actions/review.md)
 for executed checks, preserved environments, preview and pending independent/Human UI reviews.
+
+## Record deletion scenario
+
+`NoteResource` is registered in the ordinary AdminPanel at `/admin/notes`. It demonstrates
+Delete, Restore and ForceDelete on rows, Detail and the bulk toolbar; Delete is also available
+on Edit. TrashedFilter offers Active, Deleted and All through native PowerSearch. Notes use
+Laravel SoftDeletes and ordinary ownership policies. Existing Post/Comment models are unchanged.
+
+Use `RecordDeletionSeeder` only through the verified browser fixture workflow above. It creates
+32 owned notes (16 active, 16 trashed), plus two foreign-owner notes, alongside Foundation users.
+The delivered isolated preview is [Notes on port 8011](http://127.0.0.1:8011/admin/notes), using
+`editor@example.test` / `password`. The synthetic reader can view its own notes but cannot modify them.
+
+Try cancelling and confirming a row Delete, filtering Deleted with search, opening Detail and
+restoring the note. ForceDelete has an explicit irreversible confirmation. With All and page
+size 10, Select all plus an exclusion demonstrates execution across pages; a Restore on only
+active rows shows the existing no-records feedback. The browser regression file is
+`tests/browser/record-deletion.spec.ts`.
+
+The manual database is **not migrated or seeded** by this delivery. Its existing pages remain
+available, but Notes requires the additive `2026_10_27_000002_create_notes_table.php` migration
+before use there. Applying pending migrations to a preserved manual database requires a separate
+authorized step after inspecting the actual target and pending migrations. Do not run the browser
+seeder or `migrate:fresh` on the manual database. No SQL table checks hide the Resource at boot.
+
+Qualification, tool limitations and pending independent/Human reviews are recorded in the
+[013 report](../../specs/013-record-deletion/review.md).

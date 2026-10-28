@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Laraloop\Http;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
@@ -20,15 +22,24 @@ final class ResourceContext
         $panel = $this->panels->get((string) $request->route('_laraloop_panel'));
         $config = $this->panels->resource($panel->key(), (string) $request->route('_laraloop_resource'));
         $this->access->authorize('viewAny', $config->resource->model());
+        $config->resource->actionDefinitions();
 
         return [$panel, $config];
     }
 
-    public function record(Request $request, ResourceConfiguration $config, string $key): Model
+    public function record(Request $request, ResourceConfiguration $config, string $key, bool $includeTrashed = false): Model
     {
         $query = $config->newQuery($request);
 
         $model = $query->getModel();
+        if (in_array(SoftDeletes::class, class_uses_recursive($model), true) && method_exists($model, 'getQualifiedDeletedAtColumn')) {
+            if ($includeTrashed) {
+                $query->withoutGlobalScope(SoftDeletingScope::class);
+            } else {
+                // Edit and custom commands stay active-only even when the host includes trashed.
+                $query->whereNull($model->getQualifiedDeletedAtColumn());
+            }
+        }
 
         return $query->where($model->qualifyColumn($model->getRouteKeyName()), $key)->firstOrFail();
     }

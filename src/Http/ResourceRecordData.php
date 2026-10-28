@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Http;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
 use Laraloop\Panels\Panel;
@@ -23,6 +24,9 @@ final class ResourceRecordData
     public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, array $relations, ?string $active = null, ?RelationContext $origin = null): array
     {
         $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => ($origin?->url('show', $record) ?? $this->context->url($panel, $config, 'show', $record))]];
+        if (in_array(SoftDeletes::class, class_uses_recursive($record), true) && method_exists($record, 'trashed') && $record->trashed()) {
+            $relations = [];
+        }
         foreach ($relations as $relation) {
             $child = $this->panels->resolveResource($panel->key(), $relation->resourceClass(), $relation->registration());
             if ($this->access->allows('viewAny', $child->resource->model())) {

@@ -7,6 +7,8 @@ namespace Laraloop\Actions;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Laraloop\Forms\Form;
 
@@ -40,6 +42,9 @@ class Action
     protected ?string $navigation = null;
 
     protected ?string $ability = null;
+
+    /** @var 'delete'|'restore'|'forceDelete'|null */
+    protected ?string $modelOperation = null;
 
     protected ?string $label = null;
 
@@ -272,6 +277,13 @@ class Action
             if ($this->ability !== $ability) {
                 $this->invalid('Preset navigation cannot override its authorization ability.');
             }
+        } elseif ($this->modelOperation !== null) {
+            if ($this->callback !== null || $this->url !== null || $this->form !== null || $this->target === 'standalone') {
+                $this->invalid('Model operations cannot override their command, declare a Form or use standalone.');
+            }
+            if ($this->ability !== $this->modelOperation || ! $this->confirmation) {
+                $this->invalid('Model operations require their own ability and confirmation.');
+            }
         } elseif (($this->callback === null) === ($this->url === null)) {
             $this->invalid('Declare exactly one of action() or url().');
         }
@@ -315,6 +327,38 @@ class Action
     private function invalid(string $reason): never
     {
         throw new InvalidArgumentException('Invalid action configuration: '.$this->name.'. '.$reason);
+    }
+
+    /** @internal Validate a preset against the registered model before resolving records. */
+    public function validateModel(Model $model): void
+    {
+        if (in_array($this->modelOperation, ['restore', 'forceDelete'], true) && ! in_array(SoftDeletes::class, class_uses_recursive($model), true)) {
+            $this->invalid('This operation requires a SoftDeletes model.');
+        }
+    }
+
+    /** @internal Only model operation presets opt into resolving trashed records. */
+    public function includesTrashed(): bool
+    {
+        return $this->modelOperation !== null;
+    }
+
+    /** @internal Shared by presentation and submission; independent from authorization. */
+    public function appliesTo(Model $record): bool
+    {
+        $trashed = in_array(SoftDeletes::class, class_uses_recursive($record), true) && method_exists($record, 'trashed') && $record->trashed();
+
+        return match ($this->modelOperation) {
+            'delete' => ! $trashed,
+            'restore', 'forceDelete' => $trashed,
+            default => ! $trashed || $this->navigation === 'show',
+        };
+    }
+
+    /** @internal A removed record cannot be the successful return destination. */
+    public function removesRecord(): bool
+    {
+        return in_array($this->modelOperation, ['delete', 'forceDelete'], true);
     }
 
     public function target(): string
@@ -413,6 +457,18 @@ class Action
      * @param array<string, mixed> $data */
     public function run(Model|Collection|null $subject, array $data): mixed
     {
+        if ($this->modelOperation !== null) {
+            foreach ($subject instanceof Collection ? $subject : [$subject] as $record) {
+                if (! $record instanceof Model || ! method_exists($record, $this->modelOperation)) {
+                    throw new InvalidArgumentException('Model operations require records.');
+                }
+                if ($record->{$this->modelOperation}() === false) {
+                    throw ValidationException::withMessages(['_action' => __('Operation was not completed.')]);
+                }
+            }
+
+            return null;
+        }
         if ($this->callback === null) {
             throw new InvalidArgumentException('Cannot execute a navigation action.');
         }

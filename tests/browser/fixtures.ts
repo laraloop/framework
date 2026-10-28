@@ -14,7 +14,8 @@ type Fixtures = {
     | 'ResponsiveShellSeeder'
     | 'DetailRelationsSeeder'
     | 'BelongsToSeeder'
-    | 'HasManyActionsSeeder';
+    | 'HasManyActionsSeeder'
+    | 'RecordDeletionSeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;

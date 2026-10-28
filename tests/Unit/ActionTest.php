@@ -5,10 +5,15 @@ namespace Laraloop\Tests\Unit;
 use InvalidArgumentException;
 use Laraloop\Actions\Action;
 use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\DeleteAction;
 use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ForceDeleteAction;
+use Laraloop\Actions\RestoreAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Form;
 use Laraloop\Tests\Fixtures\ActionResource;
+use Laraloop\Tests\Fixtures\DeletionRecord;
+use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\TestCase;
 
 class ActionTest extends TestCase
@@ -75,6 +80,38 @@ class ActionTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Multiple primary Index actions: create and import');
         (new ActionResource)->actionDefinitions();
+    }
+
+    public function test_model_operation_presets_keep_fixed_commands_and_validate_model_compatibility(): void
+    {
+        $classes = [DeleteAction::class => 'delete', RestoreAction::class => 'restore', ForceDeleteAction::class => 'forceDelete'];
+        foreach ($classes as $class => $ability) {
+            foreach ([$class::make(), $class::make('selected')->bulk()->skipUnauthorizedRecords()] as $action) {
+                $action->validate();
+                $action->validateModel(new DeletionRecord);
+                $this->assertSame($ability, $action->ability());
+                $this->assertFalse($action->usesDefaultAuthorization());
+                $this->assertNotNull($action->dialog());
+            }
+            foreach ([$class::make()->standalone(), $class::make()->authorize('update'), $class::make()->url('/'), $class::make()->action(fn () => null), $class::make()->form(Form::make())] as $invalid) {
+                try {
+                    $invalid->validate();
+                    $this->fail('Accepted incompatible preset');
+                } catch (InvalidArgumentException $e) {
+                    $this->assertStringContainsString('Model operations', $e->getMessage());
+                }
+            }
+            if ($ability !== 'delete') {
+                try {
+                    $class::make()->validateModel(new Post);
+                    $this->fail('Accepted ordinary model');
+                } catch (InvalidArgumentException $e) {
+                    $this->assertStringContainsString('SoftDeletes', $e->getMessage());
+                }
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        Action::definitions([DeleteAction::make(), DeleteAction::make()->bulk()]);
     }
 
     public function test_duplicate_names_are_rejected_and_default_resource_list_is_empty(): void

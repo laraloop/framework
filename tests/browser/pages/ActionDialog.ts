@@ -22,6 +22,22 @@ export class ActionDialog {
       .getByRole('button', { name: label, exact: true })
       .click();
   }
+  async openFromHeader(label: string) {
+    const header = this.page.getByRole('group', {
+      name: 'Page actions',
+      exact: true,
+    });
+    const trigger = header.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible()) await trigger.click();
+    else {
+      await header
+        .getByRole('button', { name: 'Actions', exact: true })
+        .click();
+      await this.page
+        .getByRole('menuitem', { name: label, exact: true })
+        .click();
+    }
+  }
   async cancel() {
     await this.surface
       .getByRole('button', { name: 'Cancel', exact: true })
