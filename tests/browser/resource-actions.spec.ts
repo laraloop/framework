@@ -40,6 +40,15 @@ test('record parameters, independent Edit state, standalone and destructive navi
       .getByRole('cell', { name: 'Published', exact: true }),
   ).toBeVisible();
   await indexPage.action('Edit', 'Action post 04');
+  const header = page.getByRole('group', { name: 'Page actions', exact: true });
+  await expect(
+    header.getByRole('button', { name: 'Publish', exact: true }),
+  ).toHaveAttribute('data-variant', 'primary');
+  await expect(
+    header
+      .locator('.astryx-overflow-list')
+      .getByRole('button', { name: 'Publish', exact: true }),
+  ).toHaveCount(0);
   await formPage.fillTitle('Unsaved CRUD title');
   await page
     .getByRole('group', { name: 'Page actions', exact: true })
@@ -52,6 +61,12 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await page.reload();
   await expect(formPage.title).toHaveValue('Action post 04');
   await formPage.view();
+  await expect(
+    header.getByRole('button', { name: 'Publish', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    header.getByRole('button', { name: 'Publish', exact: true }),
+  ).toHaveAttribute('data-variant', 'primary');
   await detailPage.index();
   await indexPage.action('New draft');
   await dialog.title.fill('Action-created draft');
@@ -69,20 +84,14 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await indexPage.addFilter('Action-created draft');
   await expect(indexPage.rows).toHaveCount(1);
   await indexPage.view('Action-created draft');
-  await page
-    .getByRole('group', { name: 'Page actions', exact: true })
-    .getByRole('button', { name: 'Remove', exact: true })
-    .click();
+  await dialog.openFromHeader('Remove');
   await expect(dialog.surface).toHaveAttribute('role', 'alertdialog');
   await expect(
     dialog.surface.getByRole('button', { name: 'Cancel', exact: true }),
   ).toBeFocused();
   await dialog.cancel();
   await expect(detailPage.values.first()).toHaveText('Action-created draft');
-  await page
-    .getByRole('group', { name: 'Page actions', exact: true })
-    .getByRole('button', { name: 'Remove', exact: true })
-    .click();
+  await dialog.openFromHeader('Remove');
   await dialog.submit('Remove');
   await expect(page).toHaveURL('/admin/posts');
   await expect(indexPage.row('Action-created draft')).toHaveCount(0);

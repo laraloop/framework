@@ -36,24 +36,36 @@ class NoteResource extends Resource
 
     public function table(): Table
     {
-        return Table::make()->columns([TextColumn::make('title')->label(__('Title'))->sortable()])
+        return Table::make()->standaloneActions([
+            CreateAction::make()->icon('laraloop:create'),
+        ])->rowActions([
+            ViewAction::make()->icon('laraloop:view')->iconButton(),
+            EditAction::make()->icon('laraloop:edit'),
+            DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
+        ])->bulkActions([
+            DeleteAction::make('delete-selected'),
+            RestoreAction::make('restore-selected'),
+            ForceDeleteAction::make('force-delete-selected'),
+        ])->columns([TextColumn::make('title')->label(__('Title'))->sortable()])
             ->searchable(['title'])->filters([TrashedFilter::make()])->defaultSort('title')->pagination(10);
     }
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->schema([Text::make('title')->label(__('Title'))->rules(['required', 'string', 'max:255'])]);
+        return Form::make()->actions($context->operation === 'edit' ? [
+            DeleteAction::make(),
+        ] : [])->schema([Text::make('title')->label(__('Title'))->rules(['required', 'string', 'max:255'])]);
     }
 
     public function detail(): Detail
     {
-        return Detail::make()->schema([TextEntry::make('title')->label(__('Title'))]);
-    }
-
-    public function actions(): array
-    {
-        return [CreateAction::make()->icon('laraloop:create'), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit'),
-            DeleteAction::make()->onPages('index', 'detail', 'edit'), RestoreAction::make(), ForceDeleteAction::make(),
-            DeleteAction::make('delete-selected')->bulk(), RestoreAction::make('restore-selected')->bulk(), ForceDeleteAction::make('force-delete-selected')->bulk()];
+        return Detail::make()->actions([
+            EditAction::make()->icon('laraloop:edit')->primary(),
+            DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
+        ])->schema([TextEntry::make('title')->label(__('Title'))]);
     }
 }

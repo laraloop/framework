@@ -2,6 +2,9 @@
 
 namespace Laraloop\Tests\Fixtures;
 
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Tables\Columns\DateColumn;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Filters\BooleanFilter;
@@ -23,7 +26,7 @@ class QueryResource extends PostResource
 
     public function table(): Table
     {
-        return Table::make()->columns([TextColumn::make('title')->sortable(), DateColumn::make('published_on')->sortable(), TextColumn::make('status')])
+        return Table::make()->standaloneActions([CreateAction::make()])->rowActions([ViewAction::make(), EditAction::make()])->columns([TextColumn::make('title')->sortable(), DateColumn::make('published_on')->sortable(), TextColumn::make('status')])
             ->searchable(['title', 'creation_note'])->defaultSort('title', 'desc')->filters([
                 SelectFilter::make('status')->label('Status')->options(['draft' => 'Draft', 'published' => 'Published'])->operators([Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF]),
                 BooleanFilter::make('is_featured')->label('Featured'),

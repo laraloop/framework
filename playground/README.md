@@ -166,13 +166,16 @@ filter registration from the packed public exports. See the
 
 ## Resource Actions scenario
 
-The same PostResource now declares Create/View/Edit and record, standalone and bulk commands:
+PostResource declares standalone/row/bulk commands in Table, record commands in Detail, and
+Edit commands in Form. Each surface is explicit; the host PostActions factory shares only behavior:
 
 - **Feature** is a direct record command; **Publish** opens a Date parameter Form and preserves
   its values after validation errors. Already published posts show a disabled action and reason.
 - **New draft** is standalone. **Open host** performs a full document navigation.
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
-- **Create** is the primary Action. Secondary standalone commands move from the header into
+- **Create** is the Index primary. **Publish** is the explicit Detail/Edit primary, outside
+  secondary overflow; its disabled reason remains visible for published posts. Comment/Note Detail
+  use Edit as their primary. Secondary standalone commands move from the header into
   the toolbar below 768px. Index header/bulk overflow uses **More**; row overflow
   keeps its ellipsis and **More actions** tooltip.
 - Select visible rows, move between pages or change sort/page size: choices stay local to the
@@ -409,8 +412,9 @@ addresses and independent/UI review status.
 ## HasMany CRUD
 
 Related posts → Comments inherits Create/View/Edit from CommentResource. Create is in the tab
-toolbar; the parent header still edits/features the Post. Comments awaiting review overrides
-the list with View only. The Comment form keeps its Content/Post tabs: in the contextual flow,
+toolbar; the parent header uses its own Post Detail (Edit and primary Publish). Comments awaiting
+review overrides Table groups with View only, without removing Edit from the child Detail or View
+from the child Edit Form. The Comment form keeps its Content/Post tabs: in the contextual flow,
 Post is selected and disabled. Save and cancel return to the relation with its defaults; list
 criteria are not carried into CRUD URLs. View/Edit use the Comment slug under the parent's route.
 
@@ -469,7 +473,8 @@ Qualification, tool limitations and pending independent/Human reviews are record
 `RelatedTablesPostResource` is available in the ordinary AdminPanel at `/admin/related-table-posts`.
 It retains the existing Post CRUD/Form and adds Comments, Awaiting review and Notes tabs. Comments
 inherits search, Approved filter, Create/View/Edit, a **Prefix comments** bulk Form and Delete.
-Awaiting review removes search/filters and replaces actions with View only. Notes reuses the
+Awaiting review removes search/filters and replaces the Table groups with View only. The child
+Detail/Edit retain their own navigation actions. Notes reuses the
 three deletion presets and TrashedFilter. Other Related posts examples retain their tab definitions.
 
 Use `RelatedTablesSeeder` through the verified isolated Artisan workflow above. The fixture adds

@@ -31,7 +31,10 @@ final class ResourceRelationController
         foreach ($definition->getFilters() as $filter) {
             $filter->validateModel(new ($child->resource->model()));
         }
-        $actions = $relation->actionDefinitions($child);
+        $model = new ($child->resource->model());
+        $standaloneActions = $definition->getStandaloneActions($model);
+        $rowActions = $definition->getRowActions($model);
+        $bulkActions = $definition->getBulkActions($model);
         $table = null;
         if ($criteria->data->valid()) {
             $query = $this->queries->configured($origin->relationship, $relation, $child, $request);
@@ -39,13 +42,13 @@ final class ResourceRelationController
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
             $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
             foreach ($records->items() as $index => $item) {
-                $table->rows[$index]->actions = $this->actions->forPage($actions, $panel, $child, 'index', 'record', $item, $origin);
+                $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $child, $item, $origin);
             }
         }
 
         return Inertia::render('ResourceRelation', [
-            ...$this->pages->forRecord($panel, $config, $record, $relations, $name),
-            'relation' => ['key' => $name, 'label' => $relation->getLabel(), 'resourceKey' => $child->key(), 'actions' => array_map(fn ($action) => $action->toArray(), $this->actions->forPage($actions, $panel, $child, 'index', 'standalone', relation: $origin)), 'bulkActions' => array_map(fn ($action) => $action->toArray(), $this->actions->forPage($actions, $panel, $child, 'index', 'bulk', relation: $origin)), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $name)],
+            ...$this->pages->forRecord($panel, $config, $record, $config->resource->detail(), $relations, $name),
+            'relation' => ['key' => $name, 'label' => $relation->getLabel(), 'resourceKey' => $child->key(), 'actions' => array_map(fn ($action) => $action->toArray(), $this->actions->present($standaloneActions, $panel, $child, relation: $origin)), 'bulkActions' => array_map(fn ($action) => $action->toArray(), $this->actions->present($bulkActions, $panel, $child, relation: $origin)), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $name)],
             'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(),
         ]);
     }

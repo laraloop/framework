@@ -40,23 +40,23 @@ class CommentResource extends Resource
         return __('Comments');
     }
 
-    public function actions(): array
+    public function table(): Table
     {
-        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton()->onPages('index', 'edit'), EditAction::make()->icon('laraloop:edit'),
-            Action::make('prefix-selected')->label(__('Prefix comments'))->bulk()->authorize('update')
+        return Table::make()->standaloneActions([
+            CreateAction::make()->primary(),
+        ])->rowActions([
+            ViewAction::make()->icon('laraloop:view')->iconButton(),
+            EditAction::make()->icon('laraloop:edit'),
+        ])->bulkActions([
+            Action::make('prefix-selected')->label(__('Prefix comments'))->authorize('update')
                 ->form(Form::make()->schema([Text::make('prefix')->label(__('Prefix'))->rules(['required', 'string', 'max:30'])]))
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['body' => $data['prefix'].' '.$record->getAttribute('body')]);
                     }
                 }),
-            DeleteAction::make('delete-selected')->bulk(),
-        ];
-    }
-
-    public function table(): Table
-    {
-        return Table::make()->columns([
+            DeleteAction::make('delete-selected'),
+        ])->columns([
             TextColumn::make('body')->label(__('Comment'))->sortable(),
             DateColumn::make('created_at')->label(__('Created on'))->sortable(),
         ])->searchable(['body'])->filters([BooleanFilter::make('approved')])->defaultSort('created_at', 'desc');
@@ -64,12 +64,16 @@ class CommentResource extends Resource
 
     public function detail(): Detail
     {
-        return Detail::make()->schema([TextEntry::make('body')->label(__('Comment')), DateEntry::make('created_at')->label(__('Created on')), BooleanEntry::make('approved')->label(__('Approved'))]);
+        return Detail::make()->actions([
+            EditAction::make()->icon('laraloop:edit')->primary(),
+        ])->schema([TextEntry::make('body')->label(__('Comment')), DateEntry::make('created_at')->label(__('Created on')), BooleanEntry::make('approved')->label(__('Approved'))]);
     }
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->schema([
+        return Form::make()->actions($context->operation === 'edit' ? [
+            ViewAction::make()->icon('laraloop:view')->iconButton(),
+        ] : [])->schema([
             Tabs::make('comment')->schema([
                 Tab::make('content')->label(__('Content'))->schema([
                     Text::make('body')->label(__('Comment'))->rules(['required', 'max:1000']),

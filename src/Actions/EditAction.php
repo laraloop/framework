@@ -14,7 +14,6 @@ final class EditAction extends Action
     protected function setUp(): void
     {
         $this->navigation = 'edit';
-        $this->target = 'record';
         $this->ability = 'update';
         $this->label = __('Edit');
     }

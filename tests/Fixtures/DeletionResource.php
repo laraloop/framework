@@ -8,6 +8,9 @@ use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ForceDeleteAction;
 use Laraloop\Actions\RestoreAction;
 use Laraloop\Actions\ViewAction;
+use Laraloop\Details\Detail;
+use Laraloop\Forms\Form;
+use Laraloop\Forms\FormContext;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Filters\SelectFilter;
@@ -22,20 +25,22 @@ class DeletionResource extends PostResource
 
     protected static string $model = DeletionRecord::class;
 
-    public static ?array $definitions = null;
-
-    public function actions(): array
-    {
-        return self::$definitions ?? [ViewAction::make(), EditAction::make(),
-            DeleteAction::make()->onPages('index', 'detail', 'edit'), RestoreAction::make(), ForceDeleteAction::make()->onPages('index', 'detail', 'edit'),
-            Action::make('custom')->authorize('update')->action(fn () => null),
-            DeleteAction::make('delete-many')->bulk(), RestoreAction::make('restore-many')->bulk(), ForceDeleteAction::make('force-many')->bulk()];
-    }
+    public static ?array $bulk = null;
 
     public function table(): Table
     {
-        return Table::make()->columns([TextColumn::make('title')->sortable(), TextColumn::make('comments_count')])
+        return Table::make()->rowActions([ViewAction::make(), EditAction::make(), DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make(), Action::make('custom')->authorize('update')->action(fn () => null)])->bulkActions(self::$bulk ?? [DeleteAction::make('delete-many'), RestoreAction::make('restore-many'), ForceDeleteAction::make('force-many')])->columns([TextColumn::make('title')->sortable(), TextColumn::make('comments_count')])
             ->searchable(['title'])->filters([TrashedFilter::make(), SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])])->pagination(10);
+    }
+
+    public function detail(): Detail
+    {
+        return parent::detail()->actions([EditAction::make(), DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make(), Action::make('custom')->authorize('update')->action(fn () => null)]);
+    }
+
+    public function editForm(FormContext $context): Form
+    {
+        return parent::editForm($context)->actions([DeleteAction::make(), ForceDeleteAction::make()]);
     }
 
     public function relations(): array

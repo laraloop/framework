@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\Actions\PostActions;
 use App\Laraloop\Entries\PostStatusEntry;
 use App\Laraloop\Fields\ParagraphTitle;
 use App\Laraloop\Filters\SegmentedSelectFilter;
+use Laraloop\Actions\EditAction;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
@@ -30,7 +32,7 @@ class ExtendedPostResource extends PostResource
 
     public function detail(): Detail
     {
-        return Detail::make()->schema([
+        return Detail::make()->actions([EditAction::make()->icon('laraloop:edit'), PostActions::feature(), PostActions::publish()->primary(), PostActions::remove()])->schema([
             Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
                 Section::make('content')->label(__('Content'))->description(__('Post content information'))->schema([
                     TextEntry::make('title')->label(__('Title')),

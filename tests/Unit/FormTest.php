@@ -5,6 +5,7 @@ namespace Laraloop\Tests\Unit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
 use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
@@ -21,6 +22,21 @@ use Laraloop\Tests\TestCase;
 
 class FormTest extends TestCase
 {
+    public function test_actions_are_rejected_outside_edit_even_without_serialization(): void
+    {
+        $form = Form::make()->actions([Action::make('nested')->action(fn () => null)]);
+        foreach ([new FormContext('create', new Post), new FormContext('action')] as $context) {
+            foreach (['getActions', 'fields', 'toData', 'validate'] as $method) {
+                try {
+                    $method === 'validate' ? $form->validate($context, []) : $form->{$method}($context);
+                    $this->fail('Accepted nested actions in '.$context->operation);
+                } catch (InvalidArgumentException $exception) {
+                    $this->assertStringContainsString('Form.actions [nested]', $exception->getMessage());
+                }
+            }
+        }
+    }
+
     public function test_schema_keeps_one_participation_validation_and_fill_cycle(): void
     {
         $local = new class('title') extends Text

@@ -2,6 +2,8 @@
 
 namespace Laraloop\Tests\Unit;
 
+use Laraloop\Actions\Action;
+use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
 use Laraloop\Details\Entries\TextEntry;
@@ -19,6 +21,41 @@ use Laraloop\Tests\TestCase;
 
 class SurfacesTest extends TestCase
 {
+    public function test_action_groups_replace_independently_and_normalize_copies(): void
+    {
+        $shared = Action::make('run')->authorize('update')->action(fn () => null);
+        $table = Table::make();
+        $detail = Detail::make();
+        $form = Form::make();
+        $context = new FormContext('edit', new Post);
+        $this->assertSame([], $table->getStandaloneActions());
+        $this->assertSame([], $table->getRowActions());
+        $this->assertSame([], $table->getBulkActions());
+        $this->assertSame([], $detail->getActions());
+        $this->assertSame([], $form->getActions($context));
+        $table->standaloneActions([$shared])->rowActions([$shared])->bulkActions([$shared]);
+        $detail->actions([$shared]);
+        $form->actions([$shared]);
+        $standalone = $table->getStandaloneActions()['run'];
+        $bulk = $table->getBulkActions()['run'];
+        $this->assertSame('standalone', $standalone->target());
+        $this->assertSame('bulk', $bulk->target());
+        $this->assertSame('record', $table->getRowActions()['run']->target());
+        $this->assertSame('record', $detail->getActions()['run']->target());
+        $this->assertSame('record', $form->getActions($context)['run']->target());
+        $this->assertNotSame($shared, $bulk);
+        $bulk->label('Only this copy');
+        $this->assertSame('run', $table->getBulkActions()['run']->labelText());
+        $table->bulkActions([])->rowActions([]);
+        $detail->actions([]);
+        $form->actions([]);
+        $this->assertSame([], $table->getBulkActions());
+        $this->assertSame([], $table->getRowActions());
+        $this->assertCount(1, $table->getStandaloneActions());
+        $this->assertSame([], $detail->getActions());
+        $this->assertSame([], $form->getActions($context));
+    }
+
     public function test_pagination_configuration_preserves_options_and_rejects_invalid_definitions(): void
     {
         $table = Table::make();

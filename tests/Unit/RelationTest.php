@@ -22,34 +22,25 @@ use Laraloop\Tests\TestCase;
 
 class RelationTest extends TestCase
 {
-    public function test_action_overrides_share_validation_and_never_mutate_other_definitions(): void
+    public function test_group_overrides_are_independent_and_replacement_tables_have_empty_groups(): void
     {
         $config = ActionResource::make();
-        ActionResource::$definitions = [
-            CreateAction::make(), ViewAction::make(),
-            EditAction::make(), Action::make('custom')->action(fn () => null),
-        ];
+        ActionResource::$standalone = [CreateAction::make()];
+        ActionResource::$rows = [ViewAction::make(), EditAction::make(), Action::make('custom')->action(fn () => null)];
+        ActionResource::$bulk = [Action::make('bulk')->action(fn () => null)];
         $inherited = HasMany::make('comments')->resource($config->resource::class);
-        $this->assertSame(['create', 'view', 'edit'], array_keys($inherited->actionDefinitions($config)));
-        $local = HasMany::make('comments')->resource($config->resource::class)->actions([EditAction::make('change'), ViewAction::make('inspect')]);
-        $this->assertSame(['change', 'inspect'], array_keys($local->actionDefinitions($config)));
-        $local->actions([]);
-        $this->assertSame([], $local->actionDefinitions($config));
-        $this->assertSame(['create', 'view', 'edit'], array_keys($inherited->actionDefinitions($config)));
-        $this->assertCount(4, $config->resource->actionDefinitions());
-        foreach ([
-            [Action::make('custom')->action(fn () => null)],
-            [ViewAction::make(), EditAction::make('view')],
-            [CreateAction::make(), CreateAction::make('second')],
-            [ViewAction::make()->authorize('custom')],
-        ] as $actions) {
-            try {
-                $local->actions($actions);
-                $this->fail('Expected invalid local actions.');
-            } catch (InvalidArgumentException) {
-                $this->addToAssertionCount(1);
-            }
-        }
+        $local = HasMany::make('comments')->resource($config->resource::class)
+            ->table(fn (Table $table) => $table->rowActions([ViewAction::make('inspect')]));
+        $table = $local->tableDefinition($config);
+        $this->assertSame(['inspect'], array_keys($table->getRowActions()));
+        $this->assertSame(['create'], array_keys($table->getStandaloneActions()));
+        $this->assertSame(['bulk'], array_keys($table->getBulkActions()));
+        $this->assertSame(['view', 'edit'], array_keys(Action::forRelated($inherited->tableDefinition($config)->getRowActions())));
+        $this->assertCount(3, $config->resource->table()->getRowActions());
+        $local->table(Table::make()->rowActions([ViewAction::make()]));
+        $this->assertSame([], $local->tableDefinition($config)->getStandaloneActions());
+        $this->assertSame([], $local->tableDefinition($config)->getBulkActions());
+        $this->assertCount(1, $inherited->tableDefinition($config)->getBulkActions());
     }
 
     public function test_exact_registration_resolution_and_local_replacement_setters(): void

@@ -8,7 +8,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Laraloop\Actions\Action;
-use Laraloop\Actions\CreateAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\BelongsTo;
@@ -266,23 +265,27 @@ class ResourceRelationActionsTest extends TestCase
     public function test_actions_are_inherited_replaced_and_empty_without_becoming_endpoint_permissions(): void
     {
         $child = $this->child();
-        RelatedResource::$actions = [CreateAction::make(), ViewAction::make()->onPages('index', 'edit'), EditAction::make(), Action::make('custom')->authorize('update')->action(fn () => null)];
+        RelatedResource::$rows = [ViewAction::make(), EditAction::make(), Action::make('custom')->authorize('update')->action(fn () => null)];
         $props = $this->page($this->url())->assertOk()->json('props');
         $this->assertSame(['create'], array_column($props['relation']['actions'], 'key'));
         $this->assertSame(['view', 'edit'], array_column($props['table']['rows'][0]['actions'], 'key'));
         $this->assertSame($this->url('/'.$child->slug), $props['table']['rows'][0]['actions'][0]['behavior']['url']);
-        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->actions([EditAction::make('change')->label('Change')->onPages('index', 'detail')]), HasMany::make('otherComments')->resource(RelatedResource::class)->actions([])];
+        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(fn ($table) => $table->standaloneActions([])->rowActions([EditAction::make('change')->label('Change')])), HasMany::make('otherComments')->resource(RelatedResource::class)->table(fn ($table) => $table->standaloneActions([])->rowActions([])->bulkActions([]))];
         $props = $this->page($this->url())->assertOk()->json('props');
         $this->assertSame([], $props['relation']['actions']);
         $this->assertSame(['change'], array_column($props['table']['rows'][0]['actions'], 'key'));
         $this->page('/related/parents/0007/otherComments')->assertJsonPath('props.table.rows.0.actions', [])->assertJsonPath('props.relation.actions', []);
         $this->page($this->url('/create'))->assertOk();
         $this->page('/related/comments/create')->assertOk();
-        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->actions([ViewAction::make()->disabledWhenUnauthorized()])];
+        // Table overrides never replace the child's own Detail or Edit actions.
+        $this->page($this->url('/'.$child->slug))->assertJsonPath('props.actions.header.0.key', 'edit');
+        $this->page($this->url('/'.$child->slug.'/edit'))->assertJsonPath('props.actions.header.0.key', 'view');
+        $this->page('/related/parents/0007/otherComments/'.$child->slug)->assertJsonPath('props.actions.header.0.key', 'edit');
+        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(fn ($table) => $table->rowActions([ViewAction::make()->disabledWhenUnauthorized()]))];
         $child->update(['body' => 'hidden-link']);
         $this->page($this->url())->assertJsonPath('props.table.rows.0.actions.0.disabled', true)
             ->assertJsonPath('props.table.rows.0.actions.0.denial', 'Not allowed');
-        RelatedResource::$actions = [];
+        RelatedResource::$standalone = RelatedResource::$rows = [];
         RelatedParentResource::$definitions = null;
         $this->page($this->url())->assertJsonPath('props.table.rows.0.actions', [])->assertJsonPath('props.relation.actions', []);
     }

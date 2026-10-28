@@ -14,7 +14,6 @@ final class ViewAction extends Action
     protected function setUp(): void
     {
         $this->navigation = 'show';
-        $this->target = 'record';
         $this->ability = 'view';
         $this->label = __('View');
     }

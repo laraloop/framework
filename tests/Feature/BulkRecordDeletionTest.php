@@ -27,7 +27,7 @@ class BulkRecordDeletionTest extends DeletionTestCase
     #[DataProvider('operations')]
     public function test_global_selection_across_pages_keeps_exclusions_scope_and_ignores_other_states(string $class, bool $trashed): void
     {
-        DeletionResource::$definitions = [$class::make('run')->bulk()];
+        DeletionResource::$bulk = [$class::make('run')];
         for ($i = 0; $i < 24; $i++) {
             $this->deletionRecord('record-'.$i, $i % 2 === 0);
         }
@@ -63,7 +63,7 @@ class BulkRecordDeletionTest extends DeletionTestCase
     #[DataProvider('operations')]
     public function test_ids_are_verified_before_states_and_denials_and_skip_counts_only_denials(string $class, bool $trashed): void
     {
-        DeletionResource::$definitions = [$class::make('run')->bulk()];
+        DeletionResource::$bulk = [$class::make('run')];
         $allowed = $this->deletionRecord('allowed', $trashed);
         $denied = $this->deletionRecord('denied-target', $trashed);
         $other = $this->deletionRecord('denied-other-state', ! $trashed);
@@ -71,7 +71,7 @@ class BulkRecordDeletionTest extends DeletionTestCase
         $selection = ['mode' => 'ids', 'ids' => ['allowed', 'denied-target', 'denied-other-state']];
         $this->post('/deletion/records/_actions/run', $this->bulk($selection))->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
         $this->assertSame($trashed, $allowed->fresh()->trashed());
-        DeletionResource::$definitions[0]->skipUnauthorizedRecords();
+        DeletionResource::$bulk[0]->skipUnauthorizedRecords();
         foreach (['foreign', 'missing'] as $key) {
             $this->post('/deletion/records/_actions/run', $this->bulk(['mode' => 'ids', 'ids' => ['allowed', $key]]))->assertNotFound();
             $this->assertSame($trashed, $allowed->fresh()->trashed());
@@ -90,7 +90,7 @@ class BulkRecordDeletionTest extends DeletionTestCase
 
     public function test_bulk_failure_keeps_prior_model_effects_without_false_global_success(): void
     {
-        DeletionResource::$definitions = [DeleteAction::make('run')->bulk()];
+        DeletionResource::$bulk = [DeleteAction::make('run')];
         $first = $this->deletionRecord('first');
         $second = $this->deletionRecord('second');
         DeletionRecord::deleting(fn ($record) => $record->title !== 'second');

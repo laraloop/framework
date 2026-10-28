@@ -14,6 +14,7 @@ use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Relations\HasMany;
+use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\LookupComment;
 use Laraloop\Tests\Fixtures\RelatedParentResource;
 use Laraloop\Tests\Fixtures\RelatedProvider;
@@ -44,12 +45,14 @@ class ResourceRelationBulkActionsTest extends TestCase
         });
         $this->actingAs($this->user());
         $this->record(['title' => '0007', 'status' => 'published']);
-        RelatedResource::$actions = [CreateAction::make(), ViewAction::make(), $this->command()];
+        RelatedResource::$standalone = [CreateAction::make()];
+        RelatedResource::$rows = [ViewAction::make()];
+        RelatedResource::$bulk = [$this->command()];
     }
 
     private function command(): Action
     {
-        return Action::make('prefix')->bulk()->authorize('update')->form(Form::make()->schema([Text::make('prefix')->rules(['required'])]))
+        return Action::make('prefix')->authorize('update')->form(Form::make()->schema([Text::make('prefix')->rules(['required'])]))
             ->action(function (Collection $records, array $data): void {
                 $this->calls++;
                 $this->keys = $records->map(fn ($record) => $record->slug)->all();
@@ -136,7 +139,7 @@ class ResourceRelationBulkActionsTest extends TestCase
     {
         $this->child('00001');
         $this->child('foreign', ['parent_title' => 'other']);
-        RelatedResource::$actions = [$this->command()->skipUnauthorizedRecords()];
+        RelatedResource::$bulk = [$this->command()->skipUnauthorizedRecords()];
         $this->post($this->endpoint(), $this->invocation(['mode' => 'ids', 'ids' => ['00001', 'foreign']]))->assertNotFound();
         $this->post($this->endpoint(), $this->invocation(['mode' => 'ids', 'ids' => ['00001']]))->assertRedirect();
         $this->assertSame(['00001'], $this->keys);
@@ -180,34 +183,43 @@ class ResourceRelationBulkActionsTest extends TestCase
         $this->child('00001');
         $this->child('00002');
         Gate::define('prefixAllowed', fn ($user, $record) => $record->slug === '00001');
-        RelatedResource::$actions = [$this->command()->authorize('prefixAllowed')];
+        RelatedResource::$bulk = [$this->command()->authorize('prefixAllowed')];
         $this->getJson($this->endpoint().'/form?'.http_build_query($this->invocation()))->assertForbidden();
-        RelatedResource::$actions = [$this->command()->authorize('prefixAllowed')->skipUnauthorizedRecords()];
+        RelatedResource::$bulk = [$this->command()->authorize('prefixAllowed')->skipUnauthorizedRecords()];
         $this->getJson($this->endpoint().'/form?'.http_build_query($this->invocation()))->assertOk()->assertJsonPath('excludedCount', 1);
         $this->post($this->endpoint(), $this->invocation())->assertRedirect();
         $this->assertSame(['00001'], $this->keys);
         $this->getJson($this->endpoint().'/form?'.http_build_query($this->invocation(['mode' => 'ids', 'ids' => ['00002']])))->assertUnprocessable()->assertJsonPath('message', 'No authorized records to process.');
-        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->actions([])];
+        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(fn ($table) => $table->bulkActions([]))];
         $this->page('/related/parents/0007/comments')->assertJsonPath('props.relation.bulkActions', []);
         $this->post($this->endpoint(), $this->invocation())->assertNotFound();
         RelatedParentResource::$definitions = null;
         $this->post($this->endpoint('view'), $this->invocation())->assertNotFound();
         $this->post($this->endpoint(), [...$this->invocation(), 'origin' => ['page' => 'detail']])->assertBadRequest();
-        RelatedResource::$actions = [Action::make('prefix')->bulk()->authorize('update')->action(fn () => redirect('/explicit'))];
+        RelatedResource::$bulk = [Action::make('prefix')->authorize('update')->action(fn () => redirect('/explicit'))];
         $this->post($this->endpoint(), $this->invocation(['mode' => 'ids', 'ids' => ['00001']]))->assertRedirect('/explicit');
     }
 
     public function test_override_revalidates_model_and_rejects_unsupported_targets(): void
     {
-        foreach ([Action::make('record')->authorize('update')->action(fn () => null), Action::make('standalone')->standalone()->authorize('create')->action(fn () => null)] as $action) {
-            try {
-                HasMany::make('comments')->actions([$action]);
-                $this->fail('Unsupported action accepted.');
-            } catch (\InvalidArgumentException $e) {
-                $this->assertStringContainsString('bulk', $e->getMessage());
+        $this->child('00001');
+        foreach ([false, true] as $local) {
+            $record = Action::make('record')->authorize('update')->form(Form::make())->action(fn () => $this->fail('Unsupported record callback'));
+            $standalone = Action::make('standalone')->authorize('create')->form(Form::make())->action(fn () => $this->fail('Unsupported standalone callback'));
+            RelatedResource::$rows = [$record];
+            RelatedResource::$standalone = [$standalone];
+            RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(
+                $local ? Table::make()->rowActions([$record])->standaloneActions([$standalone]) : fn ($table) => $table
+            )];
+            $this->page('/related/parents/0007/comments')->assertJsonPath('props.relation.actions', [])->assertJsonPath('props.table.rows.0.actions', []);
+            foreach (['record', 'standalone'] as $kind) {
+                $input = $this->invocation();
+                $input['target'] = ['kind' => $kind, 'recordKey' => '00001'];
+                $this->getJson($this->endpoint($kind).'/form?'.http_build_query($input))->assertNotFound();
+                $this->post($this->endpoint($kind), $input)->assertNotFound();
             }
         }
-        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->actions([RestoreAction::make()->bulk()])];
+        RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(fn ($table) => $table->bulkActions([RestoreAction::make()]))];
         $this->withoutExceptionHandling();
         $this->expectException(\InvalidArgumentException::class);
         $this->page('/related/parents/0007/comments');

@@ -1,3 +1,4 @@
+import { ActionDialog } from './pages/ActionDialog';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
 import { test, expect } from './fixtures';
@@ -76,13 +77,13 @@ test.describe('related records', () => {
         .filter({ hasText: 'Comment 02' })
         .getByRole('link', { name: 'View', exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(11);
     await expect(
       page.getByRole('combobox', { name: 'Search', exact: true }),
-    ).toHaveCount(0);
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'View options', exact: true }),
-    ).toHaveCount(0);
+    ).toBeVisible();
     await expect(page.locator('tbody').getByRole('button')).toHaveCount(0);
     await expect(
       page.locator('tbody').getByRole('link', { name: 'Edit', exact: true }),
@@ -188,7 +189,7 @@ test.describe('related records', () => {
     ).toHaveAttribute('aria-current', 'true');
     await detailPage.relation('Attachment metadata');
     await expect(relation.rows).toHaveCount(2);
-    await actions.getByRole('button', { name: 'Feature', exact: true }).click();
+    await new ActionDialog(page).openFromHeader('Feature');
     await expect(page).toHaveURL(parentUrl);
     await expect(detailPage.value('Featured')).toHaveText('Yes');
     await expect(

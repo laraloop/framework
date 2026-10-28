@@ -45,23 +45,14 @@ final class ResourceController
         return $record;
     }
 
-    /** @return array{header:list<array<string, mixed>>, bulk:list<array<string, mixed>>} */
-    private function pageActions(Panel $panel, ResourceConfiguration $config, string $page, ?Model $record = null, ?RelationContext $relation = null): array
-    {
-        $definitions = $relation?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions();
-        $serialize = fn (array $actions) => array_values(array_map(fn (ActionData $action) => $action->toArray(), $actions));
-
-        return [
-            'header' => $serialize($this->actions->forPage($definitions, $panel, $config, $page, $page === 'index' ? 'standalone' : 'record', $record, $relation)),
-            'bulk' => $page === 'index' ? $serialize($this->actions->forPage($definitions, $panel, $config, $page, 'bulk')) : [],
-        ];
-    }
-
     public function index(Request $request): Response
     {
         [$panel, $config] = $this->context->resolve($request);
-        $definitions = $config->resource->actionDefinitions();
         $definition = $config->resource->table();
+        $model = new ($config->resource->model());
+        $standaloneActions = $definition->getStandaloneActions($model);
+        $rowActions = $definition->getRowActions($model);
+        $bulkActions = $definition->getBulkActions($model);
         foreach ($definition->getFilters() as $filter) {
             $filter->validateModel(new ($config->resource->model()));
         }
@@ -73,22 +64,23 @@ final class ResourceController
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
             $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
             foreach ($records->items() as $index => $record) {
-                $table->rows[$index]->actions = $this->actions->forPage($definitions, $panel, $config, 'index', 'record', $record);
+                $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $config, $record);
             }
         }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
 
-        return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => $this->pageActions($panel, $config, 'index')]);
+        return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($standaloneActions, $panel, $config)), 'bulk' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($bulkActions, $panel, $config))]]);
     }
 
     public function show(Request $request): Response
     {
         [$panel, $config, $relation] = $this->resolve($request);
         $record = $this->record($request, $config, 'view', $relation);
+        $detail = $config->resource->detail();
 
         return Inertia::render('ResourceDetail', [
-            ...$this->records->forRecord($panel, $config, $record, $relation === null ? $config->resource->relationDefinitions() : [], origin: $relation),
-            'detail' => $config->resource->detail()->toData($record)->toArray(),
+            ...$this->records->forRecord($panel, $config, $record, $detail, $relation === null ? $config->resource->relationDefinitions() : [], origin: $relation),
+            'detail' => $detail->toData($record)->toArray(),
         ]);
     }
 
@@ -137,7 +129,7 @@ final class ResourceController
             'form' => $form->toData($context)->toArray(),
             'submit' => ['method' => $operation === 'create' ? 'post' : 'patch', 'url' => $relation?->url($submit, $subject) ?? $this->context->url($panel, $config, $submit, $subject)],
             'links' => $links,
-            'actions' => $operation === 'edit' ? $this->pageActions($panel, $config, 'edit', $record, $relation) : ['header' => [], 'bulk' => []],
+            'actions' => $operation === 'edit' ? ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($form->getActions($context), $panel, $config, $record, $relation)), 'bulk' => []] : ['header' => [], 'bulk' => []],
         ]);
     }
 

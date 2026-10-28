@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Laraloop\Resources;
 
 use Illuminate\Database\Eloquent\Model;
-use Laraloop\Actions\Action;
 use Laraloop\Details\Detail;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
@@ -45,24 +44,6 @@ abstract class Resource
     public function model(): string
     {
         return static::$model;
-    }
-
-    /** @return list<Action> */
-    public function actions(): array
-    {
-        return [];
-    }
-
-    /** @return array<string, Action> */
-    final public function actionDefinitions(): array
-    {
-        $actions = Action::definitions($this->actions());
-        $model = new (static::$model);
-        foreach ($actions as $action) {
-            $action->validateModel($model);
-        }
-
-        return $actions;
     }
 
     /** @return list<HasMany> */

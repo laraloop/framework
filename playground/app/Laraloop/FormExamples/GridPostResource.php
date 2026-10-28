@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Laraloop\FormExamples;
 
+use App\Laraloop\Actions\PostActions;
 use App\Laraloop\PostResource;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
@@ -39,7 +41,7 @@ class GridPostResource extends PostResource
 
     public function editForm(FormContext $context): Form
     {
-        return Form::make()->schema([
+        return Form::make()->actions([ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()])->schema([
             Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
                 Section::make('content')->label(__('Content'))->description(__('Public post content.'))->schema([
                     $this->titleField()->description(__('The public title.'))->labelTooltip(__('Keep it concise.')),

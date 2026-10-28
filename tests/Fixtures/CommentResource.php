@@ -20,8 +20,6 @@ class CommentResource extends \Laraloop\Resources\Resource
 
     public static int $tableCalls = 0;
 
-    public static int $actionCalls = 0;
-
     public function label(): string
     {
         return 'Comments';
@@ -32,13 +30,6 @@ class CommentResource extends \Laraloop\Resources\Resource
         self::$tableCalls++;
 
         return Table::make()->columns([TextColumn::make('body')->sortable()])->searchable(['body'])->filters([BooleanFilter::make('approved')])->defaultSort('body')->pagination(10, [10, 25]);
-    }
-
-    public function actions(): array
-    {
-        self::$actionCalls++;
-
-        return [];
     }
 
     public function detail(): Detail

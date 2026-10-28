@@ -6,6 +6,7 @@ namespace Laraloop\Forms;
 
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
 use Laraloop\Forms\Data\FormData;
 use Laraloop\Forms\Fields\Field;
 use Laraloop\Layouts\FormLayout;
@@ -16,6 +17,32 @@ use Laraloop\Layouts\Tabs;
 
 final class Form
 {
+    /** @var list<Action> */
+    private array $actions = [];
+
+    /** @param list<Action> $actions */
+    public function actions(array $actions): self
+    {
+        $this->actions = $actions;
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function getActions(FormContext $context): array
+    {
+        $this->validateActionContext($context);
+
+        return Action::definitions($this->actions, 'Form.actions', $context->record);
+    }
+
+    private function validateActionContext(FormContext $context): void
+    {
+        if ($this->actions !== [] && $context->operation !== 'edit') {
+            throw new InvalidArgumentException('Form.actions ['.$this->actions[0]->name.'] requires the Edit context; received '.$context->operation.'.');
+        }
+    }
+
     /** @var array<mixed> */
     private array $schema = [];
 
@@ -35,6 +62,7 @@ final class Form
     /** @return array{schema: list<array<string, mixed>>, fields: list<Field>} */
     private function prepare(FormContext $context, bool $serialize = false): array
     {
+        $this->validateActionContext($context);
         $fields = [];
         $names = [];
         $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', false, $names, $fields, $serialize);

@@ -29,11 +29,6 @@ class PostResource extends Resource
 
     protected static string $model = Post::class;
 
-    public function actions(): array
-    {
-        return [CreateAction::make()->icon('laraloop:create'), ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit')];
-    }
-
     public function label(): string
     {
         return app()->getLocale() === 'it' ? 'Articoli' : 'Posts';
@@ -46,11 +41,11 @@ class PostResource extends Resource
 
     public function table(): Table
     {
-        return Table::make()->columns([TextColumn::make('title'), DateColumn::make('published_on'), BooleanColumn::make('is_featured')]);
+        return Table::make()->standaloneActions([CreateAction::make()->icon('laraloop:create')])->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit')])->columns([TextColumn::make('title'), DateColumn::make('published_on'), BooleanColumn::make('is_featured')]);
     }
 
     public function detail(): Detail
     {
-        return Detail::make()->schema([TextEntry::make('title'), DateEntry::make('published_on'), BooleanEntry::make('is_featured')]);
+        return Detail::make()->actions([EditAction::make()->icon('laraloop:edit')])->schema([TextEntry::make('title'), DateEntry::make('published_on'), BooleanEntry::make('is_featured')]);
     }
 }

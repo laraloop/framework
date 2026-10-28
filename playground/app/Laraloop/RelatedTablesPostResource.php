@@ -25,8 +25,7 @@ class RelatedTablesPostResource extends RelatedPostResource
             HasMany::make('comments')->label(__('Comments'))->resource(CommentResource::class, 'moderation')
                 ->table(fn (Table $table): Table => $table->defaultSort('body')->pagination(10, [10, 25, 50])),
             HasMany::make('unreviewedComments')->label(__('Awaiting review'))->resource(CommentResource::class, 'moderation')
-                ->actions([ViewAction::make()->icon('laraloop:view')->iconButton()])
-                ->table(fn (Table $table): Table => $table->searchable([])->filters([])->pagination(10, [10, 25])),
+                ->table(fn (Table $table): Table => $table->standaloneActions([])->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton()])->bulkActions([])->searchable([])->filters([])->pagination(10, [10, 25])),
             HasMany::make('notes')->label(__('Notes'))->resource(NoteResource::class),
         ];
     }

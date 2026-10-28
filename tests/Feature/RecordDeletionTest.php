@@ -18,7 +18,15 @@ class RecordDeletionTest extends DeletionTestCase
     public function test_delete_uses_model_events_and_valid_returns_for_all_origins(): void
     {
         Gate::policy(Post::class, DeletionPolicy::class);
-        ActionResource::$definitions = [DeleteAction::make()->onPages('index', 'detail', 'edit')];
+        ActionResource::$rows = [
+            DeleteAction::make(),
+        ];
+        ActionResource::$detail = [
+            DeleteAction::make(),
+        ];
+        ActionResource::$edit = [
+            DeleteAction::make(),
+        ];
         $ordinary = $this->record();
         $deleted = [];
         Post::deleted(function ($record) use (&$deleted) {

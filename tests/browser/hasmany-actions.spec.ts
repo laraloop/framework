@@ -68,6 +68,10 @@ test('Create pins the parent, reveals validation and returns to the relation def
     'Created through HasMany',
   );
   await expect(detailPage.value('Approved')).toHaveText('No');
+  // A View-only Table does not replace the child's Detail/Edit groups.
+  await expect(detailPage.editLink).toHaveAttribute('data-variant', 'primary');
+  await detailPage.edit();
+  await formPage.view();
   await detailPage.back('Comments awaiting review');
   await expect(relation.rows).toContainText(['Created through HasMany']);
 });

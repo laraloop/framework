@@ -14,28 +14,52 @@ use Laraloop\Forms\Form;
 
 class Action
 {
-    /** @param list<Action> $definitions
+    /** @internal Normalize declarations without changing the caller's instances.
+     * @param list<Action> $definitions
      * @return array<string, Action> */
-    public static function definitions(array $definitions): array
+    public static function definitions(array $definitions, string $group, ?Model $model = null): array
     {
+        $target = match ($group) {
+            'Table.standaloneActions' => 'standalone',
+            'Table.bulkActions' => 'bulk',
+            'Table.rowActions', 'Detail.actions', 'Form.actions' => 'record',
+            default => throw new InvalidArgumentException('Unknown action group: '.$group),
+        };
+        $allowsPrimary = in_array($group, ['Table.standaloneActions', 'Detail.actions', 'Form.actions'], true);
         $actions = [];
         $primary = null;
-        foreach ($definitions as $action) {
-            $action->validate();
+        foreach ($definitions as $definition) {
+            $action = clone $definition;
+            $action->target = $target;
+            $action->group = $group;
+            $action->validate($allowsPrimary);
+            if ($model !== null) {
+                $action->validateModel($model);
+            }
             if ($action->isPrimary()) {
                 if ($primary !== null) {
-                    throw new InvalidArgumentException('Multiple primary Index actions: '.$primary.' and '.$action->name);
+                    $action->invalid('Multiple primary actions: '.$primary.' and '.$action->name);
                 }
                 $primary = $action->name;
             }
             if (isset($actions[$action->name])) {
-                throw new InvalidArgumentException('Duplicate action name: '.$action->name);
+                $action->invalid('Duplicate action name: '.$action->name);
             }
             $actions[$action->name] = $action;
         }
 
         return $actions;
     }
+
+    /** @internal Related currently supports navigation presets and bulk commands only.
+     * @param array<string, Action> $actions
+     * @return array<string, Action> */
+    public static function forRelated(array $actions): array
+    {
+        return array_filter($actions, fn (Action $action) => $action->navigation !== null || $action->target === 'bulk');
+    }
+
+    private string $group = 'unresolved';
 
     protected string $target = 'record';
 
@@ -61,11 +85,6 @@ class Action
     protected bool $skipUnauthorized = false;
 
     protected bool $disabledUnauthorized = false;
-
-    /** @var list<string>|null */
-    protected ?array $pages = null;
-
-    private bool $conflictingTargets = false;
 
     private ?Closure $callback = null;
 
@@ -184,13 +203,6 @@ class Action
         return $this;
     }
 
-    public function onPages(string ...$pages): static
-    {
-        $this->pages = array_values($pages);
-
-        return $this;
-    }
-
     public function requiresConfirmation(): static
     {
         $this->confirmation = true;
@@ -241,29 +253,8 @@ class Action
         return $this;
     }
 
-    public function bulk(): static
+    private function validate(bool $allowsPrimary): void
     {
-        return $this->changeTarget('bulk');
-    }
-
-    public function standalone(): static
-    {
-        return $this->changeTarget('standalone');
-    }
-
-    private function changeTarget(string $target): static
-    {
-        $this->conflictingTargets = $this->conflictingTargets || ($this->target !== 'record' && $this->target !== $target);
-        $this->target = $target;
-
-        return $this;
-    }
-
-    public function validate(): void
-    {
-        if ($this->conflictingTargets) {
-            $this->invalid('bulk() and standalone() cannot be combined.');
-        }
         if ($this->navigation !== null) {
             $target = $this->navigation === 'create' ? 'standalone' : 'record';
             if ($this->callback !== null || $this->url !== null || $this->target !== $target) {
@@ -307,11 +298,8 @@ class Action
         if ($this->ability !== null && trim($this->ability) === '') {
             $this->invalid('The authorization ability cannot be empty.');
         }
-        if ($this->pages !== null && ($this->target !== 'record' || array_diff($this->pages, ['index', 'detail', 'edit']) !== [])) {
-            $this->invalid('onPages() accepts index, detail and edit for record actions only.');
-        }
-        if ($this->primary && $this->target !== 'standalone') {
-            $this->invalid('primary() requires a standalone Index action.');
+        if ($this->primary && ! $allowsPrimary) {
+            $this->invalid('primary() is only supported in header groups.');
         }
         if ($this->skipUnauthorized && $this->target !== 'bulk') {
             $this->invalid('skipUnauthorizedRecords() requires a bulk action.');
@@ -326,7 +314,7 @@ class Action
 
     private function invalid(string $reason): never
     {
-        throw new InvalidArgumentException('Invalid action configuration: '.$this->name.'. '.$reason);
+        throw new InvalidArgumentException('Invalid action configuration in '.$this->group.': '.$this->name.'. '.$reason);
     }
 
     /** @internal Validate a preset against the registered model before resolving records. */
@@ -409,12 +397,6 @@ class Action
     public function labelText(): string
     {
         return $this->label ?? $this->name;
-    }
-
-    /** @return list<string> */
-    public function pages(): array
-    {
-        return $this->pages ?? ($this->target !== 'record' || $this->navigation === 'show' ? ['index'] : ['index', 'detail']);
     }
 
     /** @return array<string, mixed> */

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
+use Laraloop\Details\Detail;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Relations\HasMany;
@@ -21,7 +22,7 @@ final class ResourceRecordData
 
     /** @param array<string, HasMany> $relations
      * @return array<string, mixed> */
-    public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, array $relations, ?string $active = null, ?RelationContext $origin = null): array
+    public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, Detail $detail, array $relations, ?string $active = null, ?RelationContext $origin = null): array
     {
         $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => ($origin?->url('show', $record) ?? $this->context->url($panel, $config, 'show', $record))]];
         if (in_array(SoftDeletes::class, class_uses_recursive($record), true) && method_exists($record, 'trashed') && $record->trashed()) {
@@ -39,7 +40,7 @@ final class ResourceRecordData
             'recordKey' => (string) $record->getRouteKey(),
             'recordNavigation' => ['items' => $tabs, 'activeKey' => $active === null ? 'details' : 'relation:'.$active],
             'links' => ['index' => $this->context->url($panel, $config, 'index'), ...($origin === null ? [] : ['back' => $origin->back()])],
-            'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->forPage($origin?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions(), $panel, $config, 'detail', 'record', $record, $origin)), 'bulk' => []],
+            'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($detail->getActions($record), $panel, $config, $record, $origin)), 'bulk' => []],
         ];
     }
 }

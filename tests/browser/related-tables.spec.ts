@@ -16,6 +16,19 @@ test('Related criteria, view, history and empty states stay independent and Crea
   const table = new ResourceRelationPage(page);
   const options = new TableViewOptions(page);
   await page.goto(comments);
+  const parentActions = page.getByRole('group', {
+    name: 'Page actions',
+    exact: true,
+  });
+  await expect(
+    parentActions.getByRole('button', { name: 'Publish', exact: true }),
+  ).toHaveAttribute('data-variant', 'primary');
+  await expect(
+    parentActions.getByRole('link', { name: 'Create', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Create', exact: true }),
+  ).toBeVisible();
   await expect(table.rows).toHaveCount(10);
   await table.addFilter('Approved');
   await table.selectValue('Yes');

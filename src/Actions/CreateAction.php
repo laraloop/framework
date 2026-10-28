@@ -15,7 +15,6 @@ final class CreateAction extends Action
     {
         $this->primary = true;
         $this->navigation = 'create';
-        $this->target = 'standalone';
         $this->ability = 'create';
         $this->label = __('Create');
     }

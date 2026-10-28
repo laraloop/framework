@@ -6,6 +6,7 @@ namespace Laraloop\Tables;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
 use Laraloop\Tables\Columns\Column;
 use Laraloop\Tables\Data\RowData;
 use Laraloop\Tables\Data\TableData;
@@ -14,6 +15,57 @@ use Laraloop\Tables\Filters\SearchFilter;
 
 final class Table
 {
+    /** @var list<Action> */
+    private array $standaloneActions = [];
+
+    /** @param list<Action> $actions */
+    public function standaloneActions(array $actions): self
+    {
+        $this->standaloneActions = $actions;
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function getStandaloneActions(?Model $model = null): array
+    {
+        return Action::definitions($this->standaloneActions, 'Table.standaloneActions', $model);
+    }
+
+    /** @var list<Action> */
+    private array $rowActions = [];
+
+    /** @param list<Action> $actions */
+    public function rowActions(array $actions): self
+    {
+        $this->rowActions = $actions;
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function getRowActions(?Model $model = null): array
+    {
+        return Action::definitions($this->rowActions, 'Table.rowActions', $model);
+    }
+
+    /** @var list<Action> */
+    private array $bulkActions = [];
+
+    /** @param list<Action> $actions */
+    public function bulkActions(array $actions): self
+    {
+        $this->bulkActions = $actions;
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function getBulkActions(?Model $model = null): array
+    {
+        return Action::definitions($this->bulkActions, 'Table.bulkActions', $model);
+    }
+
     /** @var list<Column> */
     private array $columns = [];
 

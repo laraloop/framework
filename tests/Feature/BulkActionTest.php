@@ -29,10 +29,12 @@ class BulkActionTest extends TestCase
             $this->record();
         }
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->bulk()->form(Form::make()->schema([Text::make('note')->rules(['required'])]))->action(function (Collection $records) use (&$calls) {
-            $this->assertCount(31, $records);
-            $calls++;
-        })];
+        ActionResource::$bulk = [
+            Action::make('run')->form(Form::make()->schema([Text::make('note')->rules(['required'])]))->action(function (Collection $records) use (&$calls) {
+                $this->assertCount(31, $records);
+                $calls++;
+            }),
+        ];
         $input = $this->invocation(['mode' => 'all', 'excluded' => []]);
         $input['origin']['query']['per_page'] = 10;
         $origin = '/admin/actions?filters=%5B%5D&page=2&sort=title&per_page=10';
@@ -55,11 +57,13 @@ class BulkActionTest extends TestCase
         $published = $this->record(['title' => 'published-key', 'status' => 'published']);
         $foreign = $this->record(['title' => 'foreign-key', 'user_id' => 2]);
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->bulk()->action(function (Collection $records, array $data) use (&$calls, $draft, $published) {
-            $calls++;
-            $this->assertEqualsCanonicalizing([$draft->id, $published->id], $records->modelKeys());
-            $this->assertSame([], $data);
-        })];
+        ActionResource::$bulk = [
+            Action::make('run')->action(function (Collection $records, array $data) use (&$calls, $draft, $published) {
+                $calls++;
+                $this->assertEqualsCanonicalizing([$draft->id, $published->id], $records->modelKeys());
+                $this->assertSame([], $data);
+            }),
+        ];
         $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $draft->id, (string) $published->id, (string) $draft->id]]);
         $this->post('/admin/actions/_actions/run', $input)->assertRedirect();
         $this->assertSame(1, $calls);
@@ -81,11 +85,13 @@ class BulkActionTest extends TestCase
         $this->record(['title' => 'Atlas foreign', 'status' => 'published', 'user_id' => 2]);
         $calls = 0;
         $seen = [];
-        ActionResource::$definitions = [Action::make('run')->bulk()->form(fn (Collection $records) => Form::make()->schema([Text::make('note')->rules(['required'])]))->fillForm(fn (Collection $records) => ['note' => (string) $records->count()])->action(function (Collection $records, array $data) use (&$calls, &$seen) {
-            $calls++;
-            $seen = $records->modelKeys();
-            $this->assertSame(['note' => 'Validated'], $data);
-        })];
+        ActionResource::$bulk = [
+            Action::make('run')->form(fn (Collection $records) => Form::make()->schema([Text::make('note')->rules(['required'])]))->fillForm(fn (Collection $records) => ['note' => (string) $records->count()])->action(function (Collection $records, array $data) use (&$calls, &$seen) {
+                $calls++;
+                $seen = $records->modelKeys();
+                $this->assertSame(['note' => 'Validated'], $data);
+            }),
+        ];
         $input = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id, '999']], [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]]);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk()->assertJsonPath('form.values.note', '1');
         $this->assertSame(0, $calls);
@@ -115,10 +121,12 @@ class BulkActionTest extends TestCase
         $outside = $this->record(['title' => 'Outside', 'status' => 'published']);
         $foreign = $this->record(['title' => 'Atlas foreign', 'status' => 'published', 'user_id' => 2]);
         $calls = 0;
-        ActionResource::$definitions = [Action::make('run')->bulk()->skipUnauthorizedRecords()->form(Form::make())->action(function (Collection $records) use (&$calls, $matching) {
-            $calls++;
-            $this->assertSame([$matching->id], $records->modelKeys());
-        })];
+        ActionResource::$bulk = [
+            Action::make('run')->skipUnauthorizedRecords()->form(Form::make())->action(function (Collection $records) use (&$calls, $matching) {
+                $calls++;
+                $this->assertSame([$matching->id], $records->modelKeys());
+            }),
+        ];
         $filters = [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Atlas']]];
         $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $matching->id, (string) $matching->id]], $filters);
         $this->getJson('/admin/action-published/_actions/run/form?'.http_build_query($input))->assertOk();
@@ -158,7 +166,10 @@ class BulkActionTest extends TestCase
             $calls++;
             $this->assertSame([$allowed->id], $records->modelKeys());
         };
-        ActionResource::$definitions = [Action::make('block')->bulk()->authorize('publish')->form(Form::make())->action($callback), Action::make('skip')->bulk()->authorize('publish')->skipUnauthorizedRecords()->form(Form::make())->action($callback)];
+        ActionResource::$bulk = [
+            Action::make('block')->authorize('publish')->form(Form::make())->action($callback),
+            Action::make('skip')->authorize('publish')->skipUnauthorizedRecords()->form(Form::make())->action($callback),
+        ];
         $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $allowed->id, (string) $denied->id]]);
         $this->post('/admin/actions/_actions/block', $input)->assertSessionHasErrors(['_action' => 'Not allowed'], errorBag: 'laraloopAction');
         $this->getJson('/admin/actions/_actions/block/form?'.http_build_query($input))->assertForbidden();

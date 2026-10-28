@@ -23,7 +23,6 @@ final class ResourceContext
         $panel = $this->panels->get((string) $request->route('_laraloop_panel'));
         $config = $this->panels->resource($panel->key(), (string) $request->route('_laraloop_resource'));
         $this->access->authorize('viewAny', $config->resource->model());
-        $config->resource->actionDefinitions();
 
         return [$panel, $config];
     }

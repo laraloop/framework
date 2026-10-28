@@ -1,11 +1,11 @@
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
 import { useResourceForm } from './useResourceForm';
-import { Button, VStack, Text } from '@astryxdesign/core';
+import { Button, VStack, Text, LayoutHeader } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ResourceLayout } from '../../layout/ResourceLayout';
 import { FormSchema } from '../../forms/FormSchema';
-import { ActionList } from '../../actions/ActionList';
+import { ResourceRecordHeading } from '../../layout/ResourceRecordLayout/ResourceRecordHeading';
 import { useActions } from '../../actions/useActions';
 import type { FormData } from '../../forms/types';
 import type { PageProps } from '../types';
@@ -30,27 +30,32 @@ function FormInstance(page: Props) {
     submit: page.submit,
     blocked: actions.processing,
   });
+  const title = `${page.operation === 'create' ? page.ui.create : page.ui.edit} · ${page.resource.label}`;
   return (
     <ResourceLayout
       page={page}
-      title={`${page.operation === 'create' ? page.ui.create : page.ui.edit} · ${page.resource.label}`}
+      title={title}
       actions={
-        <>
+        page.operation === 'create' ? (
           <Button
             label={page.links.back?.label ?? page.ui.index}
             href={page.links.back?.url ?? page.links.index}
             as={Link}
             variant="secondary"
           />
-          <ActionList
-            actions={page.actions.header}
-            onAction={actions.open}
-            disabled={form.processing || actions.processing}
-            moreLabel={page.ui.actions}
-            align="end"
-            overflowTrigger="label"
-          />
-        </>
+        ) : undefined
+      }
+      header={
+        page.operation === 'edit' ? (
+          <LayoutHeader hasDivider padding={4}>
+            <ResourceRecordHeading
+              page={page}
+              title={title}
+              onAction={actions.open}
+              disabled={form.processing || actions.processing}
+            />
+          </LayoutHeader>
+        ) : undefined
       }
     >
       <ActionError message={actions.error} />

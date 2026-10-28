@@ -18,17 +18,15 @@ final class ActionPresenter
 
     /** @param array<string, Action> $definitions
      * @return list<ActionData> */
-    public function forPage(array $definitions, Panel $panel, ResourceConfiguration $config, string $page, string $target, ?Model $record = null, ?RelationContext $relation = null): array
+    public function present(array $definitions, Panel $panel, ResourceConfiguration $config, ?Model $record = null, ?RelationContext $relation = null): array
     {
+        $definitions = $relation === null ? $definitions : Action::forRelated($definitions);
         $result = [];
         foreach ($definitions as $action) {
-            if ($action->target() !== $target || ! in_array($page, $action->pages(), true)) {
-                continue;
-            }
             if ($record !== null && ! $action->appliesTo($record)) {
                 continue;
             }
-            $decision = $target === 'bulk' ? null : $this->access->decision($action->ability(), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $action->target() === 'bulk' ? null : $this->access->decision($action->ability(), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($relation !== null && $action instanceof CreateAction) {
                 $decision = $relation->createDecision();
             }

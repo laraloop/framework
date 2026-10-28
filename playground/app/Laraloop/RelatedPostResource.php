@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\Actions\PostActions;
 use App\Models\DetailPost;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Checkbox;
@@ -18,9 +19,9 @@ use Laraloop\Layouts\Tab;
 use Laraloop\Layouts\Tabs;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
+/** Structured Form and contextual HasMany CRUD example. */
 use Laraloop\Tables\Table;
 
-/** Structured Form and contextual HasMany CRUD example. */
 class RelatedPostResource extends ExtendedPostResource
 {
     protected static string $key = 'app:resource:related-posts';
@@ -36,7 +37,7 @@ class RelatedPostResource extends ExtendedPostResource
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->schema([
+        return Form::make()->actions($context->operation === 'edit' ? [ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()] : [])->schema([
             Tabs::make('post')->schema([
                 Tab::make('content')->label(__('Content'))->schema([
                     Section::make('content')->label(__('Post content'))->description(__('The title is also the record URL key.'))->schema([
@@ -72,8 +73,7 @@ class RelatedPostResource extends ExtendedPostResource
                 ->table(fn (Table $table): Table => $table->defaultSort('body')->pagination(default: 10, options: [10, 25, 50])),
             HasMany::make('attachments')->label(__('Attachment metadata'))->resource(AttachmentResource::class),
             HasMany::make('unreviewedComments')->label(__('Comments awaiting review'))->resource(CommentResource::class, registration: 'moderation')
-                ->actions([ViewAction::make()->icon('laraloop:view')->iconButton()])
-                ->table(Table::make()->columns([TextColumn::make('body')->label(__('Comment'))->sortable()])),
+                ->table(Table::make()->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton()])->columns([TextColumn::make('body')->label(__('Comment'))->sortable()])),
         ];
     }
 }

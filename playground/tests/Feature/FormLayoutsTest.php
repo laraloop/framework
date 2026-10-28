@@ -63,6 +63,21 @@ class FormLayoutsTest extends TestCase
         $this->assertNull($record->published_on);
     }
 
+    public function test_derived_forms_and_details_declare_their_own_header_actions(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $post = Post::factory()->create(['user_id' => $user->id, 'title' => 'Draft example', 'status' => 'draft']);
+        foreach (['posts', 'extended-posts', 'related-posts', 'form-sections', 'form-grid', 'form-mixed'] as $slug) {
+            $key = $slug === 'related-posts' ? rawurlencode($post->title) : $post->id;
+            $response = $this->get('/admin/'.$slug.'/'.$key.'/edit', ['X-Inertia' => 'true'])->assertOk();
+            $primary = array_values(array_filter($response->json('props.actions.header'), fn ($action) => $action['primary']));
+            $this->assertSame(['publish'], array_column($primary, 'key'));
+            $this->get('/admin/'.$slug.'/create', ['X-Inertia' => 'true'])->assertJsonCount(0, 'props.actions.header');
+            $detail = $this->get('/admin/'.$slug.'/'.$key, ['X-Inertia' => 'true'])->assertOk();
+            $this->assertSame(['publish'], array_column(array_filter($detail->json('props.actions.header'), fn ($action) => $action['primary']), 'key'));
+        }
+    }
+
     public function test_additive_seeder_preserves_existing_and_modified_data_when_repeated(): void
     {
         $editor = User::factory()->create(['email' => 'editor@example.test']);

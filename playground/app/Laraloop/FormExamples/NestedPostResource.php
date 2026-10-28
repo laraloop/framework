@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Laraloop\FormExamples;
 
+use App\Laraloop\Actions\PostActions;
 use App\Laraloop\PostResource;
+use Laraloop\Actions\ViewAction;
 use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
@@ -41,7 +43,7 @@ class NestedPostResource extends PostResource
 
     public function editForm(FormContext $context): Form
     {
-        return Form::make()->schema([
+        return Form::make()->actions([ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()])->schema([
             Section::make('publication')->label(__('Post'))->description(__('Nested layouts inside a Section.'))->schema([
                 FormLayout::make()->direction('vertical')->schema([
                     $this->titleField()->description(__('The public title.'))->labelTooltip(__('Keep it concise.')),

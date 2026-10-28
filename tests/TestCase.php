@@ -27,12 +27,12 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     protected function defineEnvironment($app): void
     {
         TestPanel::$queryCalls = 0;
-        ActionResource::$definitions = [];
+        ActionResource::$standalone = ActionResource::$rows = ActionResource::$bulk = ActionResource::$detail = ActionResource::$edit = [];
+        ActionResource::$editFactory = null;
         RelationResource::$definitions = null;
         RelationResource::$detailCalls = 0;
         RelationResource::$relationCalls = 0;
         CommentResource::$tableCalls = 0;
-        CommentResource::$actionCalls = 0;
         $app['config']->set('database.default', 'sqlite');
         $app['config']->set('database.connections.sqlite', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
         $app['config']->set('session.driver', 'array');

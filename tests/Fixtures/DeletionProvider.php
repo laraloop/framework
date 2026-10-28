@@ -10,7 +10,7 @@ class DeletionProvider extends ServiceProvider
 {
     public function boot(PanelRegistry $panels): void
     {
-        DeletionResource::$definitions = null;
+        DeletionResource::$bulk = null;
         Gate::policy(DeletionRecord::class, DeletionPolicy::class);
         $panels->register(DeletionPanel::make());
     }

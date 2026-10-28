@@ -6,7 +6,6 @@ namespace Laraloop\Actions;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,10 +73,6 @@ final class ActionRunner
         $relation = $request->route('relation') !== null ? RelationContext::resolve($request) : null;
         [$panel, $config] = $relation !== null
             ? [$relation->panel, $relation->resource] : $this->context->resolve($request);
-        $definitions = $relation?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions();
-        $action = $definitions[(string) $request->route('action')] ?? null;
-        abort_if($action === null || $action->isLink(), 404);
-        abort_if($relation !== null && $action->target() !== 'bulk', 404);
         $input = $request->isMethod('GET') ? $request->query() : $request->all();
         // GET serializers omit empty arrays, but never infer a missing selection mode.
         if ($request->isMethod('GET') && ($input['target']['selection']['mode'] ?? null) === 'all') {
@@ -87,18 +82,19 @@ final class ActionRunner
         }
         $rules = [
             'target' => ['required', 'array'],
-            'target.kind' => ['required', 'in:'.$action->target()],
+            'target.kind' => ['required', 'in:standalone,record,bulk'],
             'origin' => ['required', 'array'],
-            'origin.page' => ['required', 'in:'.($relation !== null ? 'index' : implode(',', $action->pages()))],
+            'origin.page' => ['required', 'in:index,detail,edit'],
             'data' => ['sometimes', 'array'],
         ];
         $page = $input['origin']['page'] ?? null;
+        $target = $input['target']['kind'] ?? null;
         if ($page === 'index') {
             $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.per_page' => ['sometimes', 'required'], 'origin.query.page' => ['required', 'integer', 'min:1']];
         }
-        if ($action->target() === 'record') {
+        if ($target === 'record') {
             $rules['target.recordKey'] = ['required', 'string'];
-        } elseif ($action->target() === 'bulk') {
+        } elseif ($target === 'bulk') {
             $rules['target.selection'] = ['required', 'array'];
         }
         $validator = Validator::make($input, $rules);
@@ -106,19 +102,42 @@ final class ActionRunner
             $this->invalidInvocation($request, $validator->errors()->all());
         }
         $validated = $validator->validated();
+        if ($page !== 'index' && $target !== 'record') {
+            $this->invalidInvocation($request, ['Record pages require a record target.']);
+        }
+        abort_if($relation !== null && ($page !== 'index' || $target !== 'bulk'), 404);
+        $subject = null;
+        $table = null;
+        if ($page === 'index') {
+            $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
+            $model = new ($config->resource->model());
+            $definitions = match ($target) {
+                'standalone' => $table->getStandaloneActions($model),
+                'bulk' => $table->getBulkActions($model),
+                default => $table->getRowActions($model),
+            };
+        } elseif ($page === 'detail') {
+            $definitions = $config->resource->detail()->getActions(new ($config->resource->model()));
+        } else {
+            $subject = $this->context->record($request, $config, $validated['target']['recordKey']);
+            $this->access->authorize('update', $subject);
+            $context = new FormContext('edit', $subject, $request, $panel, $config);
+            $definitions = $config->resource->editForm($context)->getActions($context);
+        }
+        $definitions = $relation === null ? $definitions : Action::forRelated($definitions);
+        $action = $definitions[(string) $request->route('action')] ?? null;
+        abort_if($action === null || $action->isLink(), 404);
         $selection = null;
         try {
-            if ($action->target() === 'bulk') {
+            if ($target === 'bulk') {
                 $selection = ResourceSelection::fromArray($validated['target']['selection']);
             }
         } catch (InvalidArgumentException $exception) {
             $this->invalidInvocation($request, [$exception->getMessage()]);
         }
         $criteria = null;
-        $subject = null;
         if ($page === 'index') {
             $parameters = $validated['origin']['query'];
-            $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
             foreach ($table->getFilters() as $filter) {
                 $filter->validateModel(new ($config->resource->model()));
             }
@@ -139,21 +158,19 @@ final class ActionRunner
             }
             $origin = ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')).'?'.http_build_query($parameters);
         }
-        if ($action->target() === 'record') {
+        if ($target === 'record' && $subject === null) {
             $subject = $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
         }
         if ($page !== 'index') {
             // Only record actions can originate on a persisted record page.
             abort_unless($subject instanceof Model, 400);
-            abort_if($page === 'edit' && in_array(SoftDeletes::class, class_uses_recursive($subject), true) && method_exists($subject, 'trashed') && $subject->trashed(), 404);
-            $this->access->authorize($page === 'detail' ? 'view' : 'update', $subject);
+            if ($page === 'detail') {
+                $this->access->authorize('view', $subject);
+            }
             $origin = $this->context->url($panel, $config, $page === 'detail' ? 'show' : 'edit', $subject);
         }
         $excluded = 0;
         if ($selection !== null) {
-            if ($criteria === null) {
-                $this->invalidInvocation($request, ['Bulk actions require Index criteria.']);
-            }
             $query = $relation !== null
                 ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request)
                 : $config->newQuery($request, true);

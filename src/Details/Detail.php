@@ -6,6 +6,7 @@ namespace Laraloop\Details;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Laraloop\Actions\Action;
 use Laraloop\Details\Data\DetailData;
 use Laraloop\Details\Entries\Entry;
 use Laraloop\Layouts\Grid;
@@ -13,6 +14,23 @@ use Laraloop\Layouts\Section;
 
 final class Detail
 {
+    /** @var list<Action> */
+    private array $actions = [];
+
+    /** @param list<Action> $actions */
+    public function actions(array $actions): self
+    {
+        $this->actions = $actions;
+
+        return $this;
+    }
+
+    /** @return array<string, Action> */
+    public function getActions(?Model $model = null): array
+    {
+        return Action::definitions($this->actions, 'Detail.actions', $model);
+    }
+
     /** @var array<mixed> */
     private array $schema = [];
 

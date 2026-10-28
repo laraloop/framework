@@ -57,7 +57,7 @@ validation of a PHP payload.
 
 Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
 `EntryData`, `DetailNode`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row
-links; page actions provide header/bulk catalogs while the structural Index link remains separate. The [PHP package](../README.md) describes
+links; page actions provide resolved header/bulk groups while the structural Index link remains separate. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
 ## Custom filter editors
@@ -139,7 +139,7 @@ See [presentation behavior](../README.md#resource-icons-and-table-presentation) 
 
 ## Index selection and presentation
 
-`ActionData.primary` identifies the standalone primary without inspecting its name. The core
+`ActionData.primary` identifies the primary for Index, Detail and Edit without inspecting its name. The core
 shares `ActionButton` rendering between the primary slot and overflow lists. Compact Index
 composition uses AppShell mobile context below 768px; touch detection remains independent for native surfaces.
 
@@ -173,12 +173,16 @@ ResourceDetailPage and ResourceRelationPage share ResourceRecordLayout: parent i
 header actions, feedback and native navigation TabList with Inertia links. Server props select
 the active link. On mobile the heading and commands occupy separate rows; long titles are
 clamped to two lines and retain their full accessible name. Native tab overflow keeps links
-reachable. Record pages are keyed by Panel, registration and route key.
+reachable. Record pages are keyed by Panel, registration and route key. Detail and Edit share the small
+ResourceRecordHeading composition: structural back link, secondary overflow and explicit primary.
+Edit uses ResourceLayout's header slot to preserve Form content padding. CRUD and Action processing
+remain mutually blocked; no extra provider, state machine or public presentation API is introduced.
 
 ResourceTableContent and useTableSort share column/cell presentation and native sorting.
-The Index wrapper retains its selection, settings and ActionList; RelationTable renders only
-server-authorized View links. Relation visits use validated sort/page/page-size values, with no
-parallel cache, selection state or capabilities framework. ResourcePagination is shared.
+Index and Related retain their own criteria, view settings and selection. RelationTable uses
+the effective Table groups and the existing server capability filter (CRUD navigation and bulk).
+The parent header remains independent. ResourcePagination, Table controls and Action execution
+are shared without a parallel cache or capabilities framework.
 
 See the [PHP guide](../README.md#structured-detail-and-read-only-relations) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through

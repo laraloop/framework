@@ -190,24 +190,29 @@ canonical Detail and explicit application redirects still win.
 
 ### Related Create, View and Edit
 
-By default a HasMany inherits the registered child Resource's Create/View/Edit presets and bulk
-actions in their declared order. Other record/standalone actions are omitted. `actions([...])`
-replaces the entire list; `actions([])` removes all actions, including selection. Explicit lists
-accept only these three CRUD presets and bulk actions, validated against the target model.
-Duplicate keys and primary placement keep the ordinary Action validation rules.
+A HasMany uses the effective child Table, including its standalone, row and bulk groups.
+Customize each group independently through `table()`; replacing a group never changes the
+others. A replacement Table starts with empty groups. Related supports Create/View/Edit presets
+and bulk commands; other record/standalone commands are omitted equally from reused and local
+Tables. The same capability limit applies to the child's own Detail/Edit headers.
 
 ```php
 use Laraloop\Actions\ViewAction;
+use Laraloop\Tables\Table;
 
 HasMany::make('comments')->resource(CommentResource::class);
 HasMany::make('unreviewedComments')->resource(CommentResource::class)
-    ->actions([ViewAction::make()->onPages('index')]);
+    ->table(fn (Table $table): Table => $table
+        ->standaloneActions([])
+        ->rowActions([ViewAction::make()])
+        ->bulkActions([]));
 ```
 
 Create appears in the relation toolbar, below the parent's tabs. View/Edit use the shared row
-Action renderer. `onPages('index')` controls rows; `detail` and `edit` control the contextual
-child headers. Parent header actions remain parent actions. Hiding a preset does not deny its
-endpoint: every direct request still repeats scope and policy checks.
+renderer. The child Detail and Edit Form declare their own actions independently: a View-only
+Table does not remove Edit from the child's Detail. The parent header uses its own Detail and
+ordinary endpoints. Hiding a preset never denies its endpoint; direct requests repeat scope
+and policy checks. Custom Related record/standalone commands remain unsupported.
 
 Nested routes extend `/{panel}/{resource}/{record}/{relation}` with `/create`,
 `/{relatedRecord}` and `/{relatedRecord}/edit`; POST to the base creates, PATCH to the child
@@ -602,55 +607,81 @@ No editor is loaded from a browser-supplied module name; registrations belong to
 
 ## Resource actions
 
-Declare every action in `Resource::actions(): array` (empty by default), including navigation:
+Declare actions in the surface that presents them. Every group defaults to empty, and each
+setter replaces its group:
+
+| Declaration                       | Target                | Primary allowed |
+| --------------------------------- | --------------------- | --------------- |
+| `Table::standaloneActions([...])` | No record             | Yes             |
+| `Table::rowActions([...])`        | Row record            | No              |
+| `Table::bulkActions([...])`       | Selected Collection   | No              |
+| `Detail::actions([...])`          | Displayed record      | Yes             |
+| `Form::actions([...])`            | Persisted Edit record | Yes             |
 
 ```php
 use App\Models\Post;
 use Laraloop\Actions\{Action, CreateAction, ViewAction, EditAction};
+use Laraloop\Details\Detail;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Form;
+use Laraloop\Forms\FormContext;
+use Laraloop\Tables\Table;
 
-public function actions(): array
+// A normal host factory can share behavior without sharing mutable declarations.
+function publishPost(): Action
 {
-    return [
-        CreateAction::make()->icon('laraloop:create'),
-        ViewAction::make()->icon('laraloop:view')->iconButton(),
-        EditAction::make()->icon('laraloop:edit'),
-        Action::make('publish')->label(__('Publish'))->authorize('publish')
-            ->disabledWhenUnauthorized()->onPages('index', 'detail', 'edit')
-            ->form(Form::make()->schema([
-                Date::make('published_on')->rules(['required']),
-            ]))
-            ->fillForm(fn (Post $record): array => ['published_on' => $record->published_on])
-            ->action(function (Post $record, array $data): void {
-                $record->update(['status' => 'published', 'published_on' => $data['published_on']]);
-            })
-            ->successMessage(__('Post published.')),
-    ];
+    return Action::make('publish')->label(__('Publish'))->authorize('publish')
+        ->disabledWhenUnauthorized()
+        ->form(Form::make()->schema([Date::make('published_on')->rules(['required'])]))
+        ->fillForm(fn (Post $record): array => ['published_on' => $record->published_on])
+        ->action(function (Post $record, array $data): void {
+            $record->update(['status' => 'published', 'published_on' => $data['published_on']]);
+        });
 }
+
+// In table():
+Table::make()->standaloneActions([CreateAction::make()])
+    ->rowActions([ViewAction::make(), EditAction::make(), publishPost()]);
+
+// In detail():
+Detail::make()->actions([EditAction::make(), publishPost()->primary()]);
+
+// In form(FormContext $context), or configure actions directly in editForm():
+Form::make()->actions($context->operation === 'edit' ? [ViewAction::make(), publishPost()->primary()] : []);
 ```
 
-Names contain ASCII letters, digits, underscore or hyphen and are unique within a Resource.
-Invalid combinations throw `InvalidArgumentException` with the action name and configuration reason.
-Labels are supplied as translated text; custom actions otherwise use their name. Default targets
-are records; `bulk()` receives an Eloquent Collection and `standalone()` receives no model.
-Command callbacks receive `(Model $record, array $data)`, `(Collection $records, array $data)` or
-`(array $data)` respectively. They return nothing or a Laravel RedirectResponse. Form/fillForm
-factories receive the record, Collection or no arguments. There is no implicit injection.
+Names contain ASCII letters, digits, underscore or hyphen and are unique **within a group**.
+The same name can identify different commands in different groups. Normalization clones declarations
+and derives the target; changing one normalized group does not mutate a reused Action instance.
+Invalid combinations throw `InvalidArgumentException` with the action name, group and reason.
+No surface derives commands from another. There is no Resource/HasMany action catalog or page/target
+selector on individual actions.
 
-`primary()` marks an Index standalone action as primary. `Action` defaults to false and
-`CreateAction` to true; use `CreateAction::make()->primary(false)` before choosing an alternative.
-At most one declaration may be primary, checked before authorization filtering. A hidden primary
-does not promote another action. Record/bulk primary declarations are invalid.
+Callbacks receive `(Model $record, array $data)`, `(Collection $records, array $data)` or `(array $data)`
+for record, bulk and standalone groups respectively. They return nothing or a Laravel RedirectResponse.
+Form/fillForm factories receive the record, Collection or no arguments. There is no implicit injection.
 
-Custom record actions appear on Index and Detail by default; `onPages(...)` replaces that list.
-View defaults to Index, Edit to Index/Detail, and Create, standalone and bulk to Index only.
+`primary()` marks one explicit header action. `Action` defaults to false and `CreateAction` to true;
+use `CreateAction::make()->primary(false)` before choosing an alternative. At most one declaration
+per header group may be primary, checked before authorization. A hidden primary never promotes a
+secondary. Row and bulk groups reject primary declarations. Detail/Edit render the primary outside
+overflow; destructive tone takes precedence, and disabled state remains authoritative.
+
+Additional Form actions require the Edit context, including direct validation calls. Create and
+Action parameter Forms reject nonempty action groups. Edit resolves and authorizes the persisted
+record before building its Form, with the real FormContext; unsaved CRUD values do not configure or
+execute these commands. Schema, Save/Cancel and Action parameters stay separate.
+
 `url(string|Closure)` creates a document link; Create/View/Edit use Inertia and the current
-registration's generated URLs. A link cannot have a Form or confirmation. `destructive()`
-implies confirmation; `requiresConfirmation()` adds it separately. Parameters and confirmation
-share one native Dialog. `dialogTitle()`, `dialogDescription()`, `confirmLabel()` and
-`cancelLabel()` customize text. There is no predefined delete action; callbacks own their effects
-and redirect after removing the originating record.
+registration's URLs. Create belongs only in standalone groups, View/Edit only in record groups.
+Links cannot be bulk commands, have a Form or require confirmation. `destructive()` implies
+confirmation; `requiresConfirmation()` adds it separately. Parameters and confirmation share a
+native Dialog. `dialogTitle()`, `dialogDescription()`, `confirmLabel()` and `cancelLabel()` customize
+text. Custom callbacks own their effects and redirects; model-operation presets are described below.
+
+The existing `origin.page` and `target.kind` select the server group before name lookup: Index
+accepts standalone/record/bulk, Detail and Edit accept record only. Invalid pairs return 422 JSON
+on preparation and 400 on submission; missing groups/names and links invoked as commands return 404. No additional surface identifier is sent. Both requests repeat authorization.
 
 `authorize()` uses the declared model policy ability. Standalone commands require an explicit
 ability. Otherwise record/bulk actions use `runAction`, or `runDestructiveAction` when destructive;
@@ -702,24 +733,22 @@ for qualification and remaining limits.
 
 ## Delete, Restore and ForceDelete
 
-Use the same presets for record and bulk commands, with distinct names:
+Use the same presets in independently declared groups; names may be reused across groups:
 
 ```php
 use Laraloop\Actions\{DeleteAction, RestoreAction, ForceDeleteAction};
 use Laraloop\Tables\Filters\TrashedFilter;
 
 // In table():
-Table::make()->columns([TextColumn::make('title')])->filters([TrashedFilter::make()]);
+Table::make()->columns([TextColumn::make('title')])->filters([TrashedFilter::make()])
+    ->rowActions([DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make()])
+    ->bulkActions([DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make()->skipUnauthorizedRecords()]);
 
-// In actions():
-return [
-    DeleteAction::make()->onPages('index', 'detail', 'edit'),
-    RestoreAction::make(),
-    ForceDeleteAction::make(),
-    DeleteAction::make('delete-selected')->bulk(),
-    RestoreAction::make('restore-selected')->bulk(),
-    ForceDeleteAction::make('force-delete-selected')->bulk()->skipUnauthorizedRecords(),
-];
+// In detail():
+Detail::make()->actions([DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make()]);
+
+// In editForm():
+Form::make()->actions([DeleteAction::make()]);
 ```
 
 Delete works on active models and calls `delete()`: ordinary models are physically removed,
@@ -728,8 +757,8 @@ that trait and only apply to trashed records; they call `restore()` and `forceDe
 The filter also requires SoftDeletes. All three presets require confirmation and their own
 policy abilities (`delete`, `restore`, `forceDelete`), without fallback or bulk-specific abilities.
 A missing policy or operation method denies access. Label, icon, confirmation text and success
-message remain customizable; replacing the ability/command, adding a parameter Form or using
-`standalone()` is invalid. Record presets appear on Index and Detail by default.
+message remain customizable; replacing the ability/command, adding a parameter Form or declaring them in a
+standalone group is invalid. Presets appear only in their explicitly configured groups.
 
 `TrashedFilter::make('trashed')->label(__('Deletion status'))` uses the native PowerSearch enum
 with `active`, `trashed`, `all` and only `is`. Without a token the host's normal query remains

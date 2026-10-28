@@ -15,6 +15,6 @@ class RelatedParentResource extends RelationResource
     public function relations(): array
     {
         return self::$definitions ?? [HasMany::make('comments')->label('Comments')->resource(RelatedResource::class)->query(fn ($q) => $q->where('body', '!=', 'filtered')),
-            HasMany::make('otherComments')->resource(RelatedResource::class)->actions([])];
+            HasMany::make('otherComments')->resource(RelatedResource::class)->table(fn ($table) => $table->standaloneActions([])->rowActions([])->bulkActions([]))];
     }
 }

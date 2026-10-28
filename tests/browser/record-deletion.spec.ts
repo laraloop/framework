@@ -35,6 +35,7 @@ test('row Delete cancels safely, then search and Deleted filter lead to Detail R
   await expect(dialog.surface).toHaveCount(0);
   await expect(page).toHaveURL('/admin/notes/1');
   await expect(detailPage.editLink).toBeVisible();
+  await expect(detailPage.editLink).toHaveAttribute('data-variant', 'primary');
   await detailPage.index();
   await expect(notes.row('Review note 01')).toBeVisible();
 });
