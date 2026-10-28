@@ -95,6 +95,21 @@ export class ResourceTableControls {
     const checkbox = this.row(title).getByRole('checkbox');
     await checkbox.setChecked(selected);
   }
+  async rowAction(title: string, label: string) {
+    const row = this.row(title);
+    const trigger = row
+      .getByRole('button', { name: label, exact: true })
+      .or(row.getByRole('link', { name: label, exact: true }));
+    if (await trigger.isVisible()) await trigger.click();
+    else {
+      await row
+        .getByRole('button', { name: 'More actions', exact: true })
+        .click();
+      await this.page
+        .getByRole('menuitem', { name: label, exact: true })
+        .click();
+    }
+  }
   async bulkAction(label: string) {
     const toolbar = this.toolbar;
     const trigger = toolbar.getByRole('button', { name: label, exact: true });

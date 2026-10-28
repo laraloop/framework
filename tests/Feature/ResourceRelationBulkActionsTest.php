@@ -204,7 +204,7 @@ class ResourceRelationBulkActionsTest extends TestCase
     {
         $this->child('00001');
         foreach ([false, true] as $local) {
-            $record = Action::make('record')->authorize('update')->form(Form::make())->action(fn () => $this->fail('Unsupported record callback'));
+            $record = Action::make('record')->url('/generic-link');
             $standalone = Action::make('standalone')->authorize('create')->form(Form::make())->action(fn () => $this->fail('Unsupported standalone callback'));
             RelatedResource::$rows = [$record];
             RelatedResource::$standalone = [$standalone];

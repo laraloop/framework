@@ -11,6 +11,11 @@ class RelatedParent extends RelationPost
         return $this->hasMany(LookupComment::class, 'parent_title', 'title')->withoutGlobalScope('hidden')->with('post')->withCount('post');
     }
 
+    public function softComments(): HasMany
+    {
+        return $this->hasMany(SoftRelatedComment::class, 'parent_title', 'title')->withoutGlobalScope('hidden')->with('post')->withCount('post');
+    }
+
     public function otherComments(): HasMany
     {
         return $this->comments();

@@ -65,6 +65,8 @@ class RecordDeletionTest extends DeletionTestCase
             $this->post('/deletion/'.$registration.'/_actions/force-delete', $this->invocation('0007', 'edit'))->assertNotFound();
         }
         $this->page('/deletion/records/0007/comments')->assertNotFound();
+        $this->getJson('/deletion/records/0007/comments/_actions/custom/form?'.http_build_query($this->invocation('child')))->assertNotFound();
+        $this->post('/deletion/records/0007/comments/_actions/custom', $this->invocation('child'))->assertNotFound();
         $restored = [];
         DeletionRecord::restored(function ($model) use (&$restored) {
             $this->assertTrue($model->relationLoaded('comments'));

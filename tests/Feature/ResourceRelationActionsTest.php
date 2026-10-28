@@ -268,7 +268,7 @@ class ResourceRelationActionsTest extends TestCase
         RelatedResource::$rows = [ViewAction::make(), EditAction::make(), Action::make('custom')->authorize('update')->action(fn () => null)];
         $props = $this->page($this->url())->assertOk()->json('props');
         $this->assertSame(['create'], array_column($props['relation']['actions'], 'key'));
-        $this->assertSame(['view', 'edit'], array_column($props['table']['rows'][0]['actions'], 'key'));
+        $this->assertSame(['view', 'edit', 'custom'], array_column($props['table']['rows'][0]['actions'], 'key'));
         $this->assertSame($this->url('/'.$child->slug), $props['table']['rows'][0]['actions'][0]['behavior']['url']);
         RelatedParentResource::$definitions = [HasMany::make('comments')->resource(RelatedResource::class)->table(fn ($table) => $table->standaloneActions([])->rowActions([EditAction::make('change')->label('Change')])), HasMany::make('otherComments')->resource(RelatedResource::class)->table(fn ($table) => $table->standaloneActions([])->rowActions([])->bulkActions([]))];
         $props = $this->page($this->url())->assertOk()->json('props');

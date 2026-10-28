@@ -145,6 +145,126 @@ test('manual and global selection use contextual parameters, restore search and 
   await expect(table.rows.filter({ hasText: 'Done' })).toHaveCount(0);
 });
 
+test('record parameters keep their Related group, origin and unsaved CRUD values', async ({
+  page,
+  detailPage,
+  formPage,
+}) => {
+  const table = new ResourceRelationPage(page);
+  const dialog = new ActionDialog(page);
+  await page.goto(comments);
+  await table.addFilter('A Review comment 01');
+  await expect(table.rows).toHaveCount(1);
+  await table.rowAction('A Review comment 01', 'Prefix comment');
+  await dialog.submit('Prefix comment');
+  const prefix = dialog.surface.getByRole('textbox', {
+    name: 'Prefix',
+    exact: true,
+  });
+  await expect(prefix).toHaveAttribute('aria-invalid', 'true');
+  await prefix.fill('Row');
+  await dialog.submit('Prefix comment');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(table.row('Row A Review comment 01')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(comments);
+  expect(table.criteria()).toHaveLength(1);
+  await table.view('Row A Review comment 01');
+  const childUrl = page.url();
+  await dialog.openFromHeader('Prefix comment');
+  await prefix.fill('Detail');
+  await dialog.submit('Prefix comment');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(page).toHaveURL(childUrl);
+  await expect(detailPage.value('Comment')).toHaveText(
+    'Detail Row A Review comment 01',
+  );
+  await detailPage.edit();
+  const editUrl = page.url();
+  const input = page.getByRole('textbox', { name: 'Comment', exact: true });
+  await input.fill('Unsaved CRUD change');
+  await dialog.openFromHeader('Prefix comment');
+  await prefix.fill('Edit');
+  await dialog.submit('Prefix comment');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(page).toHaveURL(editUrl);
+  await expect(input).toHaveValue('Unsaved CRUD change');
+  await formPage.view();
+  await expect(detailPage.value('Comment')).toHaveText(
+    'Edit Detail Row A Review comment 01',
+  );
+  await detailPage.back('Comments');
+  await detailPage.relation('Awaiting review');
+  await expect(table.rows.first().getByRole('button')).toHaveCount(0);
+  await expect(
+    table.rows.first().getByRole('link', { name: 'Edit', exact: true }),
+  ).toHaveCount(0);
+  await table.view('A Review comment 03');
+  await dialog.openFromHeader('Prefix comment');
+  await prefix.fill('Override');
+  await dialog.submit('Prefix comment');
+  await expect(detailPage.value('Comment')).toHaveText(
+    'Override A Review comment 03',
+  );
+  expect(new URL(page.url()).pathname).toContain('/unreviewedComments/');
+  await detailPage.back('Awaiting review');
+  await dialog.openFromHeader('Feature');
+  await expect(page).toHaveURL(parent);
+  await expect(detailPage.value('Featured')).toHaveText('Yes');
+});
+
+test('record Note presets confirm, return canonically and preserve filtered row origins', async ({
+  page,
+  detailPage,
+}) => {
+  const table = new ResourceRelationPage(page);
+  const dialog = new ActionDialog(page);
+  const notes = `${parent}/notes`;
+  await page.goto(notes);
+  await table.rowAction('A Related note 01', 'Delete');
+  await dialog.cancel();
+  await expect(table.row('A Related note 01')).toBeVisible();
+  await table.rowAction('A Related note 01', 'Delete');
+  await dialog.submit('Delete');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(table.row('A Related note 01')).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(notes);
+  await table.addFilter('Deletion status');
+  await table.selectValue('Deleted');
+  await table.view('A Related note 01');
+  const childUrl = page.url();
+  await expect(detailPage.editLink).toHaveCount(0);
+  await dialog.openFromHeader('Restore');
+  await dialog.submit('Restore');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(page).toHaveURL(childUrl);
+  await detailPage.edit();
+  await dialog.openFromHeader('Delete');
+  await dialog.submit('Delete');
+  await expect(page).toHaveURL(notes);
+  await table.addFilter('Deletion status');
+  await table.selectValue('Deleted');
+  await table.sort('Title');
+  await table.setPageSize(50);
+  const filteredUrl = page.url();
+  await table.rowAction('A Related note 02', 'Restore');
+  await dialog.submit('Restore');
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(table.row('A Related note 02')).toHaveCount(0);
+  const before = new URL(filteredUrl);
+  const after = new URL(page.url());
+  for (const key of ['filters', 'sort', 'per_page'])
+    expect(after.searchParams.get(key)).toBe(before.searchParams.get(key));
+  await table.view('A Related note 01');
+  await dialog.openFromHeader('Delete permanently');
+  await expect(dialog.surface).toContainText('This cannot be undone.');
+  await dialog.submit('Delete permanently');
+  await expect(page).toHaveURL(notes);
+  await table.addFilter('Deletion status');
+  await table.selectValue('All');
+  await table.addFilter('A Related note 01');
+  await expect(table.rows).toHaveCount(0);
+});
+
 test('Related Note Detail and bulk presets preserve context and show a single rejected-action message', async ({
   page,
   detailPage,

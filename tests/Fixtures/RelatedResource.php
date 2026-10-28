@@ -2,6 +2,7 @@
 
 namespace Laraloop\Tests\Fixtures;
 
+use Closure;
 use Laraloop\Actions\CreateAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
@@ -18,6 +19,12 @@ class RelatedResource extends LookupResource
 
     public static array $bulk = [];
 
+    public static ?array $detail = null;
+
+    public static ?array $edit = null;
+
+    public static ?Closure $editFactory = null;
+
     public function table(): Table
     {
         return parent::table()->standaloneActions(self::$standalone ?? [CreateAction::make()])->rowActions(self::$rows ?? [ViewAction::make(), EditAction::make()])->bulkActions(self::$bulk);
@@ -25,11 +32,12 @@ class RelatedResource extends LookupResource
 
     public function detail(): Detail
     {
-        return parent::detail()->actions([EditAction::make()]);
+        return parent::detail()->actions(self::$detail ?? [EditAction::make()]);
     }
 
     public function editForm(FormContext $context): Form
     {
-        return (clone parent::editForm($context))->actions([ViewAction::make()]);
+        return self::$editFactory !== null ? (self::$editFactory)($context)
+            : (clone parent::editForm($context))->actions(self::$edit ?? [ViewAction::make()]);
     }
 }

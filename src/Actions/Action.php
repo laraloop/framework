@@ -51,12 +51,12 @@ class Action
         return $actions;
     }
 
-    /** @internal Related currently supports navigation presets and bulk commands only.
+    /** @internal Related supports navigation presets and record/bulk commands, but no generic links.
      * @param array<string, Action> $actions
      * @return array<string, Action> */
     public static function forRelated(array $actions): array
     {
-        return array_filter($actions, fn (Action $action) => $action->navigation !== null || $action->target === 'bulk');
+        return array_filter($actions, fn (Action $action) => $action->navigation !== null || (! $action->isLink() && in_array($action->target, ['record', 'bulk'], true)));
     }
 
     private string $group = 'unresolved';

@@ -35,7 +35,7 @@ class RelationTest extends TestCase
         $this->assertSame(['inspect'], array_keys($table->getRowActions()));
         $this->assertSame(['create'], array_keys($table->getStandaloneActions()));
         $this->assertSame(['bulk'], array_keys($table->getBulkActions()));
-        $this->assertSame(['view', 'edit'], array_keys(Action::forRelated($inherited->tableDefinition($config)->getRowActions())));
+        $this->assertSame(['view', 'edit', 'custom'], array_keys(Action::forRelated($inherited->tableDefinition($config)->getRowActions())));
         $this->assertCount(3, $config->resource->table()->getRowActions());
         $local->table(Table::make()->rowActions([ViewAction::make()]));
         $this->assertSame([], $local->tableDefinition($config)->getStandaloneActions());

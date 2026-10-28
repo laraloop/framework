@@ -54,7 +54,7 @@ class RelatedTablesTest extends TestCase
         foreach (['active' => 1, 'trashed' => 1, 'all' => 2] as $state => $count) {
             $this->get($url.'?'.http_build_query(['filters' => $this->filter($state)]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('table.pagination.total', $count)->has('relation.bulkActions', 3));
         }
-        $this->get($url.'/'.$trashed->id)->assertOk()->assertInertia(fn (Assert $page) => $page->has('actions.header', 0)->where('links.back.url', $url));
+        $this->get($url.'/'.$trashed->id)->assertOk()->assertInertia(fn (Assert $page) => $page->has('actions.header', 2)->where('actions.header.0.key', 'restore')->where('actions.header.1.key', 'force-delete')->where('links.back.url', $url));
         $config = app(PanelRegistry::class)->resolveResource('app:panel:admin', NoteResource::class);
         $config->query(fn ($q) => $q->withTrashed()->where('user_id', $user->id));
         $this->get($url.'/'.$trashed->id.'/edit')->assertNotFound();
@@ -95,5 +95,48 @@ class RelatedTablesTest extends TestCase
         // An explicit host WHERE remains authoritative even for View of a trashed record.
         $config->query(fn ($q) => $q->whereNull('deleted_at'));
         $this->get('/admin/notes/'.$foreign->id)->assertNotFound();
+    }
+
+    public function test_record_presets_recheck_state_and_permissions_keep_returns_and_honor_native_veto(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $parent = Post::factory()->create(['user_id' => $user->id, 'title' => 'Record actions']);
+        $note = Note::forceCreate(['title' => 'Cycle', 'user_id' => $user->id, 'post_id' => $parent->id]);
+        $url = '/admin/related-table-posts/Record%20actions/notes';
+        $query = ['filters' => $this->filter('trashed'), 'page' => 2, 'sort' => '-title', 'per_page' => 10];
+        $input = fn (string $page) => ['target' => ['kind' => 'record', 'recordKey' => (string) $note->id], 'origin' => ['page' => $page, ...($page === 'index' ? ['query' => $query] : [])]];
+        $events = [];
+        foreach (['deleted', 'restored', 'forceDeleted'] as $event) {
+            Note::{$event}(function ($record) use (&$events, $event): void {
+                $events[] = [$event, $record->id];
+            });
+        }
+        // Table filters do not restrict a record command, and its return preserves validated criteria.
+        $this->post($url.'/_actions/delete', $input('index'))->assertRedirect($url.'?'.http_build_query($query));
+        $this->assertSoftDeleted($note);
+        $this->post($url.'/_actions/delete', $input('index'))->assertSessionHasErrors(['_action' => 'No records to process.'], errorBag: 'laraloopAction');
+        $this->get($url.'/'.$note->id)->assertOk()->assertInertia(fn (Assert $page) => $page->where('actions.header.0.key', 'restore'));
+        $user->update(['can_manage_posts' => false]);
+        $this->post($url.'/_actions/restore', $input('detail'))->assertRedirect($url.'/'.$note->id)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
+        $this->assertSoftDeleted($note);
+        $user->update(['can_manage_posts' => true]);
+        $veto = true;
+        Note::restoring(function () use (&$veto) {
+            return $veto ? false : null;
+        });
+        $this->post($url.'/_actions/restore', $input('detail'))->assertRedirect($url.'/'.$note->id)->assertSessionHasErrors(['_action' => 'Operation was not completed.'], errorBag: 'laraloopAction');
+        $this->assertSoftDeleted($note);
+        $veto = false;
+        $this->post($url.'/_actions/restore', $input('detail'))->assertRedirect($url.'/'.$note->id);
+        $this->assertNull($note->fresh()->deleted_at);
+        $this->post($url.'/_actions/delete', $input('edit'))->assertRedirect($url);
+        $this->post($url.'/_actions/restore', $input('index'))->assertRedirect($url.'?'.http_build_query($query));
+        $this->get($url.'?'.http_build_query($query))->assertInertia(fn (Assert $page) => $page->where('table.pagination.total', 0));
+        $this->post($url.'/_actions/delete', $input('detail'))->assertRedirect($url);
+        $this->post($url.'/_actions/force-delete', $input('detail'))->assertRedirect($url);
+        $this->assertDatabaseMissing('notes', ['id' => $note->id]);
+        $this->assertSame(array_map(fn ($event) => [$event, $note->id], ['deleted', 'restored', 'deleted', 'restored', 'deleted', 'deleted', 'forceDeleted']), $events);
     }
 }

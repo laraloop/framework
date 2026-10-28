@@ -180,9 +180,13 @@ remain mutually blocked; no extra provider, state machine or public presentation
 
 ResourceTableContent and useTableSort share column/cell presentation and native sorting.
 Index and Related retain their own criteria, view settings and selection. RelationTable uses
-the effective Table groups and the existing server capability filter (CRUD navigation and bulk).
+the effective Table groups and the existing server capability filter (CRUD navigation and record/bulk commands).
 The parent header remains independent. ResourcePagination, Table controls and Action execution
-are shared without a parallel cache or capabilities framework.
+are shared without a parallel cache or capabilities framework. Related record commands reuse
+useActions and ActionSurface in the row, child Detail and child Edit. Contextual endpoints and
+child route keys come from PHP; no dedicated Related dialog or client protocol is needed.
+Action parameters remain separate from preserved, unsaved CRUD input. The parent header still
+uses the parent's ordinary commands and origin.
 
 See the [PHP guide](../README.md#structured-detail-and-read-only-relations) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through

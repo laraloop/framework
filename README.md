@@ -193,8 +193,8 @@ canonical Detail and explicit application redirects still win.
 A HasMany uses the effective child Table, including its standalone, row and bulk groups.
 Customize each group independently through `table()`; replacing a group never changes the
 others. A replacement Table starts with empty groups. Related supports Create/View/Edit presets
-and bulk commands; other record/standalone commands are omitted equally from reused and local
-Tables. The same capability limit applies to the child's own Detail/Edit headers.
+and record/bulk commands. Standalone commands and generic links are omitted equally from reused
+and local Tables and from the child's own Detail/Edit headers.
 
 ```php
 use Laraloop\Actions\ViewAction;
@@ -212,7 +212,8 @@ Create appears in the relation toolbar, below the parent's tabs. View/Edit use t
 renderer. The child Detail and Edit Form declare their own actions independently: a View-only
 Table does not remove Edit from the child's Detail. The parent header uses its own Detail and
 ordinary endpoints. Hiding a preset never denies its endpoint; direct requests repeat scope
-and policy checks. Custom Related record/standalone commands remain unsupported.
+and policy checks. Record commands use the group of their actual origin: the effective Table,
+the child Detail, or its Edit Form built with the authorized persisted record and relation.
 
 Nested routes extend `/{panel}/{resource}/{record}/{relation}` with `/create`,
 `/{relatedRecord}` and `/{relatedRecord}/edit`; POST to the base creates, PATCH to the child
@@ -236,10 +237,10 @@ in the common form pipeline; reading conditions do not become write defaults.
 Contextual field lookup uses `/_fields/{field}/options`, with `operation` and (in Edit)
 `related_record`. The fixed inverse returns no candidates after authorization. Generated
 `links.back` and URLs keep the relation origin without a client store. Contextual child Detail
-does not expose a second level of relation tabs. Custom record/standalone commands and inline
+does not expose a second level of relation tabs. Standalone commands, generic links and inline
 creation remain outside this capability.
 
-### Related table commands
+### Related commands
 
 Bulk actions use the same definition, form, dialog, selection and executor as Index, through
 contextual `GET /{record}/{relation}/_actions/{action}/form` and
@@ -255,6 +256,21 @@ selection includes every matching page minus exclusions. Success resets selectio
 to the same relation with validated criteria; explicit callback redirects still win. CRUD keeps
 its simpler canonical-tab return.
 
+Record commands use those same endpoints with `target.kind: record`, the child's string route key
+in `target.recordKey`, and `origin.page: index`, `detail` or `edit`. The child is resolved once
+through the native relation, common Resource query and local HasMany query; list filters and
+`indexQuery()` do not restrict it. Detail additionally requires child `view`; Edit requires child
+`update` before constructing its FormContext. The command policy is checked separately, without
+adding parent update/delete/add permissions. Action parameters never save unsaved CRUD inputs.
+
+From a table, success returns with validated list criteria. From Detail/Edit, custom commands
+return to their origin, Delete/ForceDelete return to the canonical relation tab, and Restore
+returns to the same Detail. Validation/denial stays at the origin; explicit callback redirects
+win. No arbitrary return URL or automatic recovery after custom parent/route-key changes is added.
+Active children expose View/Edit/custom/Delete; trashed children expose View/Restore/ForceDelete.
+State applicability precedes policy and is rechecked on submission. Native model events and vetoes
+are preserved. A disabled unauthorized action never becomes visible in an inapplicable state.
+
 The native nested Layout keeps the parent header/tabs above the Related heading, feedback and
 toolbar, with an inner pagination footer. Only the inner content scrolls on desktop; mobile uses
 the AppShell main flow. Search visibility is local to the page and survives bulk toolbar changes.
@@ -262,7 +278,8 @@ View options and selection are isolated by Panel, parent registration/key, relat
 registration. No bulk actions means no selection checkboxes or selection toolbar.
 
 Authorized Related Detail can read a trashed child. Edit/Update remain active-only, even when
-the host query uses `withTrashed()`. Only SoftDeletingScope is removed for View; explicit WHERE
+the host query uses `withTrashed()`. Only SoftDeletingScope is removed for View and model-operation
+presets that resolve trashed records; explicit WHERE
 conditions, other scopes and native relation constraints remain authoritative.
 
 ## Resource icons and table presentation

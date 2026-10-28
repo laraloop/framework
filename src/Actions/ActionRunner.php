@@ -105,7 +105,7 @@ final class ActionRunner
         if ($page !== 'index' && $target !== 'record') {
             $this->invalidInvocation($request, ['Record pages require a record target.']);
         }
-        abort_if($relation !== null && ($page !== 'index' || $target !== 'bulk'), 404);
+        abort_if($relation !== null && $target === 'standalone', 404);
         $subject = null;
         $table = null;
         if ($page === 'index') {
@@ -119,9 +119,10 @@ final class ActionRunner
         } elseif ($page === 'detail') {
             $definitions = $config->resource->detail()->getActions(new ($config->resource->model()));
         } else {
-            $subject = $this->context->record($request, $config, $validated['target']['recordKey']);
+            $subject = $relation?->record($validated['target']['recordKey'])
+                ?? $this->context->record($request, $config, $validated['target']['recordKey']);
             $this->access->authorize('update', $subject);
-            $context = new FormContext('edit', $subject, $request, $panel, $config);
+            $context = new FormContext('edit', $subject, $request, $panel, $config, $relation);
             $definitions = $config->resource->editForm($context)->getActions($context);
         }
         $definitions = $relation === null ? $definitions : Action::forRelated($definitions);
@@ -159,7 +160,8 @@ final class ActionRunner
             $origin = ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')).'?'.http_build_query($parameters);
         }
         if ($target === 'record' && $subject === null) {
-            $subject = $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
+            $subject = $relation?->record($validated['target']['recordKey'], $action->includesTrashed())
+                ?? $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
         }
         if ($page !== 'index') {
             // Only record actions can originate on a persisted record page.
@@ -167,7 +169,8 @@ final class ActionRunner
             if ($page === 'detail') {
                 $this->access->authorize('view', $subject);
             }
-            $origin = $this->context->url($panel, $config, $page === 'detail' ? 'show' : 'edit', $subject);
+            $operation = $page === 'detail' ? 'show' : 'edit';
+            $origin = $relation?->url($operation, $subject) ?? $this->context->url($panel, $config, $operation, $subject);
         }
         $excluded = 0;
         if ($selection !== null) {
@@ -210,7 +213,7 @@ final class ActionRunner
         }
 
         $successOrigin = $page !== 'index' && $action->removesRecord()
-            ? $this->context->url($panel, $config, 'index') : $origin;
+            ? ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')) : $origin;
 
         return [$action, $subject, $origin, $excluded, $successOrigin];
     }

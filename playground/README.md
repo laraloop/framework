@@ -474,7 +474,9 @@ Qualification, tool limitations and pending independent/Human reviews are record
 It retains the existing Post CRUD/Form and adds Comments, Awaiting review and Notes tabs. Comments
 inherits search, Approved filter, Create/View/Edit, a **Prefix comments** bulk Form and Delete.
 Awaiting review removes search/filters and replaces the Table groups with View only. The child
-Detail/Edit retain their own navigation actions. Notes reuses the
+Detail/Edit retain their own actions. CommentResource declares **Prefix comment** in row,
+Detail and Edit groups through the small host `PrefixComment` factory; the View-only override
+removes it only from that Table. Notes reuses the
 three deletion presets and TrashedFilter. Other Related posts examples retain their tab definitions.
 
 Use `RelatedTablesSeeder` through the verified isolated Artisan workflow above. The fixture adds
@@ -486,10 +488,16 @@ qualification database; this delivery does not migrate or seed the manual databa
 Review [Related review A → Comments](http://127.0.0.1:8011/admin/related-table-posts/Related%20review%20A/comments)
 with `editor@example.test` / `password`. Try search + Approved, View options, sorting and pagination;
 select rows, then Select all and exclude one before Prefix comments. The return keeps list criteria.
-In Notes, use Deleted → View and the contextual bulk Restore/Delete/Delete permanently. In Related
+Try **Prefix comment** from a row (More actions), child Detail and Edit. Submit an empty Prefix
+to check validation, then a value to execute it. In Edit, change Comment without saving: the
+command prefixes the persisted body and preserves the unsaved input. View shows the saved result.
+In Notes, try row Delete with Cancel/Confirm, Deleted → View → Restore, and Delete from Edit.
+Record-page removals return to the canonical Notes tab; a row Restore in Deleted keeps list
+criteria and removes the restored row from the result. Delete permanently requires its explicit
+confirmation. Bulk Restore/Delete/Delete permanently remain available. In Related
 empty, Create stays available and Save returns to the canonical Comments tab. Bulk queries never
 inherit the child Index-only query, and cannot reach another parent.
 
 Desktop keeps parent tabs, Related header and pagination visible while the table body scrolls;
 mobile scrolls the whole page below the AppShell topnav. Qualification and review status are in the
-[014 report](../../specs/014-related-tables/review.md). UI Human approval remains separate.
+[016 report](../../specs/016-related-record-actions/review.md). UI Human approval remains separate.

@@ -13,7 +13,10 @@ class RelatedProvider extends ServiceProvider
         LookupResource::$definition = null;
         RelatedResource::$standalone = RelatedResource::$rows = null;
         RelatedResource::$bulk = [];
+        RelatedResource::$detail = RelatedResource::$edit = null;
+        RelatedResource::$editFactory = null;
         Gate::policy(LookupComment::class, LookupPolicy::class);
+        Gate::policy(SoftRelatedComment::class, LookupPolicy::class);
         $panels->register(RelatedPanel::make());
     }
 }
