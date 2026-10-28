@@ -67,19 +67,26 @@ class PostResource extends Resource
             PostActions::feature(),
             PostActions::publish(),
         ])->bulkActions([
-            Action::make('publish-many')->label(__('Publish selected'))->authorize('publishMany')->skipUnauthorizedRecords()->requiresConfirmation()
+            Action::make('publish-many')->label(__('Publish selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->skipUnauthorizedRecords()->requiresConfirmation()
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['status' => 'published']);
                     }
                 }),
-            Action::make('publish-all-selected')->label(__('Publish all selected'))->authorize('publishMany')->requiresConfirmation()
+            Action::make('publish-all-selected')->label(__('Publish all selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->requiresConfirmation()
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['status' => 'published']);
                     }
                 }),
-            Action::make('feature-selected')->label(__('Feature selected'))->action(function (Collection $records, array $data): void {
+            Action::make('unpublish-selected')->label(__('Unpublish selected'))->authorize('unpublish')
+                ->applicableWhen(fn (Post $record): bool => $record->status === 'published')->requiresConfirmation()
+                ->action(function (Collection $records, array $data): void {
+                    foreach ($records as $record) {
+                        $record->update(['status' => 'draft', 'published_on' => null]);
+                    }
+                }),
+            Action::make('feature-selected')->label(__('Feature selected'))->authorize('feature')->applicableWhen(fn (Post $record): bool => ! $record->is_featured)->action(function (Collection $records, array $data): void {
                 foreach ($records as $record) {
                     $record->update(['is_featured' => true]);
                 }

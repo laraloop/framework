@@ -31,10 +31,10 @@ final class ActionRunner
     public function prepare(Request $request): ActionFormData
     {
         [$action, $subject, , $excluded] = $this->resolve($request);
+        abort_unless($action->hasForm(), 404);
         $form = $action->parameterForm($subject);
-        abort_if($form === null, 404);
 
-        return new ActionFormData($action->name, $form->toData(new FormContext('action'), $action->initialValues($subject)), $excluded);
+        return new ActionFormData($action->name, $form?->toData(new FormContext('action'), $action->initialValues($subject)), $action->dialog($subject instanceof Model ? $subject : null, $form !== null), $excluded);
     }
 
     public function execute(Request $request): RedirectResponse
@@ -181,12 +181,12 @@ final class ActionRunner
             $resolvedKeys = $records->map(fn (Model $record) => (string) $record->getRouteKey())->all();
             abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
             $records = $records->filter(fn (Model $record) => $action->appliesTo($record));
-            if ($records->isEmpty() && $action->includesTrashed()) {
+            if ($records->isEmpty()) {
                 $this->reject($request, $origin, __('No records to process.'), 422);
             }
             $allowed = [];
             foreach ($records as $record) {
-                if ($this->access->allows($action->ability(), $record, $action->usesDefaultAuthorization())) {
+                if ($this->access->allows($action->ability($record), $record, $action->usesDefaultAuthorization())) {
                     $allowed[] = $record;
                 } else {
                     $excluded++;
@@ -203,7 +203,7 @@ final class ActionRunner
             if ($subject instanceof Model && ! $action->appliesTo($subject)) {
                 $this->reject($request, $origin, __('No records to process.'), 422);
             }
-            $decision = $this->access->decision($action->ability(), $subject ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $this->access->decision($action->ability($subject instanceof Model ? $subject : null), $subject ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($decision->denied()) {
                 if ($decision->status() !== null) {
                     $decision->authorize();

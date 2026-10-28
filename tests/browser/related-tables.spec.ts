@@ -21,7 +21,7 @@ test('Related criteria, view, history and empty states stay independent and Crea
     exact: true,
   });
   await expect(
-    parentActions.getByRole('button', { name: 'Publish', exact: true }),
+    parentActions.getByRole('button', { name: 'Unpublish', exact: true }),
   ).toHaveAttribute('data-variant', 'primary');
   await expect(
     parentActions.getByRole('link', { name: 'Create', exact: true }),

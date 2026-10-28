@@ -10,28 +10,49 @@ function isFormData(value: unknown, key: string): value is ActionFormData {
     !('key' in value) ||
     value.key !== key ||
     !('form' in value) ||
-    !value.form ||
-    typeof value.form !== 'object'
+    !('dialog' in value) ||
+    !('excludedCount' in value) ||
+    typeof value.excludedCount !== 'number'
   )
     return false;
+  const dialog = value.dialog;
+  if (
+    dialog !== null &&
+    (!dialog ||
+      typeof dialog !== 'object' ||
+      !('title' in dialog) ||
+      typeof dialog.title !== 'string' ||
+      !('description' in dialog) ||
+      typeof dialog.description !== 'string' ||
+      !('confirmLabel' in dialog) ||
+      typeof dialog.confirmLabel !== 'string' ||
+      !('cancelLabel' in dialog) ||
+      typeof dialog.cancelLabel !== 'string')
+  )
+    return false;
+  if (value.form === null) return true;
   return (
+    dialog !== null &&
+    typeof value.form === 'object' &&
     'schema' in value.form &&
     Array.isArray(value.form.schema) &&
     'values' in value.form &&
     value.form.values !== null &&
-    typeof value.form.values === 'object' &&
-    'excludedCount' in value &&
-    typeof value.excludedCount === 'number'
+    typeof value.form.values === 'object'
   );
 }
 export function useActionPreparation(
   active: ActiveAction,
   ui: PageProps['ui'],
+  onWithoutForm: (prepared: ActionFormData) => void,
 ) {
   const http = useHttp(active.invocation);
   const cancel = http.cancel;
   const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<ActionFormData | null>(null);
+  const [loaded, setLoaded] = useState<Extract<
+    ActionFormData,
+    { form: object }
+  > | null>(null);
   const [error, setError] = useState<{
     message: string;
     retry: boolean;
@@ -46,9 +67,10 @@ export function useActionPreparation(
           if (
             raw.headers['content-type']?.includes('application/json') &&
             isFormData(response, active.action.key)
-          )
-            setLoaded(response);
-          else
+          ) {
+            if (response.form === null) onWithoutForm(response);
+            else setLoaded(response);
+          } else
             setError({ message: ui.loadFailed, retry: true, session: false });
         },
         onHttpException: (response) => {

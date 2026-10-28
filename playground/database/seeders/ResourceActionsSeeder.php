@@ -20,7 +20,7 @@ class ResourceActionsSeeder extends Seeder
                 'user_id' => $editor->id,
                 'title' => sprintf('Action post %02d', $number),
                 'status' => in_array($number, [2, 29], true) ? 'published' : 'draft',
-                'is_featured' => false,
+                'is_featured' => in_array($number, [3, 28], true),
                 'published_on' => $number % 2 === 0 ? '2026-10-22' : null,
             ]);
         }

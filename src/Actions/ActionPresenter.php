@@ -26,7 +26,7 @@ final class ActionPresenter
             if ($record !== null && ! $action->appliesTo($record)) {
                 continue;
             }
-            $decision = $action->target() === 'bulk' ? null : $this->access->decision($action->ability(), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $action->target() === 'bulk' ? null : $this->access->decision($action->ability($record), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($relation !== null && $action instanceof CreateAction) {
                 $decision = $relation->createDecision();
             }
@@ -34,10 +34,13 @@ final class ActionPresenter
             if ($denied && (! $action->showsUnauthorized() || $decision->status() !== null)) {
                 continue;
             }
+            $presentation = $action->presentation($record);
+            // Record Forms are definitions only here; values and fields are prepared on demand.
+            $hasForm = $record !== null ? $action->parameterForm($record) !== null : $action->hasForm();
             $behavior = $action->isLink()
                 ? ['kind' => 'link', 'url' => $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record)), 'visit' => $action->navigation() === null ? 'document' : 'inertia']
-                : ['kind' => 'command', 'formUrl' => $action->hasForm() ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialog()];
-            $result[] = new ActionData($action->presentation(), $behavior, $denied, $denied ? ResourceAccess::message($decision) : null, $record === null ? null : (string) $record->getRouteKey());
+                : ['kind' => 'command', 'formUrl' => $hasForm ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialog($record, $hasForm, $presentation['label'])];
+            $result[] = new ActionData($presentation, $behavior, $denied, $denied ? ResourceAccess::message($decision) : null, $record === null ? null : (string) $record->getRouteKey());
         }
 
         return $result;

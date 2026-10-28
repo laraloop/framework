@@ -169,12 +169,14 @@ filter registration from the packed public exports. See the
 PostResource declares standalone/row/bulk commands in Table, record commands in Detail, and
 Edit commands in Form. Each surface is explicit; the host PostActions factory shares only behavior:
 
-- **Feature** is a direct record command; **Publish** opens a Date parameter Form and preserves
-  its values after validation errors. Already published posts show a disabled action and reason.
+- **Feature/Unfeature** toggles `is_featured` directly, independently of publication status.
+  **Publish** opens the Date parameter Form; **Unpublish** uses confirmation only and clears
+  the publication date. Both recheck the persisted state and their explicit policy ability.
+  A featured draft is denied Publish with “Unfeature this post before publishing.”
 - **New draft** is standalone. **Open host** performs a full document navigation.
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
 - **Create** is the Index primary. **Publish** is the explicit Detail/Edit primary, outside
-  secondary overflow; its disabled reason remains visible for published posts. Comment/Note Detail
+  secondary overflow; its label and icon follow the persisted publication state. Comment/Note Detail
   use Edit as their primary. Secondary standalone commands move from the header into
   the toolbar below 768px. Index header/bulk overflow uses **More**; row overflow
   keeps its ellipsis and **More actions** tooltip.
@@ -185,15 +187,17 @@ Edit commands in Form. Each surface is explicit; the host PostActions factory sh
 - The toolbar stays on one row. Search and its toggle are hidden during selection and return to
   their prior open/closed state afterward. View settings are retained. There is no Show selected
   view or selection in Index URLs. Native history remounts clear local selection.
-- **Publish all selected** blocks on any denial; **Publish selected** skips policy-denied records
-  and reports their count. Try a denial, then clear selection: the banner stays separate from
+- **Publish all selected** blocks on any applicable denial; **Publish selected** skips
+  policy-denied drafts and reports their count. Both ignore already published records.
+  **Unpublish selected** is a separate bulk operation and processes only published records. Try a denial, then clear selection: the banner stays separate from
   both the bulk and ordinary toolbar. Keyboard navigation and Escape remain native.
 
 Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
 The browser fixture selects `ResourceActionsSeeder` explicitly: 31 numbered owned posts, two
-already published (02 and 29), one owned post outside the numbered search, and a foreign match.
+already published (02 and 29), two featured drafts denied publication (03 and 28), one owned
+post outside the numbered search, and a foreign match.
 Reset still requires the verified, designated browser database. The current preview and environment
-are recorded in the [004 developer report](../../specs/004-ui-consolidation/review.md); temporary
+are recorded in the [017 developer report](../../specs/017-dynamic-actions/review.md); temporary
 exploration assets from earlier sessions are not assumed to remain available.
 
 The Action journeys cover parameters/unsaved Edit state, standalone/destructive navigation,
@@ -201,6 +205,15 @@ bulk selection and denials, preparation cancellation/late response/session recov
 mobile overflow and flash history. A 200 HTML preparation response is rejected as a load failure.
 The screenshot is saved to ignored `storage/app/resource-actions-mobile.png`.
 The tarball consumer includes Action types and host icon overrides alongside Field/Filter smoke checks.
+`dynamic-actions.spec.ts` adds record independence, stale Form-to-confirmation, nullable direct
+preparation with cancellation, explicit bulk operations and Related boolean toggles. The narrow
+transport fixture for direct nullable preparation still sends its one permitted POST to the real runner.
+
+Comments also declare **Approve/Unapprove** in row, Detail and Edit groups through CommentActions.
+Only `approved` changes; `can_read`, PrefixComment and the Related View-only override are preserved.
+Use RelatedTablesSeeder in the verified isolated database for this scenario; no manual migration
+or reseeding is required. In the demo, Foundation post 01 is a draft and Foundation post 02 is
+published/featured. Related review A → Comments contains alternating approved states.
 
 ## UI consolidation scenario
 

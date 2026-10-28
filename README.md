@@ -678,6 +678,36 @@ Callbacks receive `(Model $record, array $data)`, `(Collection $records, array $
 for record, bulk and standalone groups respectively. They return nothing or a Laravel RedirectResponse.
 Form/fillForm factories receive the record, Collection or no arguments. There is no implicit injection.
 
+Record actions accept `label(string|Closure)`, `icon(string|Closure)` and
+`authorize(string|Closure)`. Each callback receives the persisted model and must return a
+string. `authorize()` selects an ability for Gate; it never returns a permission boolean.
+An explicit ability, including a callback returning `runAction`, does not use the default
+update/delete fallback. Bulk and standalone properties stay static. Preset abilities remain fixed.
+
+```php
+Action::make('publication')
+    ->label(fn (Post $record): string => $record->status === 'draft' ? __('Publish') : __('Unpublish'))
+    ->authorize(fn (Post $record): string => $record->status === 'draft' ? 'publish' : 'unpublish')
+    ->requiresConfirmation()
+    ->form(fn (Post $record): ?Form => $record->status === 'draft'
+        ? Form::make()->schema([Date::make('published_on')->rules(['required'])])
+        : null)
+    ->action(function (Post $record, array $data): void {
+        $publishing = $record->status === 'draft';
+        $record->update(['status' => $publishing ? 'published' : 'draft',
+            'published_on' => $publishing ? $data['published_on'] : null]);
+    });
+```
+
+`applicableWhen(fn (Post $record): bool => ...)` adds a condition to record/bulk commands.
+It combines with native active/deleted state guards and runs before authorization. A false
+result hides a record command even with `disabledWhenUnauthorized()`; direct requests are
+also rejected. Bulk filters out inapplicable records before Gate. Links and standalone actions
+reject this predicate. Property/Form callbacks must be read-only; their results never mutate
+the shared definition. Empty abilities, wrong result types and icon-only actions without a
+resolved icon are configuration errors. Dialog title/confirm defaults follow the resolved
+label; their explicit overrides and success text remain static.
+
 `primary()` marks one explicit header action. `Action` defaults to false and `CreateAction` to true;
 use `CreateAction::make()->primary(false)` before choosing an alternative. At most one declaration
 per header group may be primary, checked before authorization. A hidden primary never promotes a
@@ -707,8 +737,20 @@ action is hidden unless `disabledWhenUnauthorized()` is enabled; a custom denial
 shown accessibly. Special denial statuses, including 404, remain hidden and are preserved by the
 endpoint. UI visibility is never authorization: GET preparation and POST execution check again.
 
-`GET {base}/_actions/{action}/form` returns authorized parameters on demand, without effects.
-`POST {base}/_actions/{action}` reconstructs and validates the Form and invokes the callback once.
+The presenter resolves one Form definition per visible record command, without serializing
+fields or initializing values. Bulk/standalone Forms remain deferred. A record factory may
+return null: confirmation is used when requested, otherwise the existing direct command.
+`fillForm()` runs only when a Form exists.
+
+`GET {base}/_actions/{action}/form` returns `{ key, form, dialog, excludedCount }`, without effects.
+A declared factory can now return null; a command without any Form declaration still rejects
+this GET. A present Form always includes dialog metadata. If a stale Form link prepares null,
+the client uses the current confirmation or submits directly once; closing or replacing the
+interaction prevents late submissions. No preliminary GET is added to ordinary direct commands.
+`POST {base}/_actions/{action}` rechecks applicability, the current ability and Form, validates
+parameters and invokes the callback once. Without a current Form the callback receives `[]`,
+ignoring supplied data. State changes that introduce required parameters fail normal validation;
+there is no automatic second submission, record version lock or retry.
 `fillForm()` is explicit and defaults to an empty array: an attribute with the same name is never
 read or saved implicitly. `Form::toData($context, $values)` prepares supplied values even for `[]`.
 Field extensions can override `prepareValue(mixed $value): mixed` for both explicit parameters
@@ -725,9 +767,12 @@ open/closed state after the **Unselect all** X button. Actions and commands stay
 There is no selected-only view, selection menu or selection parameter in Index URLs/origins.
 
 Both explicit and global bulk commands start from the originating list query and current validated filters.
-Every record is authorized before the single callback: the default blocks all on any denial;
+Every applicable record is authorized before the single callback: the default blocks all on any denial;
 `skipUnauthorizedRecords()` removes policy-denied records and reports their count. Explicit
-keys missing from this dataset stop execution with 404 even with skip enabled. Empty selections
+keys missing from this dataset stop execution with 404 before applicability, even with skip enabled.
+Inapplicable records and manual exclusions do not contribute to `excludedCount`. No applicable
+records produce “No records to process.”; no authorized records after skip produce “No authorized
+records to process.” Neither invokes the callback or produces success. Empty selections
 never mean all. The collection is resolved again at POST; there is no built-in cap, chunking,
 transaction, queue or retry. Callbacks own those policies.
 

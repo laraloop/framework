@@ -11,6 +11,7 @@ export default defineConfig({
     'detail-relations.spec.ts',
     'table-query.spec.ts',
     'resource-actions.spec.ts',
+    'dynamic-actions.spec.ts',
     'ui-consolidation.spec.ts',
     'resource-index-ui.spec.ts',
     'responsive-shell.spec.ts',

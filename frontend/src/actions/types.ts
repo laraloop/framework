@@ -46,11 +46,16 @@ export type ActionInvocation = { target: ActionTarget; origin: ActionOrigin };
 export type ActionSubmission = ActionInvocation & {
   data: Record<string, FieldValue>;
 };
+export type ActionDialogData = NonNullable<
+  Extract<ActionData['behavior'], { kind: 'command' }>['dialog']
+>;
 export type ActionFormData = {
   key: string;
-  form: FormData;
   excludedCount: number;
-};
+} & (
+  | { form: FormData; dialog: ActionDialogData }
+  | { form: null; dialog: ActionDialogData | null }
+);
 export type ActiveAction = {
   action: ActionData & {
     behavior: Extract<ActionData['behavior'], { kind: 'command' }>;

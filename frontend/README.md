@@ -100,6 +100,12 @@ LayerProvider supply layers and toast; no additional icon registry is needed.
 Public action types are `ActionData`, `ActionOrigin`, `ActionTarget`, `ActionInvocation`,
 `ActionSubmission`, `ActionFormData` and `BulkSelection`. Actions use the existing Form renderers.
 Selection is local to the page; parameters, confirmation and feedback use native Astryx surfaces.
+ActionData contains resolved record labels/icons, not callback expressions or policy instructions.
+ActionFormData includes nullable `form` and `dialog`; a present Form requires dialog metadata.
+`useHttp` prepares parameters and current dialog text, while `useForm` submits the command.
+If preparation returns null, the existing action owner opens AlertDialog or submits once from
+that active response callback. Closing/superseding a preparation cancels it and ignores late
+responses. No submission is triggered by a render effect, and no empty Form is fabricated.
 See the [PHP action API](../README.md#resource-actions) for permissions and execution semantics.
 
 ## Persistent shell and Index view

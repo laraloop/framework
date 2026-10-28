@@ -137,7 +137,7 @@ class ResourceActionsTest extends TestCase
         }
     }
 
-    public function test_metadata_replaces_crud_links_and_resolves_current_registration_without_loading_forms(): void
+    public function test_metadata_replaces_crud_links_and_resolves_current_registration_without_initializing_form_values(): void
     {
         $this->actingAs($this->user());
         $record = $this->record(['status' => 'published']);
@@ -148,10 +148,10 @@ class ResourceActionsTest extends TestCase
             ViewAction::make()->icon('laraloop:view')->iconButton(),
             EditAction::make(),
             Action::make('inspect')->authorize('view')->url(fn ($record) => '/host/'.$record->id),
-            Action::make('params')->form(fn () => throw new \LogicException('Eager form'))->action(fn () => null),
+            Action::make('params')->form(fn () => Form::make())->fillForm(fn () => throw new \LogicException('Eager values'))->action(fn () => null),
         ];
         ActionResource::$edit = [
-            Action::make('params')->form(fn () => throw new \LogicException('Eager form'))->action(fn () => null),
+            Action::make('params')->form(fn () => Form::make())->fillForm(fn () => throw new \LogicException('Eager values'))->action(fn () => null),
         ];
         ActionResource::$detail = [EditAction::make(), Action::make('inspect')->authorize('view')->url(fn ($record) => '/host/'.$record->id)];
         $response = $this->page('/admin/action-published')->assertOk()->assertJsonMissingPath('props.links.create')->assertJsonMissingPath('props.table.rows.0.links')->assertJsonCount(1, 'props.actions.header')->assertJsonCount(4, 'props.table.rows.0.actions');

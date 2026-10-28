@@ -41,7 +41,21 @@ class PostPolicy
             return Response::deny();
         }
 
+        if ($post->is_featured) {
+            return Response::deny(__('Unfeature this post before publishing.'));
+        }
+
         return $post->status === 'draft' ? Response::allow() : Response::deny(__('This post is already published.'));
+    }
+
+    public function unpublish(User $user, Post $post): bool
+    {
+        return $this->update($user, $post) && $post->status === 'published';
+    }
+
+    public function feature(User $user, Post $post): bool
+    {
+        return $this->update($user, $post);
     }
 
     public function publishMany(User $user, Post $post): Response

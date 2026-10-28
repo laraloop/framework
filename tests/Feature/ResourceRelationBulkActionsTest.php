@@ -79,6 +79,28 @@ class ResourceRelationBulkActionsTest extends TestCase
         return '/related/parents/0007/comments/_actions/'.$action;
     }
 
+    public function test_related_host_predicate_keeps_parent_scope_and_authorization_counts(): void
+    {
+        $this->child('allowed', ['approved' => false]);
+        $this->child('denied', ['approved' => false]);
+        $this->child('already-approved');
+        $this->child('foreign', ['parent_title' => 'other']);
+        Gate::define('prefixPermission', fn ($user, $record) => $record->slug === 'allowed');
+        RelatedResource::$bulk = [$this->command()->authorize('prefixPermission')->applicableWhen(fn ($record): bool => ! $record->approved)->skipUnauthorizedRecords()];
+        $input = $this->invocation();
+        $this->getJson($this->endpoint().'/form?'.http_build_query($input))->assertOk()->assertJsonPath('excludedCount', 1);
+        $this->post($this->endpoint(), $input)->assertRedirect();
+        $this->assertSame(1, $this->calls);
+        $this->assertSame(['allowed'], $this->keys);
+        foreach (['already-approved' => 'No records to process.', 'denied' => 'No authorized records to process.'] as $key => $message) {
+            $empty = $this->invocation(['mode' => 'ids', 'ids' => [$key]]);
+            $this->getJson($this->endpoint().'/form?'.http_build_query($empty))->assertUnprocessable()->assertJsonPath('message', $message);
+            $this->post($this->endpoint(), $empty)->assertSessionHasErrors(['_action' => $message], errorBag: 'laraloopAction');
+        }
+        $this->post($this->endpoint(), $this->invocation(['mode' => 'ids', 'ids' => ['foreign']]))->assertNotFound();
+        $this->assertSame(1, $this->calls);
+    }
+
     public function test_inherited_actions_use_contextual_urls_and_all_filtered_rows_not_index_or_page(): void
     {
         foreach (range(1, 26) as $n) {

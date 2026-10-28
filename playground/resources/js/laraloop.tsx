@@ -1,4 +1,4 @@
-import { Newspaper, Send } from 'lucide-react';
+import { Newspaper, Send, Undo2 } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
 import '@laraloop/core/style.css';
 import { PostStatusEntry } from './extensions/PostStatusEntry';
@@ -9,7 +9,13 @@ import {
   type SegmentedSelectOptions,
 } from './extensions/SegmentedSelectEditor';
 void createLaraloopApp({
-  theme: { icons: { 'app:publish': <Send />, 'app:posts': <Newspaper /> } },
+  theme: {
+    icons: {
+      'app:publish': <Send />,
+      'app:unpublish': <Undo2 />,
+      'app:posts': <Newspaper />,
+    },
+  },
   configure({ registerField, registerFilter, registerEntry }) {
     registerFilter<SegmentedSelectOptions>('app:segmented-select', {
       Editor: SegmentedSelectEditor,

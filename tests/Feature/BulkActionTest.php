@@ -22,6 +22,57 @@ class BulkActionTest extends TestCase
         return ['target' => ['kind' => 'bulk', 'selection' => $selection], 'origin' => ['page' => 'index', 'query' => ['filters' => json_encode($filters), 'page' => 2, 'sort' => 'title']]];
     }
 
+    public function test_host_applicability_precedes_policy_but_never_dataset_membership(): void
+    {
+        $this->actingAs($this->user());
+        $allowed = $this->record(['title' => 'Match allowed']);
+        $denied = $this->record(['title' => 'Match denied', 'is_featured' => true]);
+        $inapplicable = $this->record(['title' => 'Match published', 'status' => 'published', 'is_featured' => true]);
+        $excluded = $this->record(['title' => 'Match excluded']);
+        $foreign = $this->record(['user_id' => 99, 'status' => 'published']);
+        $this->record(['title' => 'Outside']);
+        $checks = [];
+        Gate::define('publish', function ($user, $record) use (&$checks) {
+            $checks[] = $record->id;
+
+            return ! $record->is_featured;
+        });
+        $calls = 0;
+        $action = Action::make('run')->authorize('publish')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')
+            ->form(Form::make())->action(function (Collection $records) use ($allowed, &$calls): void {
+                $calls++;
+                $this->assertSame([$allowed->id], $records->modelKeys());
+            });
+        ActionResource::$bulk = [$action];
+        $input = $this->invocation(['mode' => 'ids', 'ids' => [(string) $allowed->id, (string) $denied->id, (string) $inapplicable->id]]);
+        $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($input))->assertForbidden();
+        $this->post('/admin/actions/_actions/run', $input)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
+        $this->assertNotContains($inapplicable->id, $checks);
+        $this->assertSame(0, $calls);
+        $action->skipUnauthorizedRecords();
+        $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($input))->assertOk()->assertJsonPath('excludedCount', 1);
+        $this->post('/admin/actions/_actions/run', $input)->assertRedirect();
+        $this->assertSame(1, $calls);
+        Inertia::pullFlashed();
+        foreach ([[$inapplicable, 'No records to process.'], [$denied, 'No authorized records to process.']] as [$record, $message]) {
+            $empty = $this->invocation(['mode' => 'ids', 'ids' => [(string) $record->id]]);
+            $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($empty))->assertUnprocessable()->assertJsonPath('message', $message);
+            $this->post('/admin/actions/_actions/run', $empty)->assertSessionHasErrors(['_action' => $message], errorBag: 'laraloopAction');
+        }
+        $this->assertSame(1, $calls);
+        $this->assertArrayNotHasKey('laraloop', Inertia::getFlashed());
+        $checks = [];
+        $foreignInput = $this->invocation(['mode' => 'ids', 'ids' => [(string) $foreign->id]]);
+        $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($foreignInput))->assertNotFound();
+        $this->post('/admin/actions/_actions/run', $foreignInput)->assertNotFound();
+        $this->assertSame([], $checks);
+        $filters = [['field' => '__search', 'operator' => Operator::CONTAINS, 'value' => ['type' => 'string', 'value' => 'Match']]];
+        $global = $this->invocation(['mode' => 'all', 'excluded' => [(string) $excluded->id]], $filters);
+        $this->getJson('/admin/actions/_actions/run/form?'.http_build_query($global))->assertJsonPath('excludedCount', 1);
+        $this->post('/admin/actions/_actions/run', $global)->assertRedirect();
+        $this->assertSame(2, $calls);
+    }
+
     public function test_page_size_preserves_returns_without_limiting_targets_and_invalid_origin_never_executes(): void
     {
         $this->actingAs($this->user());
@@ -184,7 +235,7 @@ class BulkActionTest extends TestCase
         foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {
             $empty = $this->invocation($selection);
             $prepared = $this->getJson('/admin/actions/_actions/skip/form?'.http_build_query($empty))->assertUnprocessable()->assertJsonMissingPath('form');
-            if (($selection['ids'] ?? null) !== []) {
+            if (isset($selection['ids']) && $selection['ids'] !== []) {
                 $prepared->assertJsonPath('errors._action.0', 'No authorized records to process.');
             }
             $this->post('/admin/actions/_actions/skip', $empty)->assertSessionHasErrors('_action', errorBag: 'laraloopAction');

@@ -15,7 +15,7 @@ export function ActionParameterForm({
   onProcessing,
 }: {
   active: ActiveAction;
-  loaded: ActionFormData;
+  loaded: Extract<ActionFormData, { form: object }>;
   ui: PageProps['ui'];
   onClose: () => void;
   onSuccess: () => void;
@@ -23,7 +23,7 @@ export function ActionParameterForm({
 }) {
   const form = useForm<Record<string, FieldValue>>(loaded.form.values);
   const { formRef, ...layout } = useFormLayout(loaded.form.schema);
-  const dialog = active.action.behavior.dialog!;
+  const dialog = loaded.dialog;
   return (
     <form
       ref={formRef}

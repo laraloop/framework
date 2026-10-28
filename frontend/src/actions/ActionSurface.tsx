@@ -18,12 +18,16 @@ export function ActionSurface({
   const dialog = active?.action.behavior.dialog;
   return active?.action.behavior.formUrl ? (
     <ActionDialog
+      key={active.action.behavior.formUrl + JSON.stringify(active.invocation)}
       active={active}
       ui={ui}
       originUrl={originUrl}
       onClose={close}
       onSuccess={success}
       onProcessing={setParameterProcessing}
+      onWithoutForm={(prepared) =>
+        actions.preparedWithoutForm(active, prepared)
+      }
     />
   ) : active && dialog ? (
     <AlertDialog

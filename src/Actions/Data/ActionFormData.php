@@ -8,11 +8,12 @@ use Laraloop\Forms\Data\FormData;
 
 final readonly class ActionFormData
 {
-    public function __construct(public string $key, public FormData $form, public int $excludedCount) {}
+    /** @param array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null $dialog */
+    public function __construct(public string $key, public ?FormData $form, public ?array $dialog, public int $excludedCount) {}
 
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return ['key' => $this->key, 'form' => $this->form->toArray(), 'excludedCount' => $this->excludedCount];
+        return ['key' => $this->key, 'form' => $this->form?->toArray(), 'dialog' => $this->dialog, 'excludedCount' => $this->excludedCount];
     }
 }

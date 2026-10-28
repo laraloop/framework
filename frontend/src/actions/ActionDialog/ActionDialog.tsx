@@ -12,7 +12,7 @@ import {
 import { ActionParameterForm } from './ActionParameterForm';
 import { useActionPreparation } from './useActionPreparation';
 import { selectionSummary } from '../selection';
-import type { ActiveAction } from '../types';
+import type { ActiveAction, ActionFormData } from '../types';
 import type { PageProps } from '../../pages/types';
 
 type Props = {
@@ -22,13 +22,18 @@ type Props = {
   onClose: () => void;
   onSuccess: () => void;
   onProcessing: (processing: boolean) => void;
+  onWithoutForm: (prepared: ActionFormData) => void;
 };
 export function ActionDialog(props: Props) {
   const { active, ui } = props;
-  const { loaded, error, retry } = useActionPreparation(active, ui);
+  const { loaded, error, retry } = useActionPreparation(
+    active,
+    ui,
+    props.onWithoutForm,
+  );
   const [processing, setProcessing] = useState(false);
   const id = useId();
-  const dialog = active.action.behavior.dialog!;
+  const dialog = loaded?.dialog ?? active.action.behavior.dialog!;
   return (
     <Dialog
       isOpen

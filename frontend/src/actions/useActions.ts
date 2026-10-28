@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import type { FieldValue } from '../forms/types';
 import type {
   ActionData,
+  ActionFormData,
   ActionOrigin,
   ActiveAction,
   BulkSelection,
@@ -18,10 +19,12 @@ export function useActions({
   onSuccess?: () => void;
 }) {
   const [active, setActive] = useState<ActiveAction | null>(null);
+  const current = useRef<ActiveAction | null>(null);
   const [parameterProcessing, setParameterProcessing] = useState(false);
   const direct = useForm<Record<string, FieldValue>>({});
   const processing = direct.processing || parameterProcessing;
   const close = () => {
+    current.current = null;
     setActive(null);
     requestAnimationFrame(() => {
       if (!document.activeElement || document.activeElement === document.body)
@@ -44,6 +47,27 @@ export function useActions({
       onSuccess: success,
       onError: close,
     });
+  };
+  const preparedWithoutForm = (
+    context: ActiveAction,
+    prepared: ActionFormData,
+  ) => {
+    if (current.current !== context || prepared.form !== null) return;
+    const next: ActiveAction = {
+      ...context,
+      action: {
+        ...context.action,
+        behavior: {
+          ...context.action.behavior,
+          formUrl: null,
+          dialog: prepared.dialog,
+        },
+      },
+    };
+    // Consume this preparation once, in its response callback, never in a render effect.
+    current.current = prepared.dialog ? next : null;
+    setActive(prepared.dialog ? next : null);
+    if (!prepared.dialog) submit(next);
   };
   const open = (action: ActionData) => {
     if (
@@ -69,6 +93,7 @@ export function useActions({
       action: { ...action, behavior: action.behavior },
       invocation: { target, origin },
     };
+    current.current = context;
     if (action.behavior.dialog) setActive(context);
     else submit(context);
   };
@@ -79,6 +104,7 @@ export function useActions({
     success,
     submit,
     setParameterProcessing,
+    preparedWithoutForm,
     processing,
     error: direct.hasErrors ? Object.values(direct.errors).join(' ') : null,
   };

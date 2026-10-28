@@ -17,6 +17,79 @@ use Laraloop\Tests\TestCase;
 
 class ActionTest extends TestCase
 {
+    public function test_dynamic_values_are_record_local_and_not_evaluated_during_normalization(): void
+    {
+        $calls = 0;
+        $declaration = Action::make('toggle')->label(function (Post $record) use (&$calls) {
+            $calls++;
+            $this->assertTrue($record->exists);
+
+            return $record->is_featured ? 'Unfeature' : 'Feature';
+        })->icon(fn (Post $record) => $record->is_featured ? 'remove' : 'add')
+            ->authorize(fn (Post $record) => $record->is_featured ? 'unfeature' : 'feature')->iconButton()->requiresConfirmation()->action(fn () => null);
+        $action = Action::definitions([$declaration], 'Table.rowActions', new Post)['toggle'];
+        $this->assertSame(0, $calls);
+        $first = $this->record();
+        $second = $this->record(['is_featured' => true]);
+        foreach ([[$first, 'Feature', 'add', 'feature'], [$second, 'Unfeature', 'remove', 'unfeature'], [$first, 'Feature', 'add', 'feature']] as [$record, $label, $icon, $ability]) {
+            $this->assertSame($label, $action->presentation($record)['label']);
+            $this->assertSame($icon, $action->iconName($record));
+            $this->assertSame($ability, $action->ability($record));
+            $this->assertSame($label, $action->dialog($record)['confirmLabel']);
+        }
+        $this->assertFalse($action->usesDefaultAuthorization());
+        $this->assertSame('Override', $action->dialogTitle('Override')->dialog($first)['title']);
+    }
+
+    public function test_dynamic_combinations_and_resolved_types_are_validated(): void
+    {
+        foreach (['Table.bulkActions', 'Table.standaloneActions'] as $group) {
+            foreach (['label', 'icon', 'authorize'] as $property) {
+                try {
+                    Action::definitions([Action::make('run')->authorize('update')->{$property}(fn () => $this->fail('Called without record'))->action(fn () => null)], $group);
+                    $this->fail('Accepted dynamic property without record');
+                } catch (InvalidArgumentException $exception) {
+                    $this->assertStringContainsString($group, $exception->getMessage());
+                }
+            }
+        }
+        foreach ([ViewAction::make()->applicableWhen(fn () => true), Action::make('url')->url('/')->applicableWhen(fn () => true), ViewAction::make()->authorize(fn () => 'view'), DeleteAction::make()->authorize(fn () => 'delete')] as $invalid) {
+            try {
+                Action::definitions([$invalid], 'Table.rowActions');
+                $this->fail('Accepted incompatible dynamic preset or link');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString('Table.rowActions', $exception->getMessage());
+            }
+        }
+        $record = $this->record();
+        foreach ([['label', 'labelText', false], ['icon', 'iconName', []], ['authorize', 'ability', true], ['authorize', 'ability', ' '], ['applicableWhen', 'appliesTo', 1]] as [$setter, $getter, $value]) {
+            $action = Action::definitions([Action::make('invalid')->{$setter}(fn () => $value)->action(fn () => null)], 'Detail.actions')['invalid'];
+            try {
+                $action->{$getter}($record);
+                $this->fail('Accepted invalid resolved type');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString('Detail.actions: invalid', $exception->getMessage());
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        Action::make('empty-icon')->icon(fn () => '')->iconButton()->presentation($record);
+    }
+
+    public function test_applicability_can_only_restrict_native_preset_states(): void
+    {
+        $record = new DeletionRecord;
+        foreach ([DeleteAction::make(), RestoreAction::make(), ForceDeleteAction::make()] as $declaration) {
+            $action = Action::definitions([$declaration->applicableWhen(fn () => true)], 'Table.rowActions', $record)[$declaration->name];
+            $this->assertSame($declaration instanceof DeleteAction, $action->appliesTo($record));
+            $record->removed_at = now();
+            $this->assertSame(! ($declaration instanceof DeleteAction), $action->appliesTo($record));
+            $this->assertFalse($action->applicableWhen(fn () => false)->appliesTo($record));
+            $record->removed_at = null;
+        }
+        $this->expectException(InvalidArgumentException::class);
+        Action::definitions([Action::make('standalone')->authorize('create')->applicableWhen(fn () => true)->action(fn () => null)], 'Table.standaloneActions');
+    }
+
     public function test_group_validation_keeps_existing_guards_and_reports_local_identity(): void
     {
         $invalid = [

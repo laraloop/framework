@@ -4,6 +4,9 @@ export class ActionDialog {
   get surface() {
     return this.page.getByRole('dialog').or(this.page.getByRole('alertdialog'));
   }
+  get heading() {
+    return this.surface.getByRole('heading');
+  }
   get title() {
     return this.surface.getByRole('textbox', { name: 'Title', exact: true });
   }

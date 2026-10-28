@@ -32,7 +32,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })
-      .getByText('Post published.', { exact: true }),
+      .getByText('Publication updated.', { exact: true }),
   ).toBeVisible();
   await expect(
     indexPage
@@ -62,10 +62,10 @@ test('record parameters, independent Edit state, standalone and destructive navi
   await expect(formPage.title).toHaveValue('Action post 04');
   await formPage.view();
   await expect(
-    header.getByRole('button', { name: 'Publish', exact: true }),
-  ).toBeDisabled();
+    header.getByRole('button', { name: 'Unpublish', exact: true }),
+  ).toBeEnabled();
   await expect(
-    header.getByRole('button', { name: 'Publish', exact: true }),
+    header.getByRole('button', { name: 'Unpublish', exact: true }),
   ).toHaveAttribute('data-variant', 'primary');
   await detailPage.index();
   await indexPage.action('New draft');
@@ -291,28 +291,28 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
   detailPage,
 }) => {
   const dialog = new ActionDialog(page);
-  const row = indexPage.row('Action post 02');
+  const row = indexPage.row('Action post 03');
   await row
     .getByRole('button', { name: 'More actions', exact: true })
     .press('Enter');
   await expect(
     page
       .getByRole('menuitem')
-      .filter({ hasText: 'This post is already published.' }),
+      .filter({ hasText: 'Unfeature this post before publishing.' }),
   ).toBeDisabled();
   await expect(
-    page.getByRole('menuitem', { name: 'Feature', exact: true }),
+    page.getByRole('menuitem', { name: 'Unfeature', exact: true }),
   ).toBeFocused();
   await page
-    .getByRole('menuitem', { name: 'Feature', exact: true })
+    .getByRole('menuitem', { name: 'Unfeature', exact: true })
     .press('Enter');
   await expect(
-    row.getByRole('cell', { name: 'Yes', exact: true }),
+    row.getByRole('cell', { name: 'No', exact: true }),
   ).toBeVisible();
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })
-      .getByText('Post featured.', { exact: true }),
+      .getByText('Post updated.', { exact: true }),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await indexPage.action('Publish', 'Action post 04');
@@ -355,14 +355,14 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })
-      .getByText('Post featured.', { exact: true }),
+      .getByText('Post updated.', { exact: true }),
   ).toHaveCount(0, { timeout: 7000 });
   await page.goBack();
   await page.goForward();
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })
-      .getByText('Post featured.', { exact: true }),
+      .getByText('Post updated.', { exact: true }),
   ).toHaveCount(0);
 });
 
@@ -382,9 +382,9 @@ test('bulk preparation explains when every selected record is unauthorized', asy
     action.behavior.formUrl = `${action.behavior.submitUrl}/form`;
     await route.fulfill({ response, json: payload });
   });
-  await indexPage.addFilter('Action post 02');
+  await indexPage.addFilter('Action post 03');
   await expect(indexPage.rows).toHaveCount(1);
-  await indexPage.select('Action post 02');
+  await indexPage.select('Action post 03');
   let submissions = 0;
   page.on('request', (request) => {
     if (
@@ -426,8 +426,8 @@ test('bulk preparation explains when every selected record is unauthorized', asy
   ).toBeVisible();
   await expect(
     indexPage
-      .row('Action post 02')
-      .getByRole('cell', { name: 'Published', exact: true }),
+      .row('Action post 03')
+      .getByRole('cell', { name: 'Draft', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCount(
     0,

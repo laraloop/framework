@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\Actions\CommentActions;
 use App\Laraloop\Actions\PrefixComment;
 use App\Models\Comment;
 use Illuminate\Database\Eloquent\Collection;
@@ -49,6 +50,7 @@ class CommentResource extends Resource
             ViewAction::make()->icon('laraloop:view')->iconButton(),
             EditAction::make()->icon('laraloop:edit'),
             PrefixComment::make(),
+            CommentActions::approve(),
         ])->bulkActions([
             Action::make('prefix-selected')->label(__('Prefix comments'))->authorize('update')
                 ->form(Form::make()->schema([Text::make('prefix')->label(__('Prefix'))->rules(['required', 'string', 'max:30'])]))
@@ -69,6 +71,7 @@ class CommentResource extends Resource
         return Detail::make()->actions([
             EditAction::make()->icon('laraloop:edit')->primary(),
             PrefixComment::make(),
+            CommentActions::approve(),
         ])->schema([TextEntry::make('body')->label(__('Comment')), DateEntry::make('created_at')->label(__('Created on')), BooleanEntry::make('approved')->label(__('Approved'))]);
     }
 
@@ -77,6 +80,7 @@ class CommentResource extends Resource
         return Form::make()->actions($context->operation === 'edit' ? [
             ViewAction::make()->icon('laraloop:view')->iconButton(),
             PrefixComment::make(),
+            CommentActions::approve(),
         ] : [])->schema([
             Tabs::make('comment')->schema([
                 Tab::make('content')->label(__('Content'))->schema([

@@ -65,14 +65,14 @@ class Action
 
     protected ?string $navigation = null;
 
-    protected ?string $ability = null;
+    protected string|Closure|null $ability = null;
 
     /** @var 'delete'|'restore'|'forceDelete'|null */
     protected ?string $modelOperation = null;
 
-    protected ?string $label = null;
+    protected string|Closure|null $label = null;
 
-    protected ?string $icon = null;
+    protected string|Closure|null $icon = null;
 
     protected bool $iconOnly = false;
 
@@ -87,6 +87,8 @@ class Action
     protected bool $disabledUnauthorized = false;
 
     private ?Closure $callback = null;
+
+    private ?Closure $applicability = null;
 
     private string|Closure|null $url = null;
 
@@ -120,14 +122,16 @@ class Action
         return new static($name);
     }
 
-    public function label(string $label): static
+    /** A record callback receives the configured Eloquent model and returns a string. */
+    public function label(string|Closure $label): static
     {
         $this->label = $label;
 
         return $this;
     }
 
-    public function icon(string $icon): static
+    /** A record callback receives the configured Eloquent model and returns an icon name. */
+    public function icon(string|Closure $icon): static
     {
         $this->icon = $icon;
 
@@ -153,9 +157,18 @@ class Action
         return $this->primary;
     }
 
-    public function authorize(string $ability): static
+    /** A record callback returns an ability name; the policy still decides permission. */
+    public function authorize(string|Closure $ability): static
     {
         $this->ability = $ability;
+
+        return $this;
+    }
+
+    /** Receives each configured Eloquent record and returns a boolean, in addition to native state guards. */
+    public function applicableWhen(Closure $predicate): static
+    {
+        $this->applicability = $predicate;
 
         return $this;
     }
@@ -289,13 +302,19 @@ class Action
                 $this->invalid('Navigation cannot require confirmation.');
             }
         }
+        if ($this->target !== 'record' && ($this->label instanceof Closure || $this->icon instanceof Closure || $this->ability instanceof Closure)) {
+            $this->invalid('Dynamic label, icon and ability require a record action.');
+        }
+        if ($this->applicability !== null && ($this->target === 'standalone' || $this->isLink())) {
+            $this->invalid('applicableWhen() requires a record or bulk command.');
+        }
         if ($this->values !== null && $this->form === null) {
             $this->invalid('fillForm() requires a parameter Form.');
         }
         if ($this->target === 'standalone' && $this->ability === null) {
             $this->invalid('Standalone commands require an explicit authorization ability.');
         }
-        if ($this->ability !== null && trim($this->ability) === '') {
+        if (is_string($this->ability) && trim($this->ability) === '') {
             $this->invalid('The authorization ability cannot be empty.');
         }
         if ($this->primary && ! $allowsPrimary) {
@@ -307,7 +326,7 @@ class Action
         if ($this->disabledUnauthorized && $this->target !== 'record') {
             $this->invalid('disabledWhenUnauthorized() requires a record action.');
         }
-        if ($this->iconOnly && ($this->icon === null || trim($this->icon) === '')) {
+        if ($this->iconOnly && ($this->icon === null || (is_string($this->icon) && trim($this->icon) === ''))) {
             $this->invalid('iconButton() requires a non-empty icon.');
         }
     }
@@ -336,11 +355,20 @@ class Action
     {
         $trashed = in_array(SoftDeletes::class, class_uses_recursive($record), true) && method_exists($record, 'trashed') && $record->trashed();
 
-        return match ($this->modelOperation) {
+        $native = match ($this->modelOperation) {
             'delete' => ! $trashed,
             'restore', 'forceDelete' => $trashed,
             default => ! $trashed || $this->navigation === 'show',
         };
+        if (! $native || $this->applicability === null) {
+            return $native;
+        }
+        $applicable = ($this->applicability)($record);
+        if (! is_bool($applicable)) {
+            $this->invalid('applicableWhen() must return a boolean.');
+        }
+
+        return $applicable;
     }
 
     /** @internal A removed record cannot be the successful return destination. */
@@ -384,9 +412,17 @@ class Action
         return $this->ability === null;
     }
 
-    public function ability(): string
+    public function ability(?Model $record = null): string
     {
-        return $this->ability ?? ($this->destructive ? 'runDestructiveAction' : 'runAction');
+        if ($this->ability instanceof Closure && $record === null) {
+            $this->invalid('A dynamic ability requires a record.');
+        }
+        $ability = $this->ability instanceof Closure ? ($this->ability)($record) : ($this->ability ?? ($this->destructive ? 'runDestructiveAction' : 'runAction'));
+        if (! is_string($ability) || trim($ability) === '') {
+            $this->invalid('The authorization ability must be a non-empty string.');
+        }
+
+        return $ability;
     }
 
     public function successText(): string
@@ -394,26 +430,52 @@ class Action
         return $this->successMessage ?? __('Operation completed');
     }
 
-    public function labelText(): string
+    public function labelText(?Model $record = null): string
     {
-        return $this->label ?? $this->name;
+        if ($this->label instanceof Closure && $record === null) {
+            $this->invalid('A dynamic label requires a record.');
+        }
+        $label = $this->label instanceof Closure ? ($this->label)($record) : ($this->label ?? $this->name);
+        if (! is_string($label)) {
+            $this->invalid('The label must be a string.');
+        }
+
+        return $label;
     }
 
-    /** @return array<string, mixed> */
-    public function presentation(): array
+    public function iconName(?Model $record = null): ?string
     {
-        return ['key' => $this->name, 'label' => $this->labelText(), 'icon' => $this->icon, 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target];
+        if ($this->icon instanceof Closure && $record === null) {
+            $this->invalid('A dynamic icon requires a record.');
+        }
+        $icon = $this->icon instanceof Closure ? ($this->icon)($record) : $this->icon;
+        if (($this->icon instanceof Closure && ! is_string($icon)) || ($this->iconOnly && ($icon === null || trim($icon) === ''))) {
+            $this->invalid('The icon must be a string, non-empty for iconButton().');
+        }
+
+        return $icon;
+    }
+
+    /** @return array{key:string, label:string, icon:?string, iconOnly:bool, primary:bool, destructive:bool, target:string} */
+    public function presentation(?Model $record = null): array
+    {
+        return ['key' => $this->name, 'label' => $this->labelText($record), 'icon' => $this->iconName($record), 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target];
     }
 
     /** @return array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null */
-    public function dialog(): ?array
+    public function dialog(?Model $record = null, ?bool $hasForm = null, ?string $label = null): ?array
     {
-        return $this->hasForm() || $this->confirmation ? [
-            'title' => $this->dialogTitle ?? $this->labelText(),
+        if (! ($hasForm ?? $this->hasForm()) && ! $this->confirmation) {
+            return null;
+        }
+        $label ??= $this->labelText($record);
+
+        return [
+            'title' => $this->dialogTitle ?? $label,
             'description' => $this->dialogDescription ?? ($this->confirmation ? __('Confirm this operation.') : ''),
-            'confirmLabel' => $this->confirmLabel ?? $this->labelText(),
+            'confirmLabel' => $this->confirmLabel ?? $label,
             'cancelLabel' => $this->cancelLabel ?? __('Cancel'),
-        ] : null;
+        ];
     }
 
     /** @param Model|Collection<int, Model>|null $subject */

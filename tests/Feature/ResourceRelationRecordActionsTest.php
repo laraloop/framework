@@ -92,6 +92,33 @@ class ResourceRelationRecordActionsTest extends TestCase
         return $this->getJson($this->url('/_actions/'.$action.'/form', $relation).'?'.http_build_query($input));
     }
 
+    public function test_dynamic_related_command_rechecks_state_and_never_accepts_another_parent(): void
+    {
+        $child = $this->child();
+        Gate::define('approve', fn () => true);
+        Gate::define('unapprove', fn () => true);
+        $action = Action::make('toggle')->label(fn ($record) => $record->approved ? 'Unapprove' : 'Approve')
+            ->authorize(fn ($record) => $record->approved ? 'unapprove' : 'approve')
+            ->form(fn ($record) => $record->approved ? Form::make()->schema([Text::make('reason')->rules(['required'])]) : null)
+            ->requiresConfirmation()->action(function ($record, $data): void {
+                $this->calls[] = $data;
+                $record->update(['approved' => ! $record->approved]);
+            });
+        RelatedResource::$rows = RelatedResource::$detail = RelatedResource::$edit = [$action];
+        $this->page($this->url())->assertJsonPath('props.table.rows.0.actions.0.label', 'Unapprove');
+        $child->update(['approved' => false]);
+        $this->prepare($this->invocation(), 'toggle')->assertOk()->assertJsonPath('form', null)->assertJsonPath('dialog.title', 'Approve');
+        $this->post($this->url('/_actions/toggle'), $this->invocation('detail'))->assertRedirect($this->url('/00001'));
+        $this->assertTrue((bool) $child->fresh()->approved);
+        $this->assertSame([[]], $this->calls);
+        Gate::define('unapprove', fn () => false);
+        $this->prepare($this->invocation('edit'), 'toggle')->assertForbidden();
+        $this->post($this->url('/_actions/toggle'), $this->invocation('edit'))->assertSessionHasErrors('_action', errorBag: 'laraloopAction');
+        $child->update(['parent_title' => '0008']);
+        $this->prepare($this->invocation(), 'toggle')->assertNotFound();
+        $this->post($this->url('/_actions/toggle'), $this->invocation())->assertNotFound();
+    }
+
     public function test_each_group_uses_the_persisted_related_record_and_keeps_native_query_configuration(): void
     {
         $child = $this->child();
