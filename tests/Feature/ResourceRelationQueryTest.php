@@ -1,0 +1,56 @@
+<?php
+
+namespace Laraloop\Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+use Laraloop\Relations\HasMany;
+use Laraloop\Tables\Table;
+use Laraloop\Tests\Fixtures\Comment;
+use Laraloop\Tests\Fixtures\CommentResource;
+use Laraloop\Tests\Fixtures\RelationResource;
+use Laraloop\Tests\TestCase;
+
+class ResourceRelationQueryTest extends TestCase
+{
+    private function url(array $filters = [], array $query = []): string
+    {
+        return '/admin/relation-posts/parent-key/comments?'.http_build_query(['filters' => json_encode($filters), ...$query]);
+    }
+
+    public function test_full_criteria_intersect_native_common_local_queries_and_leave_index_independent(): void
+    {
+        $this->actingAs($this->user());
+        $this->record(['title' => 'parent-key']);
+        foreach (range(1, 32) as $n) {
+            Comment::create(['slug' => sprintf('000%02d', $n), 'parent_title' => 'parent-key', 'tenant' => 1, 'body' => sprintf('Needle %02d', $n), 'approved' => true]);
+        }
+        foreach ([['parent_title' => 'other'], ['tenant' => 9], ['approved' => false], ['body' => 'scoped']] as $i => $extra) {
+            Comment::create(['slug' => 'outside-'.$i, 'parent_title' => 'parent-key', 'tenant' => 1, 'body' => 'Needle', 'approved' => true, ...$extra]);
+        }
+        Comment::addGlobalScope('visible', fn ($q) => $q->where('body', '!=', 'scoped'));
+        $filters = [['field' => '__search', 'operator' => 'contains', 'value' => ['type' => 'string', 'value' => 'Needle']], ['field' => 'approved', 'operator' => 'is', 'value' => ['type' => 'enum', 'value' => '1']]];
+        $this->page($this->url($filters, ['sort' => '-body', 'per_page' => 25, 'page' => 2]))->assertOk()
+            ->assertJsonPath('props.table.pagination.total', 32)->assertJsonCount(7, 'props.table.rows')
+            ->assertJsonPath('props.table.rows.0.key', '00007')->assertJsonPath('props.tableQuery.filters', $filters)
+            ->assertJsonPath('props.tableQuery.effectiveSort.direction', 'desc')->assertJsonCount(2, 'props.tableQuery.config.fields');
+        $this->page('/admin/moderated-comments')->assertJsonPath('props.table.pagination.total', 0);
+        RelationResource::$definitions = [HasMany::make('comments')->resource(CommentResource::class, 'moderation')->table(fn (Table $table) => $table->searchable([])->filters([])), HasMany::make('otherComments')->resource(CommentResource::class, 'moderation')];
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->page($this->url($filters))->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false);
+        $this->assertCount(0, array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'from "comments"')));
+        $this->page('/admin/relation-posts/parent-key/otherComments')->assertJsonCount(2, 'props.tableQuery.config.fields');
+        $this->page($this->url())->assertJsonCount(0, 'props.tableQuery.config.fields')->assertJsonPath('props.tableQuery.valid', true);
+    }
+
+    public function test_invalid_parameters_never_read_or_count_child_rows(): void
+    {
+        $this->actingAs($this->user());
+        $this->record(['title' => 'parent-key']);
+        DB::enableQueryLog();
+        foreach (['filters=invalid', 'filters[]=x', 'sort=tenant', 'per_page=999', 'page=0'] as $query) {
+            $this->page('/admin/relation-posts/parent-key/comments?'.$query)->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false);
+        }
+        $this->assertCount(0, array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'from "comments"')));
+    }
+}

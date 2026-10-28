@@ -38,7 +38,7 @@ final class ActionPresenter
             }
             $behavior = $action->isLink()
                 ? ['kind' => 'link', 'url' => $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record)), 'visit' => $action->navigation() === null ? 'document' : 'inertia']
-                : ['kind' => 'command', 'formUrl' => $action->hasForm() ? $this->context->url($panel, $config, 'actions.form', action: $action->name) : null, 'submitUrl' => $this->context->url($panel, $config, 'actions.execute', action: $action->name), 'dialog' => $action->dialog()];
+                : ['kind' => 'command', 'formUrl' => $action->hasForm() ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialog()];
             $result[] = new ActionData($action->presentation(), $behavior, $denied, $denied ? ResourceAccess::message($decision) : null, $record === null ? null : (string) $record->getRouteKey());
         }
 

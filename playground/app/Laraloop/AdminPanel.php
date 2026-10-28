@@ -32,6 +32,7 @@ class AdminPanel extends Panel
 
         return [PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
             RelatedPostResource::make()->query($scope),
+            RelatedTablesPostResource::make()->query($scope),
             NoteResource::make()->query($scope),
             CommentResource::make('moderation')->query($scope)->indexQuery(fn ($query) => $query->where('approved', false)),
             AttachmentResource::make()->query($scope),

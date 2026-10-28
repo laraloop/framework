@@ -3,16 +3,16 @@ import { router } from '@inertiajs/react';
 import {
   tableQueryParameters,
   type TableQueryChange,
-} from '../../tables/tableQueryParameters';
-import type { TableQueryData } from '../../filters/types';
+} from './tableQueryParameters';
+import type { TableQueryData } from '../filters/types';
 
-export function useResourceQuery({
+export function useTableQuery({
   query,
-  indexUrl,
+  url,
   blocked,
 }: {
   query: TableQueryData;
-  indexUrl: string;
+  url: string;
   blocked: boolean;
 }) {
   // Keep only in-flight criteria so consecutive native confirmations compose.
@@ -58,7 +58,7 @@ export function useResourceQuery({
             ? change.sort
             : current.requestedSort,
     });
-    router.get(indexUrl, parameters, {
+    router.get(url, parameters, {
       preserveScroll: true,
       preserveState: true,
       onStart: () => setVisits((count) => count + 1),

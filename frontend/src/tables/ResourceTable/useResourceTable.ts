@@ -17,7 +17,6 @@ export function useResourceTable({
   effectiveSort,
   onSort,
   selection,
-  onSelection,
   disabled,
   showActions,
 }: {
@@ -25,13 +24,15 @@ export function useResourceTable({
   view: TableView;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
-  selection?: BulkSelection;
-  onSelection: (value: BulkSelection) => void;
+  selection?: {
+    value: BulkSelection;
+    onChange: (value: BulkSelection) => void;
+  };
   disabled: boolean;
   showActions: boolean;
 }) {
-  const currentSelection = selection ?? { mode: 'ids' as const, ids: [] };
-  const checked = (item: RowData) => isSelected(currentSelection, item.key);
+  const checked = (item: RowData) =>
+    selection ? isSelected(selection.value, item.key) : false;
   const selectionPlugin = useTableSelection<RowData>({
     hasRowHighlight: false,
     getIsItemSelected: checked,
@@ -40,14 +41,14 @@ export function useResourceTable({
     getIsItemEnabled: () => !disabled,
     getRowLabel: (item) => `#${item.key}`,
     onSelectItem: ({ item, isSelected: selected }) => {
-      if (!disabled)
-        onSelection(selectKeys(currentSelection, [item.key], selected));
+      if (!disabled && selection)
+        selection.onChange(selectKeys(selection.value, [item.key], selected));
     },
     onSelectAll: ({ isAllSelected }) => {
-      if (!disabled)
-        onSelection(
+      if (!disabled && selection)
+        selection.onChange(
           selectKeys(
-            currentSelection,
+            selection.value,
             rows.map((row) => row.key),
             isAllSelected,
           ),

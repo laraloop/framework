@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Laraloop;
 
 use App\Models\Comment;
+use Illuminate\Database\Eloquent\Collection;
+use Laraloop\Actions\Action;
 use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\DeleteAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
@@ -39,7 +42,16 @@ class CommentResource extends Resource
 
     public function actions(): array
     {
-        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton()->onPages('index', 'edit'), EditAction::make()->icon('laraloop:edit')];
+        return [CreateAction::make()->primary(), ViewAction::make()->icon('laraloop:view')->iconButton()->onPages('index', 'edit'), EditAction::make()->icon('laraloop:edit'),
+            Action::make('prefix-selected')->label(__('Prefix comments'))->bulk()->authorize('update')
+                ->form(Form::make()->schema([Text::make('prefix')->label(__('Prefix'))->rules(['required', 'string', 'max:30'])]))
+                ->action(function (Collection $records, array $data): void {
+                    foreach ($records as $record) {
+                        $record->update(['body' => $data['prefix'].' '.$record->getAttribute('body')]);
+                    }
+                }),
+            DeleteAction::make('delete-selected')->bulk(),
+        ];
     }
 
     public function table(): Table

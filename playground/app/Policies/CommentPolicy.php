@@ -24,6 +24,11 @@ class CommentPolicy
         return $user->can_manage_posts && $record->user_id === $user->id;
     }
 
+    public function delete(User $user, Comment $record): bool
+    {
+        return $user->can_manage_posts && $record->user_id === $user->id;
+    }
+
     public function view(User $user, Comment $record): bool
     {
         return $record->user_id === $user->id && $record->can_read;

@@ -26,8 +26,11 @@ final class ResourceRelationController
         $relation = $origin->definition;
         $name = $relation->name;
         $child = $origin->resource;
-        $definition = $relation->tableDefinition($child)->searchable([])->filters([]);
-        $criteria = new TableQuery($definition, array_intersect_key($request->query(), array_flip(['page', 'per_page', 'sort'])));
+        $definition = $relation->tableDefinition($child);
+        $criteria = TableQuery::fromParameters($definition, $request->query());
+        foreach ($definition->getFilters() as $filter) {
+            $filter->validateModel(new ($child->resource->model()));
+        }
         $actions = $relation->actionDefinitions($child);
         $table = null;
         if ($criteria->data->valid()) {
@@ -42,8 +45,8 @@ final class ResourceRelationController
 
         return Inertia::render('ResourceRelation', [
             ...$this->pages->forRecord($panel, $config, $record, $relations, $name),
-            'relation' => ['key' => $name, 'label' => $relation->getLabel(), 'resourceKey' => $child->key(), 'actions' => array_map(fn ($action) => $action->toArray(), $this->actions->forPage($actions, $panel, $child, 'index', 'standalone', relation: $origin)), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $name)],
-            'table' => $table?->toArray(), 'tableQuery' => array_intersect_key($criteria->data->toArray(), array_flip(['requestedSort', 'requestedPerPage', 'effectiveSort', 'valid', 'errors'])),
+            'relation' => ['key' => $name, 'label' => $relation->getLabel(), 'resourceKey' => $child->key(), 'actions' => array_map(fn ($action) => $action->toArray(), $this->actions->forPage($actions, $panel, $child, 'index', 'standalone', relation: $origin)), 'bulkActions' => array_map(fn ($action) => $action->toArray(), $this->actions->forPage($actions, $panel, $child, 'index', 'bulk', relation: $origin)), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $name)],
+            'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(),
         ]);
     }
 }

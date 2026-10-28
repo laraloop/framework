@@ -35,13 +35,13 @@ class ResourceRelationsTest extends TestCase
         $this->comment('foreign-parent', ['parent_title' => 'other-key', 'body' => 'common-or']);
         $this->comment('foreign-tenant', ['tenant' => 9, 'body' => 'local-or']);
         $this->comment('unapproved', ['approved' => false, 'body' => 'common-or']);
-        $props = $this->page('/admin/relation-posts/parent-key/comments?filters=invalid&search=anything&selection=all')->assertOk()->assertJsonPath('component', 'ResourceRelation')->json('props');
+        $props = $this->page('/admin/relation-posts/parent-key/comments?search=anything&selection=all')->assertOk()->assertJsonPath('component', 'ResourceRelation')->json('props');
         $this->assertSame(34, $props['table']['pagination']['total']);
         $this->assertCount(10, $props['table']['rows']);
         $this->assertSame('comment-01', $props['table']['rows'][0]['key']);
         $this->assertSame([], $props['table']['rows'][0]['actions']);
-        $this->assertArrayNotHasKey('filters', $props['tableQuery']);
-        $this->assertArrayNotHasKey('config', $props['tableQuery']);
+        $this->assertSame([], $props['tableQuery']['filters']);
+        $this->assertArrayHasKey('config', $props['tableQuery']);
         $this->assertSame('tests:comments:moderation', $props['relation']['resourceKey']);
         $this->assertSame('relation:comments', $props['recordNavigation']['activeKey']);
         $this->assertArrayNotHasKey('detail', $props);

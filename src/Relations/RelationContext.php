@@ -47,12 +47,11 @@ final readonly class RelationContext
             app(RelationQuery::class)->relationship($definition, $parent, $child));
     }
 
-    public function record(string $key): Model
+    public function record(string $key, bool $includeTrashed = false): Model
     {
         $query = app(RelationQuery::class)->configured($this->relationship, $this->definition, $this->resource, $this->request);
-        $model = $query->getModel();
 
-        return $query->where($model->qualifyColumn($model->getRouteKeyName()), $key)->firstOrFail();
+        return app(ResourceContext::class)->recordFromQuery($query, $key, $includeTrashed);
     }
 
     public function make(): Model

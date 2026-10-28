@@ -92,7 +92,7 @@ test.describe('related records', () => {
     await relation.next();
     await expect(relation.rows.first()).toContainText('Comment 21');
     expect(new URL(page.url()).searchParams.get('sort')).toBe('-body');
-    await relation.pageSize(25);
+    await relation.setPageSize(25);
     await expect(relation.rows).toHaveCount(25);
     await expect(relation.rows.first()).toContainText('Comment 31');
     expect(new URL(page.url()).searchParams.has('page')).toBe(false);

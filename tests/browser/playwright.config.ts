@@ -7,6 +7,7 @@ export default defineConfig({
     'belongs-to.spec.ts',
     'hasmany-actions.spec.ts',
     'record-deletion.spec.ts',
+    'related-tables.spec.ts',
     'detail-relations.spec.ts',
     'table-query.spec.ts',
     'resource-actions.spec.ts',

@@ -179,8 +179,9 @@ check. Row links come from the effective Action definitions described below.
 A denied row-level `view` does not remove a row from an otherwise authorized SQL list.
 
 Details and relation tabs navigate with Inertia and load only the active surface. Related tables
-accept only `sort`, `page`, `per_page`: no search, filters, selection, View options, bulk or
-custom commands. Unknown parameters are ignored and not propagated. Invalid supported criteria return
+accept the same `filters`, `sort`, `page` and `per_page` criteria as Index, using the effective
+Table inherited or configured on HasMany. Search, filters and View options reuse the Index controls.
+Unknown parameters are ignored and not propagated. Invalid supported criteria return
 a contextual empty state without child list/count queries; Reset criteria opens that relation's
 base URL. Valid empty lists have distinct feedback. Tab changes restart defaults; changing sort
 or page size resets page 1, while pagination preserves the criteria. History/reload follow URLs.
@@ -189,9 +190,10 @@ canonical Detail and explicit application redirects still win.
 
 ### Related Create, View and Edit
 
-By default a HasMany inherits the registered child Resource's Create/View/Edit presets in their
-declared order. Other inherited Action types are omitted. `actions([...])` replaces that list;
-`actions([])` hides all actions. Only these three presets are accepted in an explicit list.
+By default a HasMany inherits the registered child Resource's Create/View/Edit presets and bulk
+actions in their declared order. Other record/standalone actions are omitted. `actions([...])`
+replaces the entire list; `actions([])` removes all actions, including selection. Explicit lists
+accept only these three CRUD presets and bulk actions, validated against the target model.
 Duplicate keys and primary placement keep the ordinary Action validation rules.
 
 ```php
@@ -229,8 +231,34 @@ in the common form pipeline; reading conditions do not become write defaults.
 Contextual field lookup uses `/_fields/{field}/options`, with `operation` and (in Edit)
 `related_record`. The fixed inverse returns no candidates after authorization. Generated
 `links.back` and URLs keep the relation origin without a client store. Contextual child Detail
-does not expose a second level of relation tabs. Delete, bulk, custom commands and inline
-creation are outside this capability.
+does not expose a second level of relation tabs. Custom record/standalone commands and inline
+creation remain outside this capability.
+
+### Related table commands
+
+Bulk actions use the same definition, form, dialog, selection and executor as Index, through
+contextual `GET /{record}/{relation}/_actions/{action}/form` and
+`POST /{record}/{relation}/_actions/{action}` routes. The payload keeps `origin.page: index`;
+its validated criteria operate on the native relation builder, common Resource query and local
+HasMany query, never `indexQuery()`. The server provides contextual URLs in `relation.bulkActions`.
+An override removing an action also makes that Related command endpoint unavailable.
+
+Both preparation and execution recheck Panel access, parent `viewAny`/`view`, child `viewAny`
+and each applicable child's command policy. They do not require parent `update` or `add{Model}`.
+Explicit IDs must belong to the filtered relation before applicability or policy skips. Global
+selection includes every matching page minus exclusions. Success resets selection and returns
+to the same relation with validated criteria; explicit callback redirects still win. CRUD keeps
+its simpler canonical-tab return.
+
+The native nested Layout keeps the parent header/tabs above the Related heading, feedback and
+toolbar, with an inner pagination footer. Only the inner content scrolls on desktop; mobile uses
+the AppShell main flow. Search visibility is local to the page and survives bulk toolbar changes.
+View options and selection are isolated by Panel, parent registration/key, relation and child
+registration. No bulk actions means no selection checkboxes or selection toolbar.
+
+Authorized Related Detail can read a trashed child. Edit/Update remain active-only, even when
+the host query uses `withTrashed()`. Only SoftDeletingScope is removed for View; explicit WHERE
+conditions, other scopes and native relation constraints remain authoritative.
 
 ## Resource icons and table presentation
 
@@ -648,7 +676,7 @@ downloaded. Search and its toggle are hidden during selection, then return to th
 open/closed state after the **Unselect all** X button. Actions and commands stay on one row.
 There is no selected-only view, selection menu or selection parameter in Index URLs/origins.
 
-Both explicit and global bulk commands start from the Index query and current validated filters.
+Both explicit and global bulk commands start from the originating list query and current validated filters.
 Every record is authorized before the single callback: the default blocks all on any denial;
 `skipUnauthorizedRecords()` removes policy-denied records and reports their count. Explicit
 keys missing from this dataset stop execution with 404 even with skip enabled. Empty selections
@@ -659,7 +687,7 @@ A deselection clears global mode when all results are loaded on the current page
 loaded key is excluded. With partial pages, the global descriptor remains active; the X clears
 it explicitly. The summary describes exclusions without promising an authorized record count.
 Errors retain selection when the search is unchanged. Default success clears it and returns to
-the validated Index origin with its filters, sort, page and size; an explicit callback redirect
+the validated list origin with its filters, sort, page and size; an explicit callback redirect
 wins. The return descriptor never supplies the action's targets.
 
 `Laraloop\Notifications\Notification::make($message)->success()->toast()` uses native Inertia
@@ -711,8 +739,8 @@ cannot replace its query callback or provide arbitrary options. Custom soft-dele
 and route keys are supported.
 
 The ordinary Detail may show authorized trashed records. Edit/Update and custom commands remain
-active-only; Related tabs are hidden while the parent is trashed. Lookup and Related CRUD do
-not acquire the new resolution mode. Delete/ForceDelete from a record page return to the canonical
+active-only; Related tabs are hidden while the parent is trashed. Related child View uses the
+same authorized trashed resolution, while lookup and Related Edit/Update remain active-only. Delete/ForceDelete from a record page return to the canonical
 Index; Restore from Detail remains on that record. Commands from Index retain validated criteria.
 
 Bulk commands resolve the current dataset and every explicit selected ID before discarding

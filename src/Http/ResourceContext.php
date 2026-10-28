@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraloop\Http;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -29,7 +30,12 @@ final class ResourceContext
 
     public function record(Request $request, ResourceConfiguration $config, string $key, bool $includeTrashed = false): Model
     {
-        $query = $config->newQuery($request);
+        return $this->recordFromQuery($config->newQuery($request), $key, $includeTrashed);
+    }
+
+    /** @param Builder<Model> $query */
+    public function recordFromQuery(Builder $query, string $key, bool $includeTrashed = false): Model
+    {
 
         $model = $query->getModel();
         if (in_array(SoftDeletes::class, class_uses_recursive($model), true) && method_exists($model, 'getQualifiedDeletedAtColumn')) {

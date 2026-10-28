@@ -26,8 +26,8 @@ final class HasMany
     public function actions(array $actions): self
     {
         foreach ($actions as $action) {
-            if (! $action instanceof CreateAction && ! $action instanceof ViewAction && ! $action instanceof EditAction) {
-                throw new InvalidArgumentException('HasMany actions support only Create, View and Edit presets.');
+            if (! $action instanceof CreateAction && ! $action instanceof ViewAction && ! $action instanceof EditAction && $action->target() !== 'bulk') {
+                throw new InvalidArgumentException('HasMany actions support Create, View, Edit and bulk actions.');
             }
         }
         $this->actionOverride = Action::definitions($actions);
@@ -38,8 +38,13 @@ final class HasMany
     /** @return array<string, Action> */
     public function actionDefinitions(ResourceConfiguration $config): array
     {
-        return $this->actionOverride ?? array_filter($config->resource->actionDefinitions(),
-            fn (Action $action) => $action instanceof CreateAction || $action instanceof ViewAction || $action instanceof EditAction);
+        $actions = $this->actionOverride ?? array_filter($config->resource->actionDefinitions(),
+            fn (Action $action) => $action instanceof CreateAction || $action instanceof ViewAction || $action instanceof EditAction || $action->target() === 'bulk');
+        foreach ($actions as $action) {
+            $action->validateModel(new ($config->resource->model()));
+        }
+
+        return $actions;
     }
 
     private ?string $label = null;

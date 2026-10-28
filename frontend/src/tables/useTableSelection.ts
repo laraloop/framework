@@ -1,20 +1,16 @@
 import { useState } from 'react';
-import { datasetKey } from '../../actions/selection';
-import type { BulkSelection } from '../../actions/types';
-import type { TableQueryData } from '../../filters/types';
+import { datasetKey } from '../actions/selection';
+import type { BulkSelection } from '../actions/types';
+import type { TableQueryData } from '../filters/types';
 
-export function useResourceSelection({
-  panelKey,
-  resourceKey,
+export function useTableSelection({
+  contextKey,
   query,
 }: {
-  panelKey: string;
-  resourceKey: string;
+  contextKey: readonly string[];
   query: TableQueryData;
 }) {
-  const dataset = query.valid
-    ? datasetKey(panelKey, resourceKey, query.filters)
-    : null;
+  const dataset = query.valid ? datasetKey(contextKey, query.filters) : null;
   const [state, setState] = useState<{
     dataset: string | null;
     value: BulkSelection;

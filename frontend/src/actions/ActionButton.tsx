@@ -9,7 +9,7 @@ export function ActionButton({
   primary = false,
 }: {
   action: ActionData;
-  onAction: (action: ActionData) => void;
+  onAction?: (action: ActionData) => void;
   disabled?: boolean;
   primary?: boolean;
 }) {
@@ -17,7 +17,7 @@ export function ActionButton({
   const props = {
     label: action.label,
     icon: action.icon ? <Icon icon={action.icon} /> : undefined,
-    isDisabled: disabled || action.disabled,
+    isDisabled: disabled || action.disabled || (!link && !onAction),
     variant: action.destructive
       ? ('destructive' as const)
       : primary
@@ -31,7 +31,7 @@ export function ActionButton({
         : undefined,
     href: link?.url,
     as: link?.visit === 'inertia' ? Link : undefined,
-    onClick: link ? undefined : () => onAction(action),
+    onClick: link ? undefined : () => onAction?.(action),
   };
   return action.iconOnly ? <IconButton {...props} /> : <Button {...props} />;
 }

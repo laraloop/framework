@@ -442,7 +442,7 @@ for executed checks, preserved environments, preview and pending independent/Hum
 `NoteResource` is registered in the ordinary AdminPanel at `/admin/notes`. It demonstrates
 Delete, Restore and ForceDelete on rows, Detail and the bulk toolbar; Delete is also available
 on Edit. TrashedFilter offers Active, Deleted and All through native PowerSearch. Notes use
-Laravel SoftDeletes and ordinary ownership policies. Existing Post/Comment models are unchanged.
+Laravel SoftDeletes and ordinary ownership policies. Post and Comment keep their existing deletion behavior.
 
 Use `RecordDeletionSeeder` only through the verified browser fixture workflow above. It creates
 32 owned notes (16 active, 16 trashed), plus two foreign-owner notes, alongside Foundation users.
@@ -463,3 +463,28 @@ seeder or `migrate:fresh` on the manual database. No SQL table checks hide the R
 
 Qualification, tool limitations and pending independent/Human reviews are recorded in the
 [013 report](../../specs/013-record-deletion/review.md).
+
+## Related Tables scenario
+
+`RelatedTablesPostResource` is available in the ordinary AdminPanel at `/admin/related-table-posts`.
+It retains the existing Post CRUD/Form and adds Comments, Awaiting review and Notes tabs. Comments
+inherits search, Approved filter, Create/View/Edit, a **Prefix comments** bulk Form and Delete.
+Awaiting review removes search/filters and replaces actions with View only. Notes reuses the
+three deletion presets and TrashedFilter. Other Related posts examples retain their tab definitions.
+
+Use `RelatedTablesSeeder` through the verified isolated Artisan workflow above. The fixture adds
+**Related review A**, **Related review B** and **Related empty**. Each populated parent has 32 owned
+comments and 32 notes (half trashed), plus foreign-owner records to check scope boundaries. Existing
+unparented notes remain valid. The nullable `notes.post_id` migration runs only in the isolated
+qualification database; this delivery does not migrate or seed the manual database.
+
+Review [Related review A → Comments](http://127.0.0.1:8011/admin/related-table-posts/Related%20review%20A/comments)
+with `editor@example.test` / `password`. Try search + Approved, View options, sorting and pagination;
+select rows, then Select all and exclude one before Prefix comments. The return keeps list criteria.
+In Notes, use Deleted → View and the contextual bulk Restore/Delete/Delete permanently. In Related
+empty, Create stays available and Save returns to the canonical Comments tab. Bulk queries never
+inherit the child Index-only query, and cannot reach another parent.
+
+Desktop keeps parent tabs, Related header and pagination visible while the table body scrolls;
+mobile scrolls the whole page below the AppShell topnav. Qualification and review status are in the
+[014 report](../../specs/014-related-tables/review.md). UI Human approval remains separate.

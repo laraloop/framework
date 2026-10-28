@@ -15,7 +15,8 @@ type Fixtures = {
     | 'DetailRelationsSeeder'
     | 'BelongsToSeeder'
     | 'HasManyActionsSeeder'
-    | 'RecordDeletionSeeder';
+    | 'RecordDeletionSeeder'
+    | 'RelatedTablesSeeder';
   seeded: void;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;

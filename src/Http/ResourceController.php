@@ -39,7 +39,7 @@ final class ResourceController
 
     private function record(Request $request, ResourceConfiguration $config, string $ability, ?RelationContext $relation = null): Model
     {
-        $record = $relation?->record((string) $request->route('relatedRecord')) ?? $this->context->record($request, $config, (string) $request->route('record'), $ability === 'view');
+        $record = $relation?->record((string) $request->route('relatedRecord'), $ability === 'view') ?? $this->context->record($request, $config, (string) $request->route('record'), $ability === 'view');
         $this->access->authorize($ability, $record);
 
         return $record;

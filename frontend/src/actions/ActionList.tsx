@@ -19,7 +19,7 @@ export function ActionList({
   overflowTrigger = 'icon',
 }: {
   actions: ActionData[];
-  onAction: (action: ActionData) => void;
+  onAction?: (action: ActionData) => void;
   disabled?: boolean;
   moreLabel: string;
   align?: 'start' | 'end';
@@ -59,14 +59,16 @@ export function ActionList({
                     label={action.label}
                     icon={action.icon ? <Icon icon={action.icon} /> : undefined}
                     description={action.denial ?? undefined}
-                    isDisabled={disabled || action.disabled}
+                    isDisabled={
+                      disabled || action.disabled || (!link && !onAction)
+                    }
                     variant={action.destructive ? 'destructive' : 'default'}
                     href={link?.url}
                     onClick={(event) => {
                       if (link?.visit === 'inertia') {
                         event.preventDefault();
                         router.visit(link.url);
-                      } else if (!link) onAction(action);
+                      } else if (!link) onAction?.(action);
                     }}
                   />
                 );

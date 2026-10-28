@@ -16,7 +16,6 @@ export function ResourceTable({
   effectiveSort,
   ui,
   selection,
-  onSelection,
   onAction,
   disabled,
 }: {
@@ -26,9 +25,11 @@ export function ResourceTable({
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
   ui: PageProps['ui'];
-  selection?: BulkSelection;
-  onSelection: (value: BulkSelection) => void;
-  onAction: (action: ActionData) => void;
+  selection?: {
+    value: BulkSelection;
+    onChange: (value: BulkSelection) => void;
+  };
+  onAction?: (action: ActionData) => void;
   disabled: boolean;
 }) {
   const showActions = hasRowActions(table.rows);
@@ -38,7 +39,6 @@ export function ResourceTable({
     effectiveSort,
     onSort,
     selection,
-    onSelection,
     disabled,
     showActions,
   });

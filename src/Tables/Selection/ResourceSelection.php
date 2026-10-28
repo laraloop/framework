@@ -6,12 +6,10 @@ namespace Laraloop\Tables\Selection;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\Request;
 use InvalidArgumentException;
-use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
 
-/** Internal selection descriptor for bulk commands in the current Index dataset. */
+/** Internal selection descriptor for bulk commands in the current Table dataset. */
 final class ResourceSelection
 {
     /** @param array{mode:'ids', ids:list<string>}|array{mode:'all', excluded:list<string>} $value */
@@ -44,7 +42,7 @@ final class ResourceSelection
     }
 
     /**
-     * Explicit keys that must resolve inside the filtered Index dataset before a command.
+     * Explicit keys that must resolve inside the filtered Table dataset before a command.
      *
      * @return list<string>
      */
@@ -55,10 +53,10 @@ final class ResourceSelection
             : [];
     }
 
-    /** @return Builder<Model> */
-    public function query(ResourceConfiguration $config, Request $request, TableQuery $criteria): Builder
+    /** @param Builder<Model> $query
+     * @return Builder<Model> */
+    public function query(Builder $query, TableQuery $criteria): Builder
     {
-        $query = $config->newQuery($request, true);
         $criteria->applyFilters($query);
         $model = $query->getModel();
         $key = $model->qualifyColumn($model->getRouteKeyName());

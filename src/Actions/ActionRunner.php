@@ -19,6 +19,8 @@ use Laraloop\Forms\FormContext;
 use Laraloop\Http\ResourceAccess;
 use Laraloop\Http\ResourceContext;
 use Laraloop\Notifications\Notification;
+use Laraloop\Relations\RelationContext;
+use Laraloop\Relations\RelationQuery;
 use Laraloop\Tables\Query\TableQuery;
 use Laraloop\Tables\Selection\ResourceSelection;
 use Throwable;
@@ -69,10 +71,13 @@ final class ActionRunner
     /** @return array{Action, Model|Collection<int, Model>|null, string, int, string} */
     private function resolve(Request $request): array
     {
-        [$panel, $config] = $this->context->resolve($request);
-        $definitions = $config->resource->actionDefinitions();
+        $relation = $request->route('relation') !== null ? RelationContext::resolve($request) : null;
+        [$panel, $config] = $relation !== null
+            ? [$relation->panel, $relation->resource] : $this->context->resolve($request);
+        $definitions = $relation?->definition->actionDefinitions($config) ?? $config->resource->actionDefinitions();
         $action = $definitions[(string) $request->route('action')] ?? null;
         abort_if($action === null || $action->isLink(), 404);
+        abort_if($relation !== null && $action->target() !== 'bulk', 404);
         $input = $request->isMethod('GET') ? $request->query() : $request->all();
         // GET serializers omit empty arrays, but never infer a missing selection mode.
         if ($request->isMethod('GET') && ($input['target']['selection']['mode'] ?? null) === 'all') {
@@ -84,7 +89,7 @@ final class ActionRunner
             'target' => ['required', 'array'],
             'target.kind' => ['required', 'in:'.$action->target()],
             'origin' => ['required', 'array'],
-            'origin.page' => ['required', 'in:'.implode(',', $action->pages())],
+            'origin.page' => ['required', 'in:'.($relation !== null ? 'index' : implode(',', $action->pages()))],
             'data' => ['sometimes', 'array'],
         ];
         $page = $input['origin']['page'] ?? null;
@@ -113,7 +118,7 @@ final class ActionRunner
         $subject = null;
         if ($page === 'index') {
             $parameters = $validated['origin']['query'];
-            $table = $config->resource->table();
+            $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
             foreach ($table->getFilters() as $filter) {
                 $filter->validateModel(new ($config->resource->model()));
             }
@@ -128,7 +133,7 @@ final class ActionRunner
             if ($criteria->data->requestedPerPage !== null) {
                 $parameters['per_page'] = $criteria->data->requestedPerPage;
             }
-            $origin = $this->context->url($panel, $config, 'index').'?'.http_build_query($parameters);
+            $origin = ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')).'?'.http_build_query($parameters);
         }
         if ($action->target() === 'record') {
             $subject = $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
@@ -145,7 +150,10 @@ final class ActionRunner
             if ($criteria === null) {
                 $this->invalidInvocation($request, ['Bulk actions require Index criteria.']);
             }
-            $records = $selection->query($config, $request, $criteria)->get();
+            $query = $relation !== null
+                ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request)
+                : $config->newQuery($request, true);
+            $records = $selection->query($query, $criteria)->get();
             $resolvedKeys = $records->map(fn (Model $record) => (string) $record->getRouteKey())->all();
             abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
             $records = $records->filter(fn (Model $record) => $action->appliesTo($record));

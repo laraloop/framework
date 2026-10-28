@@ -24,6 +24,12 @@ class Post extends Model
         return ['published_on' => 'date', 'is_featured' => 'boolean'];
     }
 
+    /** @return HasMany<Note, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class, 'post_id');
+    }
+
     /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {

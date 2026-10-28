@@ -20,7 +20,7 @@ async function openPaginatedRelation(
   await detailPage.relation('Comments');
   await relation.sort('Comment');
   await expect(relation.rows.first()).toContainText('Comment 31');
-  await relation.pageSize(25);
+  await relation.setPageSize(25);
   await expect(relation.rows).toHaveCount(25);
   await relation.next();
   await expect(relation.rows.first()).toContainText('Comment 06');

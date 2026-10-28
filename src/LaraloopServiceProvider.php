@@ -48,6 +48,13 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_resource', $resource->key())
                             ->name($resource->routeName($panel->key(), $action));
                     }
+                    foreach ([['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
+                        Route::match([$verb], $base.'/{record}/{relation}'.$suffix, $controller)
+                            ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
+                            ->defaults('_laraloop_panel', $panel->key())
+                            ->defaults('_laraloop_resource', $resource->key())
+                            ->name($resource->routeName($panel->key(), 'relation.'.$operation));
+                    }
                     Route::get($base.'/{record}/{relation}/_fields/{field}/options', ResourceFieldOptionsController::class)
                         ->middleware(['web', ResolvePanel::class, HandleInertiaRequests::class])
                         ->defaults('_laraloop_panel', $panel->key())

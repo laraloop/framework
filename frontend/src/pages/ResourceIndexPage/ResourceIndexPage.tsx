@@ -3,9 +3,12 @@ import { ResourcePagination } from '../../tables/ResourcePagination';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
-import { useResourceQuery } from './useResourceQuery';
-import { useResourceSelection } from './useResourceSelection';
-import { ResourceTableToolbar } from '../../tables/ResourceTableToolbar';
+import { useState } from 'react';
+import { useTableQuery } from '../../tables/useTableQuery';
+import { selectionActive, normalizeSelection } from '../../actions/selection';
+import { useTableSelection } from '../../tables/useTableSelection';
+import { TableToolbar } from '../../tables/TableToolbar';
+import { BulkActionsToolbar } from '../../tables/BulkActionsToolbar';
 import { TableViewOptions } from '../../tables/TableViewOptions';
 import { hasRowActions } from '../../tables/columnIdentity';
 import { useTableView } from '../../tables/useTableView';
@@ -31,15 +34,15 @@ export function ResourceIndexPage(page: Props) {
 }
 function IndexInstance(page: Props) {
   const { isMobile: compact } = useAppShellMobile();
+  const [searchOpen, setSearchOpen] = useState(true);
   const primary = page.actions.header.find((action) => action.primary);
   const standalone = page.actions.header.filter((action) => !action.primary);
   const view = useTableView(
     page.table?.columns ?? [],
     hasRowActions(page.table?.rows ?? []),
   );
-  const { selection, setSelection } = useResourceSelection({
-    panelKey: page.panel.key,
-    resourceKey: page.resource.key,
+  const { selection, setSelection } = useTableSelection({
+    contextKey: [page.panel.key, page.resource.key],
     query: page.tableQuery,
   });
   const origin: ActionOrigin = {
@@ -69,22 +72,23 @@ function IndexInstance(page: Props) {
     selection,
     onSuccess: () => setSelection({ mode: 'ids', ids: [] }),
   });
-  const query = useResourceQuery({
+  const query = useTableQuery({
     query: page.tableQuery,
-    indexUrl: page.links.index,
+    url: page.links.index,
     blocked: actions.processing,
   });
   const busy = query.navigating || actions.processing;
   const changeSelection = (value: BulkSelection) => {
     if (busy) return;
-    const table = page.table;
-    const allLoadedRowsExcluded =
-      value.mode === 'all' &&
-      table !== null &&
-      table.rows.length > 0 &&
-      table.rows.length === table.pagination.total &&
-      table.rows.every((row) => value.excluded.includes(row.key));
-    setSelection(allLoadedRowsExcluded ? { mode: 'ids', ids: [] } : value);
+    setSelection(
+      page.table
+        ? normalizeSelection(
+            value,
+            page.table.rows,
+            page.table.pagination.total,
+          )
+        : value,
+    );
   };
   const hasFilters = page.tableQuery.filters.length > 0;
   const noResults = hasFilters || (page.table?.pagination.total ?? 0) > 0;
@@ -172,32 +176,40 @@ function IndexInstance(page: Props) {
     >
       <>
         <ActionError message={actions.error} />
-        <ResourceTableToolbar
-          selection={selection}
-          actions={page.actions.bulk}
-          standalone={standalone}
-          compact={compact}
-          onAction={actions.open}
-          onSelectAll={() =>
-            changeSelection({
-              mode: 'all',
-              excluded: [],
-            })
-          }
-          onClear={() => changeSelection({ mode: 'ids', ids: [] })}
-          disabled={busy || !page.tableQuery.valid}
-          ui={page.ui}
-          search={
-            <TableFilters
-              query={page.tableQuery}
-              filters={query.filters}
-              onChange={(filters) => query.visit({ filters })}
-            />
-          }
-          viewOptions={
-            page.table && <TableViewOptions view={view} ui={page.ui} />
-          }
-        />
+        {selectionActive(selection) ? (
+          <BulkActionsToolbar
+            selection={selection}
+            actions={page.actions.bulk}
+            compact={compact}
+            onAction={actions.open}
+            onSelectAll={() => changeSelection({ mode: 'all', excluded: [] })}
+            onClear={() => changeSelection({ mode: 'ids', ids: [] })}
+            disabled={busy || !page.tableQuery.valid}
+            ui={page.ui}
+          />
+        ) : (
+          <TableToolbar
+            standalone={standalone}
+            compact={compact}
+            onAction={actions.open}
+            disabled={busy || !page.tableQuery.valid}
+            ui={page.ui}
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            search={
+              page.tableQuery.config.fields.length > 0 && (
+                <TableFilters
+                  query={page.tableQuery}
+                  filters={query.filters}
+                  onChange={(filters) => query.visit({ filters })}
+                />
+              )
+            }
+            viewOptions={
+              page.table && <TableViewOptions view={view} ui={page.ui} />
+            }
+          />
+        )}
         {page.table ? (
           <ResourceTable
             table={page.table}
@@ -205,8 +217,11 @@ function IndexInstance(page: Props) {
             view={view}
             onAction={actions.open}
             disabled={busy}
-            selection={page.actions.bulk.length ? selection : undefined}
-            onSelection={changeSelection}
+            selection={
+              page.actions.bulk.length
+                ? { value: selection, onChange: changeSelection }
+                : undefined
+            }
             ui={page.ui}
             effectiveSort={page.tableQuery.effectiveSort}
             onSort={(sort) => query.visit({ sort })}
