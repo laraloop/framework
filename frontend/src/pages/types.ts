@@ -53,6 +53,13 @@ export type PageProps = {
     formLoadFailed: string;
     detailLoadFailed: string;
     openFullPage: string;
+    recordPanel: string;
+    resizePanel: string;
+    discardChanges: string;
+    continueEditing: string;
+    unsavedChanges: string;
+    advancedSearch: string;
+    advancedFilters: string;
     formSaveFailed: string;
     cancel: string;
     sessionExpired: string;

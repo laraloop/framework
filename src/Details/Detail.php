@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Laraloop\Actions\Action;
 use Laraloop\Details\Data\DetailData;
 use Laraloop\Details\Entries\Entry;
+use Laraloop\Layouts\Card;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
 
@@ -78,10 +79,15 @@ final class Detail
                 }
                 $sections[$node->key] = true;
                 $data[] = ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+            } elseif ($node instanceof Card) {
+                $children = $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries);
+                if ($children !== []) {
+                    $data[] = ['kind' => 'card', 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $children];
+                }
             } elseif ($node instanceof Grid) {
                 $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), ...($node->getAlign() !== null ? ['align' => $node->getAlign()] : []), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
             } else {
-                throw new InvalidArgumentException("{$location}: expected Entry, Section or Grid.");
+                throw new InvalidArgumentException("{$location}: expected Entry, Section, Card or Grid.");
             }
         }
 

@@ -49,7 +49,7 @@ class NoteResource extends Resource
             RestoreAction::make('restore-selected'),
             ForceDeleteAction::make('force-delete-selected'),
         ])->columns([TextColumn::make('title')->label(__('Title'))->sortable()])
-            ->searchable(['title'])->filters([TrashedFilter::make()])->defaultSort('title')->pagination(10);
+            ->searchable(['title'])->filters([TrashedFilter::make()->quickFilter()])->defaultSort('title')->pagination(10);
     }
 
     public function form(FormContext $context): Form

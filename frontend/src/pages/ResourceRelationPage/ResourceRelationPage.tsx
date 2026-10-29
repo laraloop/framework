@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ResourceTableRegion } from '../../tables/ResourceTable/ResourceTableRegion';
 import {
   Button,
   EmptyState,
@@ -67,8 +68,8 @@ export function ResourceRelationPage(page: Props) {
 }
 function RelationInstance(page: Props & { contextKey: string[] }) {
   const { isMobile: compact } = useAppShellMobile();
+  const [advanced, setAdvanced] = useState(false);
   const originUrl = usePage().url;
-  const [searchOpen, setSearchOpen] = useState(true);
   const primary = page.relation.actions.find((action) => action.primary);
   const standalone = page.relation.actions.filter((action) => !action.primary);
   const view = useTableView(
@@ -222,11 +223,13 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                             compact={compact}
                             disabled={busy || !page.tableQuery.valid}
                             ui={page.ui}
-                            open={searchOpen}
-                            onOpenChange={setSearchOpen}
                             search={
                               page.tableQuery.config.fields.length > 0 && (
                                 <TableFilters
+                                  advanced={advanced}
+                                  onAdvancedChange={setAdvanced}
+                                  ui={page.ui}
+                                  disabled={actions.processing}
                                   query={page.tableQuery}
                                   filters={query.filters}
                                   onChange={(filters) =>
@@ -248,38 +251,32 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                 </LayoutHeader>
               }
               content={
-                <LayoutContent
-                  padding={0}
-                  isScrollable={!compact}
-                  scroll-region=""
-                  label={page.relation.label}
+                <ResourceTableRegion
+                  actions={actions}
+                  ui={page.ui}
+                  originUrl={originUrl}
                 >
-                  <Section
-                    variant="transparent"
-                    paddingInline={6}
-                    paddingBlock={0}
-                  >
-                    {page.table ? (
-                      <ResourceTable
-                        table={page.table}
-                        emptyState={empty}
-                        view={view}
-                        ui={page.ui}
-                        disabled={busy}
-                        selection={
-                          page.relation.bulkActions.length
-                            ? { value: selection, onChange: changeSelection }
-                            : undefined
-                        }
-                        onAction={actions.open}
-                        effectiveSort={page.tableQuery.effectiveSort}
-                        onSort={(sort) => query.visit({ sort })}
-                      />
-                    ) : (
-                      empty
-                    )}
-                  </Section>
-                </LayoutContent>
+                  {' '}
+                  {page.table ? (
+                    <ResourceTable
+                      table={page.table}
+                      emptyState={empty}
+                      view={view}
+                      ui={page.ui}
+                      disabled={busy}
+                      selection={
+                        page.relation.bulkActions.length
+                          ? { value: selection, onChange: changeSelection }
+                          : undefined
+                      }
+                      onAction={actions.open}
+                      effectiveSort={page.tableQuery.effectiveSort}
+                      onSort={(sort) => query.visit({ sort })}
+                    />
+                  ) : (
+                    empty
+                  )}
+                </ResourceTableRegion>
               }
               footer={
                 page.table && (

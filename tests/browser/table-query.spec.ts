@@ -9,6 +9,8 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Atlas duplicate',
   );
+  await indexPage.toggleFilters();
+  await indexPage.search.focus();
   await indexPage.search.fill('Atlas');
   expect(new URL(page.url()).search).toBe('');
   await indexPage.search.press('Enter');
@@ -62,6 +64,7 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect(indexPage.rows).toHaveCount(25);
   expect(indexPage.criteria()[1].value.value).toEqual(['draft', 'published']);
   await page.reload();
+  await indexPage.showAdvanced();
   await expect(
     page.getByRole('button', { name: 'Status: is one of', exact: true }),
   ).toBeVisible();
@@ -140,7 +143,11 @@ test('native dates, recoverable server errors and malformed document URLs', asyn
   await expect(indexPage.apply).toBeEnabled();
   await indexPage.apply.click();
   await expect(indexPage.rows).toHaveCount(10);
-  await expect(page.getByText('date range', { exact: true })).toBeVisible();
+  await expect(
+    indexPage.searchField
+      .getByText('date range', { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
   await indexPage.editFilter('Published on: between');
   await indexPage.operator('is null'); // Native empty operators confirm immediately.
   await expect(indexPage.rows).toHaveCount(6);

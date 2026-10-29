@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ResourcePagination } from '../../tables/ResourcePagination';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
-import { useState } from 'react';
+import { Feedback } from '../../notifications/Feedback';
+import { ResourceTableRegion } from '../../tables/ResourceTable/ResourceTableRegion';
 import { useTableQuery } from '../../tables/useTableQuery';
 import { selectionActive, normalizeSelection } from '../../actions/selection';
 import { useTableSelection } from '../../tables/useTableSelection';
@@ -34,7 +36,7 @@ export function ResourceIndexPage(page: Props) {
 }
 function IndexInstance(page: Props) {
   const { isMobile: compact } = useAppShellMobile();
-  const [searchOpen, setSearchOpen] = useState(true);
+  const [advanced, setAdvanced] = useState(false);
   const primary = page.actions.header.find((action) => action.primary);
   const standalone = page.actions.header.filter((action) => !action.primary);
   const view = useTableView(
@@ -135,102 +137,118 @@ function IndexInstance(page: Props) {
     />
   );
   return (
-    <ResourceLayout
-      page={page}
-      height={compact ? 'auto' : 'fill'}
-      footer={
-        page.table && (
-          <ResourcePagination
-            pagination={page.table.pagination}
-            compact={compact}
-            disabled={busy}
-            label={page.ui.pageSize}
-            onPage={(number) => query.visit({ page: number })}
-            onPageSize={(perPage) => query.visit({ perPage })}
-          />
-        )
-      }
-      title={page.resource.label}
-      primary={
-        primary ? (
-          <ActionButton
-            action={primary}
-            onAction={actions.open}
-            disabled={busy || !page.tableQuery.valid}
-            primary
-          />
-        ) : null
-      }
-      actions={
-        !compact && (
-          <ActionList
-            actions={standalone}
-            onAction={actions.open}
-            disabled={busy || !page.tableQuery.valid}
-            moreLabel={page.ui.more}
-            align="end"
-            overflowTrigger="label"
-          />
-        )
-      }
-    >
-      <>
-        <ActionError message={actions.error} />
-        {selectionActive(selection) ? (
-          <BulkActionsToolbar
-            selection={selection}
-            actions={page.actions.bulk}
-            compact={compact}
-            onAction={actions.open}
-            onSelectAll={() => changeSelection({ mode: 'all', excluded: [] })}
-            onClear={() => changeSelection({ mode: 'ids', ids: [] })}
-            disabled={busy || !page.tableQuery.valid}
+    <>
+      <ResourceLayout
+        subheader={
+          <>
+            <Feedback />
+            <ActionError message={actions.error} />
+            {selectionActive(selection) ? (
+              <BulkActionsToolbar
+                selection={selection}
+                actions={page.actions.bulk}
+                compact={compact}
+                onAction={actions.open}
+                onSelectAll={() =>
+                  changeSelection({ mode: 'all', excluded: [] })
+                }
+                onClear={() => changeSelection({ mode: 'ids', ids: [] })}
+                disabled={busy || !page.tableQuery.valid}
+                ui={page.ui}
+              />
+            ) : (
+              <TableToolbar
+                standalone={standalone}
+                compact={compact}
+                onAction={actions.open}
+                disabled={busy || !page.tableQuery.valid}
+                ui={page.ui}
+                search={
+                  page.tableQuery.config.fields.length > 0 && (
+                    <TableFilters
+                      advanced={advanced}
+                      onAdvancedChange={setAdvanced}
+                      ui={page.ui}
+                      disabled={actions.processing}
+                      query={page.tableQuery}
+                      filters={query.filters}
+                      onChange={(filters) => query.visit({ filters })}
+                    />
+                  )
+                }
+                viewOptions={
+                  page.table && <TableViewOptions view={view} ui={page.ui} />
+                }
+              />
+            )}
+          </>
+        }
+        content={
+          <ResourceTableRegion
+            actions={actions}
             ui={page.ui}
-          />
-        ) : (
-          <TableToolbar
-            standalone={standalone}
-            compact={compact}
-            onAction={actions.open}
-            disabled={busy || !page.tableQuery.valid}
-            ui={page.ui}
-            open={searchOpen}
-            onOpenChange={setSearchOpen}
-            search={
-              page.tableQuery.config.fields.length > 0 && (
-                <TableFilters
-                  query={page.tableQuery}
-                  filters={query.filters}
-                  onChange={(filters) => query.visit({ filters })}
-                />
-              )
-            }
-            viewOptions={
-              page.table && <TableViewOptions view={view} ui={page.ui} />
-            }
-          />
-        )}
-        {page.table ? (
-          <ResourceTable
-            table={page.table}
-            emptyState={emptyState}
-            view={view}
-            onAction={actions.open}
-            disabled={busy}
-            selection={
-              page.actions.bulk.length
-                ? { value: selection, onChange: changeSelection }
-                : undefined
-            }
-            ui={page.ui}
-            effectiveSort={page.tableQuery.effectiveSort}
-            onSort={(sort) => query.visit({ sort })}
-          />
-        ) : (
-          emptyState
-        )}
-        <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
-      </>
-    </ResourceLayout>
+            originUrl={originUrl}
+          >
+            {page.table ? (
+              <ResourceTable
+                table={page.table}
+                emptyState={emptyState}
+                view={view}
+                onAction={actions.open}
+                disabled={busy}
+                selection={
+                  page.actions.bulk.length
+                    ? { value: selection, onChange: changeSelection }
+                    : undefined
+                }
+                ui={page.ui}
+                effectiveSort={page.tableQuery.effectiveSort}
+                onSort={(sort) => query.visit({ sort })}
+              />
+            ) : (
+              emptyState
+            )}
+          </ResourceTableRegion>
+        }
+        page={page}
+        height={compact ? 'auto' : 'fill'}
+        footer={
+          page.table && (
+            <ResourcePagination
+              pagination={page.table.pagination}
+              compact={compact}
+              disabled={busy}
+              label={page.ui.pageSize}
+              onPage={(number) => query.visit({ page: number })}
+              onPageSize={(perPage) => query.visit({ perPage })}
+            />
+          )
+        }
+        title={page.resource.label}
+        primary={
+          primary ? (
+            <ActionButton
+              action={primary}
+              onAction={actions.open}
+              disabled={busy || !page.tableQuery.valid}
+              primary
+            />
+          ) : null
+        }
+        actions={
+          !compact && (
+            <ActionList
+              actions={standalone}
+              onAction={actions.open}
+              disabled={busy || !page.tableQuery.valid}
+              moreLabel={page.ui.more}
+              align="end"
+              overflowTrigger="label"
+            />
+          )
+        }
+      ></ResourceLayout>
+      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+    </>
   );
 }

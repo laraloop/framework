@@ -15,8 +15,8 @@ test('Index keeps primary, overflow and view settings usable in all four respons
       .poll(async () => {
         const header = (await page.locator('thead').boundingBox())!;
         const toolbar = (await indexPage.toolbar.boundingBox())!;
-        const search = (await indexPage.search.isVisible())
-          ? await indexPage.search.boundingBox()
+        const search = (await indexPage.searchField.isVisible())
+          ? await indexPage.searchField.boundingBox()
           : null;
         return (
           header.y -
@@ -81,7 +81,7 @@ test('Index keeps primary, overflow and view settings usable in all four respons
     await expect(indexPage.search).toBeHidden();
     await expectControlsAboveTable();
     await indexPage.toggleFilters();
-    await expect(indexPage.search).toBeVisible();
+    await expect(indexPage.searchField).toBeVisible();
     await more.press('Enter');
     await expect(page.getByRole('menuitem').first()).toBeFocused();
     await page.getByRole('menu').press('Escape');
@@ -94,7 +94,10 @@ test('Index keeps primary, overflow and view settings usable in all four respons
     ).toHaveCount(0);
     await expect(primary).toBeVisible();
     await expect(
-      indexPage.toolbar.getByRole('button', { name: 'Filters', exact: true }),
+      indexPage.toolbar.getByRole('button', {
+        name: 'Advanced search',
+        exact: true,
+      }),
     ).toHaveCount(0);
     for (const command of [indexPage.selectAll, indexPage.unselectAll]) {
       await expect(command).toBeVisible();
@@ -103,7 +106,7 @@ test('Index keeps primary, overflow and view settings usable in all four respons
       expect(box.x + box.width).toBeLessThanOrEqual(width);
     }
     await indexPage.clearSelection();
-    await expect(indexPage.search).toBeVisible();
+    await expect(indexPage.searchField).toBeVisible();
     await expectControlsAboveTable();
     await expect(
       page.getByRole('columnheader', { name: 'Status', exact: true }),
@@ -150,7 +153,7 @@ test('manual selection stays within the confirmed search across pages, sort and 
   const payload = (await submitted).postDataJSON();
   expect(payload.target.selection.ids).toHaveLength(3);
   expect(payload.origin.query.selection).toBeUndefined();
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   for (const title of ['Action post 01', 'Action post 03', 'Action post 30'])
     await expect(
       indexPage.row(title).getByRole('cell', { name: 'Yes', exact: true }),
@@ -164,7 +167,7 @@ test('manual selection stays within the confirmed search across pages, sort and 
   // Native history remounts the page; no remembered selection is introduced.
   await page.goBack();
   await expect(indexPage.selectionSummary).toHaveCount(0);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.simpleSearch).toBeVisible();
   await indexPage.addFilter('Status');
   await indexPage.selectValue('Published');
   await expect(indexPage.rows).toHaveCount(2);
@@ -248,7 +251,7 @@ test('global selection filters the dataset, retains exclusions across pages and 
   });
   expect(payload.origin.query.selection).toBeUndefined();
   expect(JSON.parse(payload.origin.query.filters)).toHaveLength(2);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   expect(new URL(page.url()).searchParams.has('selection')).toBe(false);
   await page.setViewportSize({ width: 1280, height: 800 });
   await indexPage.removeFilter('Status: is');
@@ -266,7 +269,7 @@ test('global selection filters the dataset, retains exclusions across pages and 
   await indexPage.selectAllResults();
   await page.goBack();
   await expect(indexPage.selectionSummary).toHaveCount(0);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.simpleSearch).toBeVisible();
 });
 
 test('deselecting all loaded results closes bulk mode with page size 100', async ({
@@ -284,13 +287,13 @@ test('deselecting all loaded results closes bulk mode with page size 100', async
   await expect(indexPage.selectionSummary).toHaveText('31 selected');
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveCount(0);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   await header.check();
   await indexPage.selectAllResults();
   await expect(indexPage.selectionSummary).toHaveText('All results selected');
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveCount(0);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   await expect(
     indexPage.rows.getByRole('checkbox').and(page.locator(':checked')),
   ).toHaveCount(0);
@@ -302,7 +305,7 @@ test('deselecting all loaded results closes bulk mode with page size 100', async
   await indexPage.selectAllResults();
   await indexPage.select('Action post 01', false);
   await expect(indexPage.selectionSummary).toHaveCount(0);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
 });
 
 test('denial banners stay separate from the single-row toolbar and restored search', async ({
@@ -319,8 +322,8 @@ test('denial banners stay separate from the single-row toolbar and restored sear
     await indexPage.goto();
     await shell.mode(mode);
     await page.setViewportSize({ width, height: 844 });
-    if (!open) await indexPage.toggleFilters();
-    await indexPage.select('Action post 02');
+    if (open) await indexPage.toggleFilters();
+    await indexPage.select('Action post 03');
     await indexPage.bulkAction('Publish all selected');
     await dialog.submit('Publish all selected');
     await expect(dialog.surface).toHaveCount(0);
@@ -373,11 +376,11 @@ test('denial banners stay separate from the single-row toolbar and restored sear
     await expect(banner).toBeVisible();
     await expectSeparation();
     const toggle = indexPage.toolbar.getByRole('button', {
-      name: 'Filters',
+      name: 'Advanced search',
       exact: true,
     });
-    await expect(toggle).toHaveAttribute('aria-expanded', String(open));
-    if (open) await expect(indexPage.search).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', String(open));
+    if (open) await expect(indexPage.searchField).toBeVisible();
     else await expect(indexPage.search).toHaveCount(0);
     await toggle.press('Enter');
     await expect(toggle).toBeFocused();

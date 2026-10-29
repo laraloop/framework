@@ -76,6 +76,7 @@ export function useResourceFormSubmission(
   };
   const errors: Record<string, string> = form.errors;
   return {
+    isDirty: form.isDirty,
     values: form.data,
     errors,
     processing: form.processing,

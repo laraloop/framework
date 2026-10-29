@@ -38,7 +38,22 @@ export class ResourceTableControls {
   }
   async toggleFilters() {
     await this.toolbar
-      .getByRole('button', { name: 'Filters', exact: true })
+      .getByRole('button', { name: /^Advanced search/ })
+      .click();
+  }
+  get simpleSearch() {
+    return this.page.getByRole('textbox', { name: 'Search', exact: true });
+  }
+  quickFilter(label: string) {
+    return this.page.getByRole('combobox', { name: label, exact: true });
+  }
+  async quickValue(label: string, option: string) {
+    await this.quickFilter(label).click();
+    await this.page.getByRole('option', { name: option, exact: true }).click();
+  }
+  async clearFilters() {
+    await this.page
+      .getByRole('button', { name: 'Clear filters', exact: true })
       .click();
   }
   get content() {
@@ -53,7 +68,17 @@ export class ResourceTableControls {
   get apply() {
     return this.page.getByRole('button', { name: 'Apply', exact: true });
   }
+  async showAdvanced() {
+    const toggle = this.toolbar.getByRole('button', {
+      name: /^Advanced search/,
+    });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true')
+      await this.toggleFilters();
+  }
   async addFilter(label: string) {
+    await this.showAdvanced();
+    // unfocusedInline collapses the native input until it receives focus.
+    await this.search.focus();
     await this.search.fill(label);
     await this.search.press('Enter');
   }
@@ -70,9 +95,11 @@ export class ResourceTableControls {
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }
   async editFilter(label: string) {
+    await this.showAdvanced();
     await this.page.getByRole('button', { name: label, exact: true }).click();
   }
   async removeFilter(label: string) {
+    await this.showAdvanced();
     await this.page
       .getByRole('button', { name: `Remove ${label}`, exact: true })
       .click();

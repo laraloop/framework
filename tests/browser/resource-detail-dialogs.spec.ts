@@ -239,7 +239,13 @@ test('mobile Grid and longer content scroll natively, keyboard and backdrop clos
   const a = await content.boundingBox();
   const b = await publication.boundingBox();
   expect(b!.y).toBeGreaterThan(a!.y);
-  expect(Math.abs(a!.x - b!.x)).toBeLessThan(2);
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await content.boundingBox())!.x - (await publication.boundingBox())!.x,
+      ),
+    )
+    .toBeLessThan(2);
   await dialogDetail.root.hover();
   await page.mouse.wheel(0, 700);
   await expect(dialogDetail.fullPageLink).toBeInViewport();

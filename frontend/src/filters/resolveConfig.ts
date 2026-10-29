@@ -10,7 +10,9 @@ export function resolveConfig(
   return {
     ...config,
     fields: config.fields.map((field) => ({
-      ...field,
+      key: field.key,
+      label: field.label,
+      defaultOperator: field.defaultOperator,
       operators: field.operators.map((operator) => {
         const value = operator.value;
         if (value.type !== 'custom') return { ...operator, value };

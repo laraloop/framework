@@ -13,8 +13,16 @@ export type ActionData = {
   recordKey?: string;
   behavior:
     | { kind: 'link'; url: string; visit: 'inertia' | 'document' }
-    | { kind: 'resource-form'; formUrl: string }
-    | { kind: 'resource-detail'; detailUrl: string }
+    | {
+        kind: 'resource-form';
+        formUrl: string;
+        presentation: 'dialog' | 'panel';
+      }
+    | {
+        kind: 'resource-detail';
+        detailUrl: string;
+        presentation: 'dialog' | 'panel';
+      }
     | {
         kind: 'command';
         formUrl: string | null;

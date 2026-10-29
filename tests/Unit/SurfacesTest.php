@@ -3,6 +3,7 @@
 namespace Laraloop\Tests\Unit;
 
 use Laraloop\Actions\Action;
+use Laraloop\Actions\EditAction;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\BooleanEntry;
 use Laraloop\Details\Entries\DateEntry;
@@ -21,6 +22,20 @@ use Laraloop\Tests\TestCase;
 
 class SurfacesTest extends TestCase
 {
+    public function test_row_action_references_declared_navigation_independently_of_records(): void
+    {
+        $table = Table::make()->rowAction('edit')->rowActions([EditAction::make()->panel()]);
+        $this->assertSame('edit', $table->toData([], ['page' => 1, 'perPage' => 25, 'total' => 0])->toArray()['rowAction']);
+        foreach ([[], [Action::make('edit')->action(fn () => null)], [Action::make('edit')->url('/')]] as $actions) {
+            try {
+                $table->rowActions($actions)->getRowActions();
+                $this->fail('Invalid row action accepted');
+            } catch (\InvalidArgumentException $error) {
+                $this->assertStringContainsString('Table.rowAction [edit]', $error->getMessage());
+            }
+        }
+    }
+
     public function test_action_groups_replace_independently_and_normalize_copies(): void
     {
         $shared = Action::make('run')->authorize('update')->action(fn () => null);

@@ -43,24 +43,27 @@ export function DetailSchema({
               ))}
             </Grid>
           );
+        const Surface = group.kind === 'card' ? Card : Section;
         return (
-          <Card key={index}>
-            <Section>
-              <VStack gap={4}>
+          <Surface key={index}>
+            <VStack gap={4}>
+              {(group.label !== null || group.description !== null) && (
                 <VStack gap={1}>
-                  <Heading level={level}>{group.label}</Heading>
+                  {group.label !== null && (
+                    <Heading level={level}>{group.label}</Heading>
+                  )}
                   {group.description !== null && (
                     <Text color="secondary">{group.description}</Text>
                   )}
                 </VStack>
-                <DetailSchema
-                  schema={group.schema}
-                  nested
-                  level={Math.min(6, level + 1) as typeof level}
-                />
-              </VStack>
-            </Section>
-          </Card>
+              )}
+              <DetailSchema
+                schema={group.schema}
+                nested
+                level={Math.min(6, level + 1) as typeof level}
+              />
+            </VStack>
+          </Surface>
         );
       })}
     </VStack>

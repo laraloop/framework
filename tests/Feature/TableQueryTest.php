@@ -25,6 +25,20 @@ class TableQueryTest extends TestCase
         return '/admin/query?'.http_build_query(['filters' => json_encode($conditions), ...$params]);
     }
 
+    public function test_quick_filter_metadata_does_not_change_query_semantics(): void
+    {
+        $filter = SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])->operators([Operator::IS_ONE_OF, Operator::IS_NOT]);
+        $table = Table::make()->filters([$filter]);
+        $conditions = [$this->condition('status', Operator::IS_ONE_OF, ['draft'], 'enum_list')];
+        $plain = new TableQuery($table, ['filters' => json_encode($conditions)]);
+        $filter->quickFilter();
+        $quick = new TableQuery($table, ['filters' => json_encode($conditions)]);
+        $this->assertSame($plain->data->filters, $quick->data->filters);
+        $this->assertSame($plain->data->valid(), $quick->data->valid());
+        $this->assertTrue($quick->data->toArray()['config']['fields'][0]['quickFilter']);
+        $this->assertSame(Operator::IS_ONE_OF, $quick->data->config['fields'][0]['defaultOperator']);
+    }
+
     public function test_unknown_selection_parameter_does_not_change_index_scope_or_filters(): void
     {
         $this->actingAs($this->user());

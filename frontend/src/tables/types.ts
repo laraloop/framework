@@ -16,6 +16,7 @@ export type RowData = {
   actions: ActionData[];
 };
 export type TableData = {
+  rowAction: string | null;
   columns: ColumnData[];
   rows: RowData[];
   pagination: {

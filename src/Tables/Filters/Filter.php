@@ -17,6 +17,15 @@ abstract class Filter
     /** @var list<string>|null */
     private ?array $operators = null;
 
+    private bool $quickFilter = false;
+
+    public function quickFilter(bool $enabled = true): static
+    {
+        $this->quickFilter = $enabled;
+
+        return $this;
+    }
+
     private ?Closure $applyCallback = null;
 
     final public function __construct(public readonly string $name) {}
@@ -73,6 +82,10 @@ abstract class Filter
     /** @return array<string, mixed> */
     public function toData(): array
     {
+        $default = $this->getOperators()[0];
+        if ($this->quickFilter && ! in_array($this->valueDefinition($default)['type'], ['enum', 'enum_list'], true)) {
+            throw new InvalidArgumentException('Filter ['.$this->name.'] quickFilter requires an enum or enum_list default operator.');
+        }
         $labels = [
             Operator::CONTAINS => __('contains'),
             Operator::IS => __('is'),
@@ -87,6 +100,7 @@ abstract class Filter
 
         return [
             'key' => $this->name,
+            'quickFilter' => $this->quickFilter,
             'label' => $this->getLabel(),
             'defaultOperator' => $this->getOperators()[0],
             'operators' => array_map(fn (string $operator) => [

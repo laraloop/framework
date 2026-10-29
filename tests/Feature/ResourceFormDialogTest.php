@@ -55,6 +55,13 @@ class ResourceFormDialogTest extends TestCase
         return LookupComment::create(['body' => 'Existing', 'parent_title' => '0007', ...$data]);
     }
 
+    public function test_panel_behavior_reuses_the_resource_preparation_url(): void
+    {
+        RelatedResource::$standalone = [CreateAction::make()->panel()];
+        $this->page($this->related())->assertJsonPath('props.relation.actions.0.behavior.presentation', 'panel');
+        $this->getJson($this->related().'/create')->assertOk()->assertJsonPath('form.maxWidth', 720);
+    }
+
     public function test_dialog_is_local_to_supported_navigation_and_default_links_remain_pages(): void
     {
         $child = $this->child();
@@ -65,8 +72,8 @@ class ResourceFormDialogTest extends TestCase
         RelatedResource::$standalone = [CreateAction::make()->dialog()];
         RelatedResource::$rows = [EditAction::make()->dialog()];
         $props = $this->page($this->related())->assertOk()->json('props');
-        $this->assertSame(['kind' => 'resource-form', 'formUrl' => $this->related().'/create'], $props['relation']['actions'][0]['behavior']);
-        $this->assertSame(['kind' => 'resource-form', 'formUrl' => $this->related().'/'.$child->slug.'/edit'], $props['table']['rows'][0]['actions'][0]['behavior']);
+        $this->assertSame(['presentation' => 'dialog', 'kind' => 'resource-form', 'formUrl' => $this->related().'/create'], $props['relation']['actions'][0]['behavior']);
+        $this->assertSame(['presentation' => 'dialog', 'kind' => 'resource-form', 'formUrl' => $this->related().'/'.$child->slug.'/edit'], $props['table']['rows'][0]['actions'][0]['behavior']);
         $this->assertTrue($props['relation']['actions'][0]['primary']);
         foreach ([
             [CreateAction::make()->dialog(), 'Table.bulkActions'],

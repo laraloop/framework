@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Laraloop\Actions\Action;
 use Laraloop\Forms\Data\FormData;
 use Laraloop\Forms\Fields\Field;
+use Laraloop\Layouts\Card;
 use Laraloop\Layouts\FormLayout;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
@@ -17,6 +18,18 @@ use Laraloop\Layouts\Tabs;
 
 final class Form
 {
+    private ?int $maxWidth = 720;
+
+    public function maxWidth(?int $pixels): self
+    {
+        if ($pixels !== null && $pixels <= 0) {
+            throw new InvalidArgumentException('Form.maxWidth must be positive or null.');
+        }
+        $this->maxWidth = $pixels;
+
+        return $this;
+    }
+
     /** @var list<Action> */
     private array $actions = [];
 
@@ -65,7 +78,7 @@ final class Form
         $this->validateActionContext($context);
         $fields = [];
         $names = [];
-        $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', false, $names, $fields, $serialize);
+        $schema = $this->walk($this->schema, $context, 'Form.schema', 'form', $names, $fields, $serialize);
 
         return ['schema' => $schema, 'fields' => $fields];
     }
@@ -74,19 +87,20 @@ final class Form
      * @param array<string, true> $names
      * @param list<Field> $fields
      * @return list<array<string, mixed>> */
-    private function walk(array $nodes, FormContext $context, string $path, string $parent, bool $insideTab, array &$names, array &$fields, bool $serialize): array
+    private function walk(array $nodes, FormContext $context, string $path, string $parent, array &$names, array &$fields, bool $serialize): array
     {
         if (! array_is_list($nodes)) {
             throw new InvalidArgumentException("{$path} must be an ordered list.");
         }
         $keys = [];
+        $tabsCount = 0;
         $data = [];
         foreach ($nodes as $index => $node) {
             $location = "{$path}[{$index}]";
             if (($parent === 'tabs' && ! $node instanceof Tab) ||
                 ($parent === 'form-layout' && ! ($node instanceof Field || $node instanceof FormLayout)) ||
                 ($parent !== 'tabs' && $node instanceof Tab) ||
-                ($insideTab && $node instanceof Tabs)) {
+                ($node instanceof Tabs && ($parent !== 'form' || ++$tabsCount > 1))) {
                 throw new InvalidArgumentException("{$location}: invalid child of {$parent}; nested Tabs are not supported.");
             }
             if ($node instanceof Field) {
@@ -105,7 +119,7 @@ final class Form
 
                 continue;
             }
-            if (! ($node instanceof Section || $node instanceof Grid || $node instanceof Tabs || $node instanceof Tab || $node instanceof FormLayout)) {
+            if (! ($node instanceof Card || $node instanceof Section || $node instanceof Grid || $node instanceof Tabs || $node instanceof Tab || $node instanceof FormLayout)) {
                 throw new InvalidArgumentException("{$location}: expected Field or supported Form container.");
             }
             if ($node instanceof Section || $node instanceof Tabs || $node instanceof Tab) {
@@ -115,13 +129,14 @@ final class Form
                 $keys[$node->key] = true;
             }
             $definition = match (true) {
+                $node instanceof Card => ['kind' => 'card', 'label' => $node->getLabel(), 'description' => $node->getDescription()],
                 $node instanceof Section => ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription()],
                 $node instanceof Grid => ['kind' => 'grid', 'columns' => $node->getColumns()],
                 $node instanceof Tabs => ['kind' => 'tabs', 'key' => $node->key],
                 $node instanceof Tab => ['kind' => 'tab', 'key' => $node->key, 'label' => $node->getLabel()],
                 $node instanceof FormLayout => ['kind' => 'form-layout', 'direction' => $node->getDirection()],
             };
-            $children = $this->walk($node->getSchema(), $context, "{$location}.schema", $definition['kind'], $insideTab || $node instanceof Tab, $names, $fields, $serialize);
+            $children = $this->walk($node->getSchema(), $context, "{$location}.schema", $definition['kind'], $names, $fields, $serialize);
             if ($children !== []) {
                 if ($node instanceof Grid) {
                     $onlyFields = count(array_filter($children, fn (array $child) => $child['kind'] === 'field')) === count($children);
@@ -151,7 +166,7 @@ final class Form
                 : $field->resolve($context->record);
         }
 
-        return new FormData($definition['schema'], $prepared);
+        return new FormData($definition['schema'], $prepared, $this->maxWidth);
     }
 
     /** @param array<string, mixed> $input

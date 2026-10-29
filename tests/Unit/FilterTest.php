@@ -6,11 +6,43 @@ use Illuminate\Validation\ValidationException;
 use Laraloop\Tables\Filters\BooleanFilter;
 use Laraloop\Tables\Filters\DateRangeFilter;
 use Laraloop\Tables\Filters\Operator;
+use Laraloop\Tables\Filters\SearchFilter;
 use Laraloop\Tables\Filters\SelectFilter;
+use Laraloop\Tables\Filters\TrashedFilter;
 use Laraloop\Tests\TestCase;
 
 class FilterTest extends TestCase
 {
+    public function test_quick_filter_uses_the_final_default_value_contract_and_setter_order_is_irrelevant(): void
+    {
+        $this->assertFalse(SelectFilter::make('status')->toData()['quickFilter']);
+        foreach ([SelectFilter::make('status')->quickFilter()->operators([Operator::IS_NOT_ONE_OF, Operator::IS]), SelectFilter::make('status')->operators([Operator::IS_NOT_ONE_OF, Operator::IS])->quickFilter()] as $filter) {
+            $data = $filter->options(['draft' => 'Draft'])->toData();
+            $this->assertTrue($data['quickFilter']);
+            $this->assertSame(Operator::IS_NOT_ONE_OF, $data['defaultOperator']);
+            $this->assertSame('enum_list', $data['operators'][0]['value']['type']);
+        }
+        foreach ([BooleanFilter::make('featured'), TrashedFilter::make()] as $filter) {
+            $this->assertSame('enum', $filter->quickFilter()->toData()['operators'][0]['value']['type']);
+            $this->assertFalse($filter->quickFilter(false)->toData()['quickFilter']);
+        }
+        $custom = new class('custom') extends SelectFilter
+        {
+            protected function valueDefinition(string $operator): array
+            {
+                return ['type' => 'custom'];
+            }
+        };
+        foreach ([SelectFilter::make('empty')->operators([Operator::IS_NULL]), DateRangeFilter::make('date'), SearchFilter::make('search'), $custom] as $filter) {
+            try {
+                $filter->quickFilter()->toData();
+                $this->fail('Incompatible quick filter accepted');
+            } catch (\InvalidArgumentException $error) {
+                $this->assertStringContainsString($filter->name, $error->getMessage());
+            }
+        }
+    }
+
     public function test_select_catalog_lists_zero_and_explicit_initial_operator(): void
     {
         $filter = SelectFilter::make('status')->options(['0' => 'Zero', 'draft' => 'Draft']);

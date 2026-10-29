@@ -12,6 +12,7 @@ use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\Card;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
 
@@ -29,20 +30,20 @@ class GridPostResource extends PostResource
 
     public function createForm(FormContext $context): Form
     {
-        return Form::make()->schema([
-            Grid::make()->columns(['minWidth' => 220, 'max' => 2, 'repeat' => 'fit'])->schema([
+        return Form::make()->maxWidth(1120)->schema([
+            Card::make()->schema([Grid::make()->columns(['minWidth' => 220, 'max' => 2, 'repeat' => 'fit'])->schema([
                 $this->titleField()->description(__('The public title.'))->labelTooltip(__('Keep it concise.')),
                 Select::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->description(__('Choose the publication status.'))->rules(['required']),
                 Date::make('published_on')->label(__('Published on'))->labelTooltip(__('A date without a time zone.'))->rules(['nullable']),
                 Checkbox::make('is_featured')->label(__('Featured'))->description(__('Promote this post.')),
-            ]),
+            ])]),
         ]);
     }
 
     public function editForm(FormContext $context): Form
     {
-        return Form::make()->actions([ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()])->schema([
-            Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
+        return Form::make()->maxWidth(1120)->actions([ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()])->schema([
+            Card::make()->schema([Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
                 Section::make('content')->label(__('Content'))->description(__('Public post content.'))->schema([
                     $this->titleField()->description(__('The public title.'))->labelTooltip(__('Keep it concise.')),
                 ]),
@@ -51,7 +52,7 @@ class GridPostResource extends PostResource
                     Date::make('published_on')->label(__('Published on'))->labelTooltip(__('A date without a time zone.'))->rules(['nullable']),
                     Checkbox::make('is_featured')->label(__('Featured'))->description(__('Promote this post.')),
                 ]),
-            ]),
+            ])]),
         ]);
     }
 }

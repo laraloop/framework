@@ -39,8 +39,8 @@ final class ActionPresenter
             $hasForm = $record !== null ? $action->parameterForm($record) !== null : $action->hasForm();
             if ($action->isLink()) {
                 $url = $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record));
-                $behavior = $action->opensResourceDialog()
-                    ? ($action->navigation() === 'show' ? ['kind' => 'resource-detail', 'detailUrl' => $url] : ['kind' => 'resource-form', 'formUrl' => $url])
+                $behavior = $action->resourcePresentation() !== 'page'
+                    ? ($action->navigation() === 'show' ? ['presentation' => $action->resourcePresentation(), 'kind' => 'resource-detail', 'detailUrl' => $url] : ['presentation' => $action->resourcePresentation(), 'kind' => 'resource-form', 'formUrl' => $url])
                     : ['kind' => 'link', 'url' => $url, 'visit' => $action->navigation() === null ? 'document' : 'inertia'];
             } else {
                 $behavior = ['kind' => 'command', 'formUrl' => $hasForm ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialogData($record, $hasForm, $presentation['label'])];

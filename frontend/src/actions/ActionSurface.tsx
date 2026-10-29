@@ -10,18 +10,38 @@ export function ActionSurface({
   actions,
   ui,
   originUrl,
+  placement = 'overlay',
 }: {
   actions: Actions;
   ui: PageProps['ui'];
   originUrl: string;
+  placement?: 'overlay' | 'panel';
 }) {
   const { processing, close, success, submit, setParameterProcessing } =
     actions;
+  if (placement === 'overlay' && actions.pending)
+    return (
+      <AlertDialog
+        isOpen
+        title={ui.discardChanges}
+        description={ui.unsavedChanges}
+        cancelLabel={ui.continueEditing}
+        actionLabel={ui.discardChanges}
+        actionVariant="destructive"
+        onOpenChange={(open) => {
+          if (!open) actions.continueEditing();
+        }}
+        onAction={actions.discard}
+      />
+    );
+  if ((placement === 'panel') !== actions.isPanel) return null;
   if (actions.active?.kind === 'resource-form')
     return (
       <ResourceFormDialog
         key={actions.active.action.behavior.formUrl}
         formUrl={actions.active.action.behavior.formUrl}
+        presentation={actions.active.action.behavior.presentation}
+        onDirty={actions.setDirty}
         ui={ui}
         originUrl={originUrl}
         onClose={close}
@@ -34,6 +54,7 @@ export function ActionSurface({
       <ResourceDetailDialog
         key={actions.active.action.behavior.detailUrl}
         detailUrl={actions.active.action.behavior.detailUrl}
+        presentation={actions.active.action.behavior.presentation}
         ui={ui}
         originUrl={originUrl}
         onClose={close}

@@ -21,6 +21,7 @@ export type SerializablePowerSearchConfig = Pick<
   'name' | 'contentSearchFieldKey'
 > & {
   fields: (Pick<PowerSearchField, 'key' | 'label' | 'defaultOperator'> & {
+    quickFilter: boolean;
     operators: { key: string; label: string; value: SerializableFilterValue }[];
   })[];
 };

@@ -37,7 +37,7 @@ class RelatedPostResource extends ExtendedPostResource
 
     public function form(FormContext $context): Form
     {
-        return Form::make()->actions($context->operation === 'edit' ? [ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()] : [])->schema([
+        return Form::make()->maxWidth(1120)->actions($context->operation === 'edit' ? [ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()] : [])->schema([
             Tabs::make('post')->schema([
                 Tab::make('content')->label(__('Content'))->schema([
                     Section::make('content')->label(__('Post content'))->description(__('The title is also the record URL key.'))->schema([

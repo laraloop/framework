@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, HStack, Icon, StackItem, Toolbar } from '@astryxdesign/core';
-import { stackItem } from '@astryxdesign/core/Layout';
+import { HStack, StackItem, VStack } from '@astryxdesign/core';
 import { ActionList } from '../actions/ActionList';
 import type { ActionData } from '../actions/types';
 import type { PageProps } from '../pages/types';
@@ -12,8 +11,6 @@ export function TableToolbar({
   ui,
   search,
   viewOptions,
-  open,
-  onOpenChange,
 }: {
   standalone: ActionData[];
   compact: boolean;
@@ -22,60 +19,22 @@ export function TableToolbar({
   ui: PageProps['ui'];
   search?: ReactNode;
   viewOptions: ReactNode;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }) {
-  const actionList = compact && standalone.length > 0 && (
-    <ActionList
-      actions={standalone}
-      onAction={onAction}
-      disabled={disabled}
-      moreLabel={ui.more}
-      overflowTrigger="label"
-    />
-  );
-  const controls = (
-    <HStack
-      role={!compact ? 'group' : undefined}
-      aria-label={!compact ? ui.tableActions : undefined}
-      gap={2}
-      vAlign="center"
-      width="100%"
-      xstyle={stackItem({ size: 'fill' })}
-    >
-      <HStack width={0} xstyle={stackItem({ size: 'fill' })}>
-        {actionList}
-        {!compact && open && <StackItem size="fill">{search}</StackItem>}
-      </HStack>
-      {search && (
-        <StackItem as={HStack}>
-          <Button
-            label={ui.filters}
-            tooltip={open ? ui.hideFilters : ui.showFilters}
-            isIconOnly
-            icon={<Icon icon="funnel" />}
-            size="sm"
-            variant={open ? 'secondary' : 'ghost'}
-            aria-expanded={open}
-            onClick={() => onOpenChange(!open)}
-          />
-        </StackItem>
+  return (
+    <VStack gap={2} width="100%" role="group" aria-label={ui.tableActions}>
+      {compact && standalone.length > 0 && (
+        <ActionList
+          actions={standalone}
+          onAction={onAction}
+          disabled={disabled}
+          moreLabel={ui.more}
+          overflowTrigger="label"
+        />
       )}
-      <StackItem>{viewOptions}</StackItem>
-    </HStack>
-  );
-  // Keep the Toolbar beside page feedback so Astryx collapses only actual container edges.
-  return compact ? (
-    <>
-      <Toolbar
-        label={ui.tableActions}
-        size="sm"
-        variant="transparent"
-        startContent={controls}
-      />
-      {open && search}
-    </>
-  ) : (
-    controls
+      <HStack gap={2} vAlign="start" width="100%">
+        <StackItem size="fill">{search}</StackItem>
+        <StackItem size="static">{viewOptions}</StackItem>
+      </HStack>
+    </VStack>
   );
 }

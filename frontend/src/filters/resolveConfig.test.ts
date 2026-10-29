@@ -12,6 +12,7 @@ const config: SerializablePowerSearchConfig = {
   fields: [
     {
       key: 'status',
+      quickFilter: false,
       label: 'Status',
       operators: [
         {
@@ -36,6 +37,7 @@ describe('PowerSearch custom bridge', () => {
       getString: (value, props) => `${props.label}: ${value}`,
     });
     const resolved = resolveConfig(config, registry);
+    expect(resolved.fields[0]).not.toHaveProperty('quickFilter');
     const custom = resolved.fields[0].operators[0].value;
     expect(custom.type).toBe('custom');
     if (custom.type !== 'custom') throw new Error('Expected custom');

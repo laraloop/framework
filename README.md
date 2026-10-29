@@ -273,7 +273,7 @@ are preserved. A disabled unauthorized action never becomes visible in an inappl
 
 The native nested Layout keeps the parent header/tabs above the Related heading, feedback and
 toolbar, with an inner pagination footer. Only the inner content scrolls on desktop; mobile uses
-the AppShell main flow. Search visibility is local to the page and survives bulk toolbar changes.
+the AppShell main flow. Quick/advanced presentation is local; confirmed criteria survive bulk toolbar changes.
 View options and selection are isolated by Panel, parent registration/key, relation and child
 registration. No bulk actions means no selection checkboxes or selection toolbar.
 
@@ -299,13 +299,13 @@ The shared shell persists across Inertia visits within a Panel. Use document lin
 Panels; the middleware also reloads the document for an Inertia visit across that boundary,
 combining Panel identity with the native asset version. The destination runs its own bootstrap. On desktop the Index header/footer stay visible
 while Resource content scrolls; below 768px the entire Index scrolls in AppShell's main. Inertia
-restores the native scroll regions through history. Detail and relation pages use the same responsive scroll ownership; Form retains its existing layout.
+restores the native scroll regions through history. Detail and relation pages use the same responsive scroll ownership; Form uses the same responsive scroll ownership.
 Sidebar width (260px initially, 220–420px range) and collapse persist through Astryx per Panel.
 The TopNav offers Light/Dark/System, stored locally per Panel; System follows OS changes live.
 These are browser preferences, not account settings. Selected rows retain checkboxes and accessible
 state without a dedicated selection background.
 
-The Index toolbar offers native PowerSearch and **View options**. Users can hide/show data columns,
+The Index and Related toolbar offers simple search, configured quick filters, **Advanced search** (native PowerSearch) and **View options**. Users can hide/show data columns,
 move them with arrows, choose compact/balanced/spacious density and freeze the first visible
 data column or the trailing action column. End is unavailable when there are no row commands. At least one data column remains visible. Selection and action columns stay outside
 these settings; no action column is rendered when the current page has no visible row commands.
@@ -320,12 +320,12 @@ Both the page header and bulk band remain on one row; native OverflowList collec
 that do not fit. Index header/bulk menus use **More** with a chevron; row menus keep their
 ellipsis and **More actions** tooltip. Below 768px, secondary standalone commands
 move to the toolbar; the primary stays in the header. The filter toggle remains available.
-Search collapses on the first selection and expands after clearing. View options remain local.
+Selection hides all search controls; clearing selection restores them with the same applied criteria. View options remain local.
 
 ## Form composition
 
 `Form::schema()` is the only Form composition API, for both flat fields and structured forms.
-`Laraloop\Layouts` provides `Section`, `Grid`, `Tabs`, `Tab` and `FormLayout`:
+`Laraloop\Layouts` provides `Section`, `Card`, `Grid`, `Tabs`, `Tab` and `FormLayout`:
 
 ```php
 return Form::make()->schema([
@@ -350,35 +350,47 @@ return Form::make()->schema([
 ]);
 ```
 
-Form, Section and Grid accept fields and the other Form containers. Tabs accepts only Tab;
-Tab cannot contain another Tabs at any depth. FormLayout accepts fields and nested FormLayout groups only. Field names are
+Form, Section, Card and Grid accept fields and compatible containers. At most one Tabs group is allowed, directly at the Form root. Tabs accepts only Tab; no container or Tab can nest another Tabs. FormLayout accepts fields and nested FormLayout groups only. Field names are
 unique throughout the complete definition, including excluded fields. Section/Tabs keys must
 be nonempty and unique among siblings; Tab keys must be unique within their group.
 Containers emptied by participation rules are omitted.
 
-The payload has `schema` and flat `values`, with no `fields` alias. Field nodes add `kind: "field"`
+The payload has `schema`, flat `values` and `maxWidth`, with no `fields` alias. Field nodes add `kind: "field"`
 to the existing FieldData; containers have their own `kind` and nested `schema`. Layout does
 not prefix input or error names. Custom field renderers retain the same contract.
 
 Resource and Action forms share the same composer. Page and Action parameter Forms use
-Inertia `useForm`; Resource Forms in Dialog use `useHttp` for their JSON transport.
+Inertia `useForm`; Resource Forms in Dialog/panel use `useHttp` for their JSON transport.
+Main tabs live in the container header, while the footer submit targets the same HTML form.
 Tabs are local, keep inactive controls mounted but hidden, and make no request when changed.
 After each failed submission, the first field error in schema order opens its tab and receives
 focus. Error dots derive from the existing errors; manual tab changes remain free afterward.
 Arrow keys move tab focus; Enter/Space activates the focused tab, following Astryx.
 
-Consecutive ordinary fields use a Card with a native vertical FormLayout. Explicit directions are
+Consecutive ordinary fields use a native vertical FormLayout without an implicit Card. Explicit directions are
 `vertical` (default), `horizontal` (one track per field, **no wrapping**) and `horizontal-labels`
 (labels beside compatible controls, native vertical fallback at viewport ≤480px).
 Use responsive Grid for reflow; each direct child stays a separate cell. Checkbox retains its
 own native label arrangement. No corrective CSS or field-specific layout adapter is added.
-Flat Resource forms retain their 640px limit; structured forms can use the available width.
+Only the Form body is limited by `Form::maxWidth(?int $value)`: default 720px, a positive integer for a different limit, or null for no limit. Header, tabs and footer remain full width. Detail has no Form width limit.
 
-Sections render as separate titled Cards with an optional description. Their native surface,
-border and padding remain intact. Inside a Card, ordinary fields and explicit FormLayouts do
-not create another implicit Card. A field-only Grid outside a Card gets a shared Card; a Grid
-of Sections uses the Sections' Cards. Mixed Grids keep direct fields as cells without adding a
-Card around each field. Tab content follows the same rules; the tab bar has no implicit Card.
+Section and Card map directly to their native Astryx components, with optional label and description.
+No surface is added around a Grid or FormLayout. Card is explicit and can wrap an entire Grid
+without a heading. Native Section nesting inside Card retains Astryx's inset/border behavior;
+choose the declared composition instead of corrective wrappers or CSS.
+
+```php
+Form::make()->maxWidth(1120)->schema([
+    Card::make()->schema([
+        Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
+            Section::make('content')->label(__('Content'))->schema([$this->titleField()]),
+            Section::make('publication')->label(__('Publication'))->schema([
+                Date::make('published_on')->rules(['nullable']),
+            ]),
+        ]),
+    ]),
+]);
+```
 
 Explicit FormLayouts can be nested without wrappers between the declared groups:
 
@@ -396,7 +408,7 @@ FormLayout::make()->schema([
 `description(string)` and `labelTooltip(string)` are separate optional Field metadata. Explicit
 configuration overrides extension defaults, including an explicit empty string. Custom renderers
 forward them to their compatible native controls; the value/change/error contract stays unchanged.
-Text, Select and Date support both; Checkbox supports description only in Astryx 0.7.2.
+Text, Select and Date support both; Checkbox supports description only in the selected Astryx 0.7.4.
 A description is never converted into a tooltip by the selected layout.
 
 Grid accepts a positive fixed column count or `['minWidth' => 220, 'max' => 3, 'repeat' => 'fit']`.
@@ -491,6 +503,30 @@ appear only on that page; there is no nested Dialog, direct View-to-Edit transit
 Form and Detail share only the JSON GET loader, cancellation and public loading/session errors.
 Payload guards stay local to each domain, and the Form submit remains separate. Failed or
 unexpected reads show a public Banner and Close; no technical exceptions or automatic retry.
+
+### Resource panels and row activation
+
+```php
+Table::make()
+    ->standaloneActions([CreateAction::make()->panel()])
+    ->rowActions([ViewAction::make()->panel(), EditAction::make()->panel()])
+    ->rowAction('view');
+```
+
+`panel()` and `dialog()` select one presentation; the last call wins, and either setter with
+false returns to page navigation. The same group restrictions apply: standalone Create, row
+View/Edit, including Related tables. `rowAction(string $name)` must reference a declared View
+or Edit action; an invalid definition fails even for an empty list. Each row uses only its
+server-presented, enabled action, with the same dispatch as its button. Click, Enter and Space
+activate it; nested controls keep their own interactions.
+
+The native resizable panel occupies only the table band on desktop, preserving the full-width
+collection header/footer. On mobile it replaces the table and uses the AppShell breakpoint.
+It reuses the Dialog JSON preparation and submission, not another CRUD endpoint; values, errors
+and tabs survive a viewport change. Closing or replacing a dirty panel Form offers Continue
+editing / Discard changes. Processing blocks close/replacement. This local check does not guard
+page links, reload or browser exit, and does not change Dialog dismissal. No panel URL parameter
+or size persistence is added. Page/Dialog configurations remain available.
 
 ### Resource save hooks
 
@@ -690,6 +726,24 @@ Select choice and Boolean `"0"` becomes false. DATE endpoints are inclusive UTC 
 relative dates and application timestamps are outside this contract.
 
 `defaultSort(attribute, direction)` accepts a trusted PHP attribute, including a hidden one.
+Quick filters are opt-in on existing definitions with `->quickFilter()`. Their fixed operator
+is the final `defaultOperator`, normally the first configured operator. Only native `enum` and
+`enum_list` values are supported; unsupported opt-ins fail during final serialization, independent
+of setter order. Boolean and Trashed use their existing native enum values.
+
+```php
+SelectFilter::make('status')->options(['draft' => __('Draft'), 'published' => __('Published')])
+    ->operators([Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF])->quickFilter();
+BooleanFilter::make('is_featured')->quickFilter();
+```
+
+Selector/MultiSelector and PowerSearch represent the same applied conditions. The quick control
+is active only for one representable condition with the fixed operator; duplicates and other
+operators remain advanced and contribute to its indicator. Changing/clearing a quick control
+replaces/removes all conditions for that field, leaving the others intact. Simple search commits
+on Enter or clear, never per keystroke. OverflowList holds controls that do not fit. Existing URL
+criteria, server validation, sorting, pagination and selection rules are unchanged.
+
 Only `sortable()` columns accept browser sort parameters. The final order replaces previous
 query orders and appends the primary key ascending as a tie breaker, unless it is already the
 primary order. Without a default, ordering uses the primary key ascending. Pagination runs in SQL

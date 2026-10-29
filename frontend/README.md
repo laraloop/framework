@@ -10,7 +10,7 @@ import '@laraloop/core/style.css';
 void createLaraloopApp();
 ```
 
-The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
+The runtime targets Astryx core and Neutral **0.7.4 stable**. The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
 dependencies from `package.json`. Vite compiles the host entry; a StyleX transformation plugin
 is not required. The runtime renders the three generic pages and an Astryx AppShell.
 

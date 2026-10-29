@@ -79,12 +79,16 @@ test.describe('related records', () => {
     ).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(11);
     await expect(
-      page.getByRole('combobox', { name: 'Search', exact: true }),
+      page.getByRole('textbox', { name: 'Search', exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'View options', exact: true }),
     ).toBeVisible();
-    await expect(page.locator('tbody').getByRole('button')).toHaveCount(0);
+    await expect(
+      page
+        .locator('tbody')
+        .getByRole('button', { name: 'More actions', exact: true }),
+    ).toHaveCount(10);
     await expect(
       page.locator('tbody').getByRole('link', { name: 'Edit', exact: true }),
     ).toHaveCount(10);
@@ -158,7 +162,11 @@ test.describe('related records', () => {
     const heading = (await title.boundingBox())!;
     const commands = (await actions.boundingBox())!;
     expect(heading.height).toBeGreaterThan(20);
-    expect(heading.y + heading.height).toBeLessThanOrEqual(commands.y);
+    expect(
+      Math.abs(
+        heading.y + heading.height / 2 - commands.y - commands.height / 2,
+      ),
+    ).toBeLessThan(2);
     expect(commands.x + commands.width).toBeLessThanOrEqual(390);
     expect(
       await page.evaluate(
@@ -194,7 +202,7 @@ test.describe('related records', () => {
     await expect(detailPage.value('Featured')).toHaveText('Yes');
     await expect(
       page.getByRole('region', { name: 'Notifications', exact: true }),
-    ).toContainText('Post featured.');
+    ).toContainText('Post updated.');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 });

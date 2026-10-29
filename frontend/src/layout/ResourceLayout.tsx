@@ -20,16 +20,18 @@ export function ResourceLayout({
   primary,
   footer,
   header,
+  subheader,
   height = 'fill',
   content,
 }: {
   page: PageProps;
   title: string;
-  children: ReactNode;
+  children?: ReactNode;
   actions?: ReactNode;
   primary?: ReactNode;
   footer?: ReactNode;
   header?: ReactNode;
+  subheader?: ReactNode;
   height?: 'fill' | 'auto';
   content?: ReactNode;
 }) {
@@ -42,12 +44,15 @@ export function ResourceLayout({
         header={
           header ?? (
             <LayoutHeader hasDivider padding={4}>
-              <ResourceTableHeading
-                title={title}
-                primary={primary}
-                actions={actions}
-                actionsLabel={page.ui.pageActions}
-              />
+              <VStack gap={4}>
+                <ResourceTableHeading
+                  title={title}
+                  primary={primary}
+                  actions={actions}
+                  actionsLabel={page.ui.pageActions}
+                />
+                {subheader}
+              </VStack>
             </LayoutHeader>
           )
         }

@@ -296,7 +296,7 @@ test('failed or unexpected responses remain local and never confirm a save', asy
   await dialogForm.cancel();
 });
 
-test('mobile long content scrolls natively to the footer and keeps popovers inside the form', async ({
+test('mobile long content scrolls natively with a reachable footer and nested popovers', async ({
   page,
   dialogForm,
   formPage,
@@ -308,7 +308,7 @@ test('mobile long content scrolls natively to the footer and keeps popovers insi
   await dialogForm.openTab('Publication');
   await formPage.selectStatus('Published');
   await expect(formPage.status).toHaveText('Published');
-  await expect(dialogForm.saveButton).not.toBeInViewport();
+  await expect(dialogForm.saveButton).toBeInViewport();
   await dialogForm.root.hover();
   await page.mouse.wheel(0, 700);
   await expect(dialogForm.saveButton).toBeInViewport();

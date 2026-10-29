@@ -17,6 +17,12 @@ export type DetailNode =
       schema: DetailNode[];
     }
   | {
+      kind: 'card';
+      label: string | null;
+      description: string | null;
+      schema: DetailNode[];
+    }
+  | {
       kind: 'grid';
       columns: GridColumns;
       align?: GridAlign;

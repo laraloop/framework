@@ -11,7 +11,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   const dialog = new ActionDialog(page);
   await indexPage.action('Publish', 'Action post 01');
   await expect(dialog.date).toHaveValue('');
-  await expect(dialog.surface.locator('.astryx-card')).toHaveCount(1);
+  await expect(dialog.surface.locator('.astryx-card')).toHaveCount(0);
   await expect(
     dialog.surface.locator('.astryx-form-layout > .astryx-form-layout'),
   ).toHaveCount(1);
@@ -173,7 +173,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   const warningBox = (await warning.boundingBox())!;
   const toolbarBox = (await indexPage.toolbar.boundingBox())!;
   expect(toolbarBox.y).toBeGreaterThanOrEqual(warningBox.y + warningBox.height);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   await expect(indexPage.selectionSummary).toHaveCount(0);
   await expect(
     indexPage
@@ -351,7 +351,7 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
   );
   await dialog.cancel();
   await indexPage.clearSelection();
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.simpleSearch).toBeVisible();
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })

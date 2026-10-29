@@ -56,14 +56,14 @@ test('Related criteria, view, history and empty states stay independent and Crea
   await expect(table.rows).toHaveCount(10);
   await expect(table.search).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Filters', exact: true }),
+    page.getByRole('button', { name: 'Advanced search', exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'View options', exact: true }),
   ).toBeVisible();
   await detailPage.relation('Comments');
-  await expect(table.search).toBeVisible();
+  await expect(table.simpleSearch).toBeVisible();
   await expect(
     page.getByRole('columnheader', { name: /Created on/ }),
   ).toBeVisible();
@@ -78,7 +78,7 @@ test('Related criteria, view, history and empty states stay independent and Crea
   await expect(table.rows).toHaveCount(10);
   await page.goto(comments + '?sort=unknown');
   await expect(table.rows).toHaveCount(0);
-  await expect(table.search).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(table.simpleSearch).not.toHaveAttribute('aria-invalid', 'true');
   await table.reset();
   await expect(table.rows).toHaveCount(10);
   await page.goto('/admin/related-table-posts/Related%20empty/comments');
@@ -94,7 +94,7 @@ test('Related criteria, view, history and empty states stay independent and Crea
   await expect(table.rows).toContainText(['Created in empty relation']);
   const index = new ResourceIndexPage(page, '/admin/comments');
   await index.goto();
-  await expect(index.search).toBeVisible();
+  await expect(index.simpleSearch).toBeVisible();
   await expect(index.row('Created in empty relation')).toBeVisible();
 });
 
@@ -104,7 +104,7 @@ test('manual and global selection use contextual parameters, restore search and 
   const table = new ResourceRelationPage(page);
   const dialog = new ActionDialog(page);
   await page.goto(comments);
-  await table.toggleFilters();
+  await expect(table.simpleSearch).toBeVisible();
   await expect(table.search).toHaveCount(0);
   await table.select('A Review comment 01');
   await table.next();
@@ -131,7 +131,7 @@ test('manual and global selection use contextual parameters, restore search and 
   await dialog.submit('Prefix comments');
   await expect(dialog.surface).toHaveCount(0);
   await expect(table.selectionSummary).toHaveCount(0);
-  await expect(table.search).toBeVisible();
+  await expect(table.searchField).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(comments);
   expect(table.criteria()).toHaveLength(1);
   await table.setPageSize(50);

@@ -3,6 +3,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: [
     'foundation.spec.ts',
+    'resource-ui-integration.spec.ts',
     'resource-form-dialogs.spec.ts',
     'resource-detail-dialogs.spec.ts',
     'form-layouts.spec.ts',

@@ -20,23 +20,41 @@ export function useActions({
   onSuccess?: () => void;
 }) {
   const [active, setActive] = useState<ActiveInteraction | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [pending, setPending] = useState<{
+    action: ActionData | null;
+    trigger: HTMLElement | null;
+  } | null>(null);
+  const isPanel =
+    active !== null &&
+    active.kind !== 'command' &&
+    active.action.behavior.presentation === 'panel';
+  const panelRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   const current = useRef<ActiveAction | null>(null);
   const [parameterProcessing, setParameterProcessing] = useState(false);
   const direct = useForm<Record<string, FieldValue>>({});
   const processing = direct.processing || parameterProcessing;
-  const close = () => {
+  const dismiss = (restoreFocus = true) => {
+    setDirty(false);
+    setPending(null);
     current.current = null;
     setActive(null);
     setParameterProcessing(false);
-    requestAnimationFrame(() => {
-      if (!document.activeElement || document.activeElement === document.body)
-        document
-          .querySelector<HTMLElement>('[data-action-focus-fallback]')
-          ?.focus();
-    });
+    if (restoreFocus)
+      requestAnimationFrame(() => {
+        if (trigger.current?.isConnected) {
+          trigger.current.focus();
+          return;
+        }
+        if (!document.activeElement || document.activeElement === document.body)
+          document
+            .querySelector<HTMLElement>('[data-action-focus-fallback]')
+            ?.focus();
+      });
   };
   const success = () => {
-    close();
+    dismiss();
     onSuccess?.();
   };
   const submit = (context: ActiveAction) => {
@@ -47,7 +65,7 @@ export function useActions({
       preserveScroll: true,
       preserveState: true,
       onSuccess: success,
-      onError: close,
+      onError: () => dismiss(),
     });
   };
   const preparedWithoutForm = (
@@ -71,8 +89,16 @@ export function useActions({
     setActive(prepared.dialog ? { kind: 'command', context: next } : null);
     if (!prepared.dialog) submit(next);
   };
-  const open = (action: ActionData) => {
-    if (action.disabled || processing || active) return;
+  const activate = (action: ActionData, opener: HTMLElement | null) => {
+    trigger.current =
+      action.behavior.kind !== 'link' &&
+      action.behavior.kind !== 'command' &&
+      action.behavior.presentation === 'panel'
+        ? opener
+        : null;
+    setDirty(false);
+    setActive(null);
+    current.current = null;
     if (action.behavior.kind === 'resource-detail') {
       direct.clearErrors();
       setActive({
@@ -110,8 +136,38 @@ export function useActions({
     if (action.behavior.dialog) setActive({ kind: 'command', context });
     else submit(context);
   };
+  const close = () => {
+    if (processing || pending) return;
+    if (isPanel && dirty) setPending({ action: null, trigger: null });
+    else dismiss();
+  };
+  const open = (action: ActionData) => {
+    if (action.disabled || processing || pending || (active && !isPanel))
+      return;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    if (isPanel && dirty) setPending({ action, trigger: opener });
+    else activate(action, opener);
+  };
+  const discard = () => {
+    if (processing || !pending) return;
+    const { action: next, trigger: opener } = pending;
+    dismiss(!next);
+    if (next) activate(next, opener);
+  };
   return {
     active,
+    isPanel,
+    pending,
+    setDirty,
+    panelRef,
+    continueEditing: () => {
+      setPending(null);
+      requestAnimationFrame(() => panelRef.current?.focus());
+    },
+    discard,
     open,
     close,
     success,

@@ -53,7 +53,7 @@ test('page size follows criteria, history and Action returns without changing ta
   await indexPage.setPageSize(50);
   await expect(indexPage.rows).toHaveCount(31);
   await indexPage.bulkAction('Feature selected');
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.simpleSearch).toBeVisible();
   await expect(await indexPage.column('Featured')).toHaveText(
     Array(31).fill('Yes'),
   );
@@ -362,7 +362,7 @@ test('invalid criteria recover in Index and empty views offer only contextual co
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('table')).toHaveCount(0);
     await expect(indexPage.emptyState).toContainText(message);
-    await expect(indexPage.searchField).not.toHaveAttribute(
+    await expect(indexPage.simpleSearch).not.toHaveAttribute(
       'data-status',
       'error',
     );
@@ -376,6 +376,7 @@ test('invalid criteria recover in Index and empty views offer only contextual co
     await expect(indexPage.rows).toHaveCount(25);
   }
   await page.goto('/admin/posts?filters=%7B');
+  await indexPage.toggleFilters();
   await expect(indexPage.searchField).toHaveAttribute('data-status', 'error');
   await expect(indexPage.emptyState).toContainText(
     'Review the search and filters, or reset criteria to start again.',

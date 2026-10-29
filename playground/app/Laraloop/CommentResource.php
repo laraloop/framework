@@ -64,7 +64,7 @@ class CommentResource extends Resource
         ])->columns([
             TextColumn::make('body')->label(__('Comment'))->sortable(),
             DateColumn::make('created_at')->label(__('Created on'))->sortable(),
-        ])->searchable(['body'])->filters([BooleanFilter::make('approved')])->defaultSort('created_at', 'desc');
+        ])->searchable(['body'])->filters([BooleanFilter::make('approved')->quickFilter()])->defaultSort('created_at', 'desc');
     }
 
     public function detail(): Detail

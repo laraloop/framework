@@ -34,6 +34,17 @@ export function ActionDialog(props: Props) {
   const [processing, setProcessing] = useState(false);
   const id = useId();
   const dialog = loaded?.dialog ?? active.action.behavior.dialog!;
+  const heading = (
+    <VStack gap={2}>
+      <Heading level={2} id={id}>
+        {dialog.title}
+      </Heading>
+      {dialog.description && <Text>{dialog.description}</Text>}
+      {active.invocation.target.kind === 'bulk' && (
+        <Text>{selectionSummary(active.invocation.target.selection, ui)}</Text>
+      )}
+    </VStack>
+  );
   return (
     <Dialog
       isOpen
@@ -44,51 +55,46 @@ export function ActionDialog(props: Props) {
       width={560}
       aria-labelledby={id}
     >
-      <VStack gap={4}>
-        <Heading level={2} id={id}>
-          {dialog.title}
-        </Heading>
-        {dialog.description && <Text>{dialog.description}</Text>}
-        {active.invocation.target.kind === 'bulk' && (
-          <Text>
-            {selectionSummary(active.invocation.target.selection, ui)}
-          </Text>
-        )}
-        {error ? (
-          <>
-            <Banner status="error" title={error.message} />
-            <HStack gap={2}>
-              {error.retry && <Button label={ui.retry} onClick={retry} />}
-              {error.session && (
-                <Button label={ui.recoverSession} href={props.originUrl} />
-              )}
+      {loaded && !error ? (
+        <ActionParameterForm
+          {...props}
+          heading={heading}
+          loaded={loaded}
+          onProcessing={(value) => {
+            setProcessing(value);
+            props.onProcessing(value);
+          }}
+        />
+      ) : (
+        <VStack gap={4}>
+          {heading}
+          {error ? (
+            <>
+              <Banner status="error" title={error.message} />
+              <HStack gap={2}>
+                {error.retry && <Button label={ui.retry} onClick={retry} />}
+                {error.session && (
+                  <Button label={ui.recoverSession} href={props.originUrl} />
+                )}
+                <Button
+                  label={ui.close}
+                  onClick={props.onClose}
+                  variant="secondary"
+                />
+              </HStack>
+            </>
+          ) : (
+            <>
+              <Spinner label={ui.processing} />
               <Button
-                label={ui.close}
+                label={dialog.cancelLabel}
                 onClick={props.onClose}
-                variant="secondary"
+                variant="ghost"
               />
-            </HStack>
-          </>
-        ) : loaded ? (
-          <ActionParameterForm
-            {...props}
-            loaded={loaded}
-            onProcessing={(value) => {
-              setProcessing(value);
-              props.onProcessing(value);
-            }}
-          />
-        ) : (
-          <>
-            <Spinner label={ui.processing} />
-            <Button
-              label={dialog.cancelLabel}
-              onClick={props.onClose}
-              variant="ghost"
-            />
-          </>
-        )}
-      </VStack>
+            </>
+          )}
+        </VStack>
+      )}
     </Dialog>
   );
 }

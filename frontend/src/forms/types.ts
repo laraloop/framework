@@ -16,6 +16,12 @@ interface FormSection<TNode> {
   description: string | null;
   schema: TNode[];
 }
+interface FormCard<TNode> {
+  kind: 'card';
+  label: string | null;
+  description: string | null;
+  schema: TNode[];
+}
 interface FormGrid<TNode> {
   kind: 'grid';
   columns: GridColumns;
@@ -29,6 +35,7 @@ type FormLayoutNode = {
 };
 export type FormTabContent =
   | FormFieldNode
+  | FormCard<FormTabContent>
   | FormSection<FormTabContent>
   | FormGrid<FormTabContent>
   | FormLayoutNode;
@@ -39,12 +46,9 @@ export type FormTabNode = {
   schema: FormTabContent[];
 };
 export type FormNode =
-  | FormFieldNode
-  | FormSection<FormNode>
-  | FormGrid<FormNode>
-  | FormLayoutNode
-  | { kind: 'tabs'; key: string; schema: FormTabNode[] };
+  FormTabContent | { kind: 'tabs'; key: string; schema: FormTabNode[] };
 export type FormData = {
+  maxWidth: number | null;
   schema: FormNode[];
   values: Record<string, FieldValue>;
 };

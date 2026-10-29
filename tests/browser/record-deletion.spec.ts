@@ -23,6 +23,7 @@ test('row Delete cancels safely, then search and Deleted filter lead to Detail R
   await expect(notes.row('Review note 01')).toHaveCount(0);
   await notes.addFilter('Deletion status');
   await notes.selectValue('Deleted');
+  await notes.search.focus();
   await notes.search.fill('Review note 01');
   await notes.search.press('Enter');
   await expect(notes.rows).toHaveCount(1);
@@ -59,6 +60,7 @@ test('ForceDelete states its finality, cancels, then removes the record and retu
   await expect(page).toHaveURL('/admin/notes');
   await notes.addFilter('Deletion status');
   await notes.selectValue('All');
+  await notes.search.focus();
   await notes.search.fill('Review note 02');
   await notes.search.press('Enter');
   await expect(notes.emptyState).toBeVisible();

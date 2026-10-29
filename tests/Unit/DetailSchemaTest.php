@@ -7,6 +7,8 @@ use InvalidArgumentException;
 use Laraloop\Details\Detail;
 use Laraloop\Details\Entries\Entry;
 use Laraloop\Details\Entries\TextEntry;
+use Laraloop\Forms\Fields\Text;
+use Laraloop\Layouts\Card;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
 use Laraloop\Tests\Fixtures\Post;
@@ -14,6 +16,17 @@ use PHPUnit\Framework\TestCase;
 
 class DetailSchemaTest extends TestCase
 {
+    public function test_card_wraps_grid_without_an_implicit_section(): void
+    {
+        $schema = Detail::make()->schema([Card::make()->schema([Grid::make()->schema([TextEntry::make('title')])])])->toData(new Post(['title' => 'Card']))->schema;
+        $this->assertSame('card', $schema[0]['kind']);
+        $this->assertNull($schema[0]['label']);
+        $this->assertSame('grid', $schema[0]['schema'][0]['kind']);
+        $this->assertSame('Card', $schema[0]['schema'][0]['schema'][0]['content']->text);
+        $this->expectExceptionMessage('Detail.schema[0].schema[0]');
+        Detail::make()->schema([Card::make()->schema([Text::make('title')])])->toData(new Post);
+    }
+
     public function test_mixed_schema_preserves_order_values_and_local_section_identity(): void
     {
         $local = new class('custom') extends Entry

@@ -15,6 +15,15 @@ use Laraloop\Tables\Filters\SearchFilter;
 
 final class Table
 {
+    private ?string $rowAction = null;
+
+    public function rowAction(string $name): self
+    {
+        $this->rowAction = $name;
+
+        return $this;
+    }
+
     /** @var list<Action> */
     private array $standaloneActions = [];
 
@@ -46,7 +55,12 @@ final class Table
     /** @return array<string, Action> */
     public function getRowActions(?Model $model = null): array
     {
-        return Action::definitions($this->rowActions, 'Table.rowActions', $model);
+        $actions = Action::definitions($this->rowActions, 'Table.rowActions', $model);
+        if ($this->rowAction !== null && (! isset($actions[$this->rowAction]) || ! in_array($actions[$this->rowAction]->navigation(), ['show', 'edit'], true))) {
+            throw new InvalidArgumentException('Table.rowAction ['.$this->rowAction.'] must reference a declared View/Edit row action.');
+        }
+
+        return $actions;
     }
 
     /** @var list<Action> */
@@ -203,6 +217,7 @@ final class Table
      * @param array{page:int, perPage:int, total:int} $pagination */
     public function toData(iterable $records, array $pagination): TableData
     {
+        $this->getRowActions();
         $rows = [];
         foreach ($records as $record) {
             $cells = [];
@@ -212,6 +227,6 @@ final class Table
             $rows[] = new RowData((string) $record->getRouteKey(), $cells);
         }
 
-        return new TableData(array_map(fn (Column $column) => $column->toData(), $this->columns), $rows, [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions]);
+        return new TableData(array_map(fn (Column $column) => $column->toData(), $this->columns), $rows, [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions], $this->rowAction);
     }
 }

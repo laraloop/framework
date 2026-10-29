@@ -1,5 +1,5 @@
 import { Button, IconButton, Icon } from '@astryxdesign/core';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import type { ActionData } from './types';
 
 export function ActionButton({
@@ -31,7 +31,18 @@ export function ActionButton({
         : undefined,
     href: link?.url,
     as: link?.visit === 'inertia' ? Link : undefined,
-    onClick: link ? undefined : () => onAction?.(action),
+    onClick: link ? undefined : () => dispatchAction(action, onAction),
   };
   return action.iconOnly ? <IconButton {...props} /> : <Button {...props} />;
+}
+
+export function dispatchAction(
+  action: ActionData,
+  onAction?: (action: ActionData) => void,
+) {
+  if (action.disabled) return;
+  if (action.behavior.kind === 'link') {
+    if (action.behavior.visit === 'inertia') router.visit(action.behavior.url);
+    else window.location.assign(action.behavior.url);
+  } else onAction?.(action);
 }

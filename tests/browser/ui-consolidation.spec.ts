@@ -90,7 +90,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
-  const searchBox = (await indexPage.search.boundingBox())!;
+  const searchBox = (await indexPage.simpleSearch.boundingBox())!;
   const tableBox = (await page.getByRole('table').boundingBox())!;
   expect(tableBox.y - searchBox.y - searchBox.height).toBeGreaterThanOrEqual(0);
   expect(tableBox.y - searchBox.y - searchBox.height).toBeLessThanOrEqual(24);
@@ -107,7 +107,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   ).toBeVisible();
   await page.getByRole('menu').press('Escape');
   await indexPage.clearSelection();
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.simpleSearch).toBeVisible();
 
   expect(
     await page.evaluate(
@@ -294,7 +294,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     'Action post',
   );
   expect(Object.keys(payload).sort()).toEqual(['data', 'origin', 'target']);
-  await expect(indexPage.search).toBeVisible();
+  await expect(indexPage.searchField).toBeVisible();
   await expect(
     indexPage
       .row('Action post 30')

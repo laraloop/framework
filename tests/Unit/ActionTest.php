@@ -17,6 +17,25 @@ use Laraloop\Tests\TestCase;
 
 class ActionTest extends TestCase
 {
+    public function test_resource_presentation_is_single_last_call_wins_and_groups_are_validated(): void
+    {
+        $view = ViewAction::make();
+        foreach ([['dialog', true, 'dialog'], ['panel', true, 'panel'], ['dialog', false, 'page'], ['panel', true, 'panel'], ['panel', false, 'page']] as [$method, $enabled, $expected]) {
+            $this->assertSame($expected, $view->{$method}($enabled)->resourcePresentation());
+        }
+        foreach ([[CreateAction::make(), 'Table.standaloneActions'], [ViewAction::make(), 'Table.rowActions'], [EditAction::make(), 'Table.rowActions']] as [$action, $group]) {
+            $this->assertSame('panel', array_values(Action::definitions([$action->panel()], $group))[0]->resourcePresentation());
+        }
+        foreach ([[ViewAction::make(), 'Detail.actions'], [EditAction::make(), 'Form.actions'], [CreateAction::make(), 'Table.bulkActions'], [Action::make('view')->url('/'), 'Table.rowActions'], [Action::make('edit')->action(fn () => null), 'Table.rowActions']] as [$action, $group]) {
+            try {
+                Action::definitions([$action->panel()], $group);
+                $this->fail('Invalid panel action accepted');
+            } catch (InvalidArgumentException $error) {
+                $this->assertStringContainsString($group, $error->getMessage());
+            }
+        }
+    }
+
     public function test_dynamic_values_are_record_local_and_not_evaluated_during_normalization(): void
     {
         $calls = 0;

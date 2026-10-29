@@ -12,48 +12,39 @@ describe('Form composition', () => {
   const schema: FormNode[] = [
     field('before'),
     {
-      kind: 'grid',
-      columns: 2,
-      align: 'stretch',
+      kind: 'tabs',
+      key: 'post',
       schema: [
-        field('cell'),
         {
-          kind: 'tabs',
-          key: 'post',
+          kind: 'tab',
+          key: 'content',
+          label: 'Content',
           schema: [
             {
-              kind: 'tab',
-              key: 'content',
-              label: 'Content',
+              kind: 'card',
+              label: 'Section',
+              description: null,
               schema: [
                 {
-                  kind: 'section',
-                  key: 's',
-                  label: 'Section',
-                  description: null,
+                  kind: 'form-layout',
+                  direction: 'vertical',
                   schema: [
                     {
                       kind: 'form-layout',
-                      direction: 'vertical',
-                      schema: [
-                        {
-                          kind: 'form-layout',
-                          direction: 'horizontal',
-                          schema: [field('title')],
-                        },
-                      ],
+                      direction: 'horizontal',
+                      schema: [field('title')],
                     },
                   ],
                 },
               ],
             },
-            {
-              kind: 'tab',
-              key: 'publication',
-              label: 'Publication',
-              schema: [field('date')],
-            },
           ],
+        },
+        {
+          kind: 'tab',
+          key: 'publication',
+          label: 'Publication',
+          schema: [field('date')],
         },
       ],
     },
@@ -65,10 +56,10 @@ describe('Form composition', () => {
         title: 'required',
         _action: 'general',
       }),
-    ).toEqual({ name: 'title', tab: { group: 'form.1.1', key: 'content' } });
+    ).toEqual({ name: 'title', tab: { group: 'form.1', key: 'content' } });
     expect(firstFormError(schema, { date: 'invalid' })).toEqual({
       name: 'date',
-      tab: { group: 'form.1.1', key: 'publication' },
+      tab: { group: 'form.1', key: 'publication' },
     });
     expect(
       firstFormError(schema, { before: 'invalid', title: 'required' }),
@@ -81,7 +72,7 @@ describe('Form composition', () => {
     const groups = formGroups([field('a'), field('b'), schema[1], field('c')]);
     expect(groups.map(({ node }) => node.kind)).toEqual([
       'form-layout',
-      'grid',
+      'tabs',
       'form-layout',
     ]);
     expect(groups[0].node.schema).toEqual([field('a'), field('b')]);

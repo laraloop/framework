@@ -278,7 +278,7 @@ and policies. This example does not enable uploads or relationship editing.
 Related posts has Content/Publication Form tabs, Section/Grid and native FormLayout. Content
 uses the local ParagraphTitle renderer in a vertical FormLayout containing a horizontal-labels
 group, with an explicit description and label tooltip. Publication uses responsive Grid for
-Status/date (default end) and separate Section Cards (default stretch). Featured has a native
+Status/date (default end) and separate native Sections (default stretch). Featured has a native
 description. The Publish Action also demonstrates nested parameter layouts. Save validates every participating field,
 opens the first invalid tab and focuses its control. Tabs preserve unsaved values locally.
 Posts/Extended retain their ordinary flat Forms. Related posts uses its title in URLs: changing
@@ -292,16 +292,16 @@ and Actions. Saving through one example changes the same record in the other exa
 are temporary UI review material, requested by Human, without dedicated Playwright journeys.
 No schema changes, new attributes or seed data are required.
 
-| Resource path under `/admin` | Create                                                | Edit                                      |
-| ---------------------------- | ----------------------------------------------------- | ----------------------------------------- |
-| `posts`                      | Flat default Card                                     | Flat default Card                         |
-| `form-sections`              | Separate titled Cards, with/without description       | Same Sections                             |
-| `form-vertical`              | Explicit vertical FormLayout                          | Same layout                               |
-| `form-horizontal`            | One horizontal row                                    | Same layout, native no-wrap limit         |
-| `form-horizontal-labels`     | Native lateral labels                                 | Same layout                               |
-| `form-nested`                | Vertical group with an inner horizontal row           | Same nesting in a titled Section          |
-| `form-grid`                  | Responsive field Grid with `repeat: fit`, default end | Responsive Section Cards, default stretch |
-| `form-mixed`                 | Fields, a mixed Grid, Section and FormLayout          | Tabs inside a Section/Card                |
+| Resource path under `/admin` | Create                                                | Edit                                               |
+| ---------------------------- | ----------------------------------------------------- | -------------------------------------------------- |
+| `posts`                      | Flat native FormLayout                                | Flat native FormLayout                             |
+| `form-sections`              | Native Sections, with/without description             | Same Sections                                      |
+| `form-vertical`              | Explicit vertical FormLayout                          | Same layout                                        |
+| `form-horizontal`            | One horizontal row                                    | Same layout, native no-wrap limit                  |
+| `form-horizontal-labels`     | Native lateral labels                                 | Same layout                                        |
+| `form-nested`                | Vertical group with an inner horizontal row           | Same nesting in a titled Section                   |
+| `form-grid`                  | Responsive field Grid with `repeat: fit`, default end | Explicit Card around a Section Grid, maxWidth 1120 |
+| `form-mixed`                 | Unbounded fields, mixed Grid, Section and FormLayout  | Shared Title and root Tabs with Grid content       |
 
 Open a path with `/create`, or use Edit on any existing Post from its Index. The explicit
 horizontal example intentionally demonstrates native non-wrapping behavior. The Checkbox
@@ -562,3 +562,31 @@ manual database is required. The 020 demo is available at
 Object to check reads, list state, Related routes, cancellation, public errors and mobile scroll.
 See the [020 report](../../specs/020-resource-detail-dialogs/review.md) for qualification and limits;
 independent review and Human UI approval remain separate.
+
+## Resource UI integration (021)
+
+Core, Neutral and the Astryx build CLI are pinned to **0.7.4 stable**. No lab package or
+prototype source alias is used. The prototype is a visual reference, not the CRUD implementation.
+
+**Panel posts** at `/admin/panel-posts` reuses Post, its existing Form/policies, and the
+`RelatedTablesSeeder` scenario. Create/Edit use the side panel, View opens the read-only panel,
+and the row activates View. Open full page keeps ordinary details and Comments navigation;
+Comments demonstrates panel Create/Edit with its fixed parent. Existing Posts and Dialog
+examples retain page and Dialog presentations. Reset only through the verified browser fixture
+workflow above; the manual database is not a test target.
+
+Native Section/Card mapping has no implicit Cards. `form-grid` demonstrates an explicit Card
+and 1120px Form limit; `form-mixed/create` demonstrates `maxWidth(null)`. Other Forms default to
+720px. Main tabs belong to the header, and one HTML form owns submission from the footer.
+Details remain unrestricted in width. FormLayout directions keep native Astryx behavior.
+
+Posts exposes quick Status and Featured; Panel posts uses the existing multi-value Status
+operators. Notes exposes Deletion status, and Comments exposes Approved. Advanced search and
+quick controls share URL criteria; changing mode or selecting records does not create another
+filter state. View options remains the existing implementation.
+
+`resource-ui-integration.spec.ts` covers row/keyboard activation, resize, dirty close/replacement,
+viewport continuity, delayed/denied reads, validation/processing/success, Related parent binding,
+and quick/advanced filter equivalence. Existing Form and Dialog journeys cover the shared
+renderers. Actual qualification and environment limits are recorded in the
+[021 delivery report](../../specs/021-resource-ui-integration/review.md).

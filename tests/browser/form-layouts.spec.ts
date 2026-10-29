@@ -144,17 +144,15 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
   const shell = new AppShell(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/admin/posts/create');
-  expect((await formPage.title.boundingBox())!.width).toBeLessThanOrEqual(640);
+  expect((await formPage.title.boundingBox())!.width).toBeLessThanOrEqual(720);
   await expect(formPage.featured).toBeVisible();
-  await expect(formPage.cards).toHaveCount(1);
-  await expect(
-    formPage.cards.locator(':scope > .astryx-form-layout'),
-  ).toHaveCount(1);
+  await expect(formPage.cards).toHaveCount(0);
+  await expect(formPage.surface.locator('.astryx-form-layout')).toHaveCount(1);
   await page.goto(create);
   await shell.mode('Light');
   await expect(formPage.title).toBeVisible();
   await expect(formPage.cards.locator('.astryx-card')).toHaveCount(0);
-  await expect(formPage.surface.locator('.astryx-section')).toHaveCount(0);
+  await expect(formPage.surface.locator('.astryx-section')).toHaveCount(3);
   await expect(
     formPage.surface.locator('.astryx-form-layout > .astryx-form-layout'),
   ).toHaveCount(1);
@@ -176,27 +174,13 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     name: 'Visibility',
     exact: true,
   });
-  await expect
-    .poll(async () =>
-      Math.abs(
-        (await publishing.boundingBox())!.y -
-          (await visibility.boundingBox())!.y,
-      ),
-    )
-    .toBeLessThan(1);
+  // Native Section treats its first sibling's top inset differently; no CSS equalization.
+  expect((await visibility.boundingBox())!.x).toBeGreaterThan(
+    (await publishing.boundingBox())!.x,
+  );
   await expect(formPage.status).toBeVisible();
   await expect(formPage.date).toBeVisible();
   await expect(formPage.featured).toBeVisible();
-  const sectionCards = formPage.surface.locator('.astryx-grid > .astryx-card');
-  await expect(sectionCards).toHaveCount(2);
-  await expect
-    .poll(async () =>
-      Math.abs(
-        (await sectionCards.nth(0).boundingBox())!.height -
-          (await sectionCards.nth(1).boundingBox())!.height,
-      ),
-    )
-    .toBeLessThan(1);
   await expect(
     formPage.surface.locator('.astryx-grid > .astryx-field'),
   ).toHaveCount(2);
@@ -370,7 +354,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     await page.getByRole('link', { name: 'Create', exact: true }).click();
     await expect(formPage.title).toBeVisible();
     if (variant === 'field-grid') {
-      await expect(formPage.cards).toHaveCount(1);
+      await expect(formPage.cards).toHaveCount(0);
       await expect(formPage.surface.locator('.astryx-form-layout')).toHaveCount(
         0,
       );
@@ -378,11 +362,9 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
         formPage.surface.locator('.astryx-grid > .astryx-field'),
       ).toHaveCount(3);
     } else {
-      await expect(formPage.cards).toHaveCount(3);
+      await expect(formPage.cards).toHaveCount(0);
       await expect(formPage.cards.locator('.astryx-card')).toHaveCount(0);
-      await expect(
-        formPage.surface.locator('.astryx-grid > .astryx-card'),
-      ).toHaveCount(2);
+      await expect(formPage.surface.locator('.astryx-section')).toHaveCount(1);
       await expect(
         formPage.surface.locator('.astryx-grid > .astryx-field'),
       ).toHaveCount(1);
@@ -407,4 +389,29 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     });
     await shell.mode('Light');
   }
+});
+
+test('explicit Card and maxWidth affect only the Form body', async ({
+  page,
+  formPage,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/admin/posts/create');
+  const plain = await formPage.surface.boundingBox();
+  expect(plain!.width).toBeLessThanOrEqual(720);
+  await page.goto('/admin/form-grid/1/edit');
+  await expect(formPage.cards).toHaveCount(1);
+  expect((await formPage.surface.boundingBox())!.width).toBeLessThanOrEqual(
+    1120,
+  );
+  await page.goto('/admin/form-mixed/create');
+  expect((await formPage.surface.boundingBox())!.width).toBeGreaterThan(1120);
+  await expect(formPage.cards).toHaveCount(0);
+  await page.goto('/admin/form-mixed/1/edit');
+  await formPage.fillTitle('Shared title draft');
+  await formPage.openTab('Publication');
+  await expect(formPage.title).toBeVisible();
+  await expect(formPage.title).toHaveValue('Shared title draft');
+  await formPage.openTab('Content');
+  await expect(formPage.title).toHaveValue('Shared title draft');
 });

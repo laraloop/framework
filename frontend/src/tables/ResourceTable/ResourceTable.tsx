@@ -1,3 +1,4 @@
+import { useRowAction } from './useRowAction';
 import { useResourceTable } from './useResourceTable';
 import { ResourceTableContent } from './ResourceTableContent';
 import { hasRowActions } from '../columnIdentity';
@@ -32,6 +33,7 @@ export function ResourceTable({
   onAction?: (action: ActionData) => void;
   disabled: boolean;
 }) {
+  const rowAction = useRowAction(table.rowAction, disabled, onAction);
   const showActions = hasRowActions(table.rows);
   const plugins = useResourceTable({
     rows: table.rows,
@@ -47,7 +49,7 @@ export function ResourceTable({
       table={table}
       emptyState={emptyState}
       density={view.density}
-      plugins={plugins}
+      plugins={{ ...plugins, rowAction }}
       rowActions={
         showActions
           ? (item) => (

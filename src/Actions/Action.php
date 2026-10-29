@@ -82,7 +82,7 @@ class Action
 
     protected bool $confirmation = false;
 
-    private bool $resourceDialog = false;
+    private string $presentation = 'page';
 
     protected bool $skipUnauthorized = false;
 
@@ -218,17 +218,25 @@ class Action
         return $this;
     }
 
-    /** Present Table Create/Edit in a Resource Form Dialog; the default is a page. */
+    /** Present Table Create/View/Edit in a Resource Dialog; the default is a page. */
     public function dialog(bool $enabled = true): static
     {
-        $this->resourceDialog = $enabled;
+        $this->presentation = $enabled ? 'dialog' : 'page';
 
         return $this;
     }
 
-    public function opensResourceDialog(): bool
+    public function panel(bool $enabled = true): static
     {
-        return $this->resourceDialog;
+        $this->presentation = $enabled ? 'panel' : 'page';
+
+        return $this;
+    }
+
+    /** @internal Resource container selected by dialog()/panel(). */
+    public function resourcePresentation(): string
+    {
+        return $this->presentation;
     }
 
     public function requiresConfirmation(): static
@@ -283,8 +291,8 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
-        if ($this->resourceDialog && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || (in_array($this->navigation, ['edit', 'show'], true) && $this->group === 'Table.rowActions'))) {
-            $this->invalid('dialog() requires Table Create standalone or View/Edit row actions.');
+        if ($this->presentation !== 'page' && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || (in_array($this->navigation, ['edit', 'show'], true) && $this->group === 'Table.rowActions'))) {
+            $this->invalid('dialog()/panel() requires Table Create standalone or View/Edit row actions.');
         }
         if ($this->navigation !== null) {
             $target = $this->navigation === 'create' ? 'standalone' : 'record';

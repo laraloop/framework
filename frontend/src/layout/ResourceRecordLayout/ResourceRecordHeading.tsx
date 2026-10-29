@@ -1,6 +1,6 @@
-import { Button, Heading, HStack, Stack, StackItem } from '@astryxdesign/core';
-import { stackItem } from '@astryxdesign/core/Layout';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
+import { Button, Heading, HStack, StackItem, Icon } from '@astryxdesign/core';
+import { stackItem } from '@astryxdesign/core/Layout';
 import { Link } from '@inertiajs/react';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionList } from '../../actions/ActionList';
@@ -22,14 +22,11 @@ export function ResourceRecordHeading({
   const primary = page.actions.header.find((action) => action.primary);
   const secondary = page.actions.header.filter((action) => !action.primary);
   return (
-    <Stack direction={isMobile ? 'vertical' : 'horizontal'} gap={3}>
-      <HStack
-        width={isMobile ? '100%' : 0}
-        xstyle={stackItem({ size: 'fill' })}
-      >
+    <HStack gap={3} vAlign="center">
+      <HStack width={0} xstyle={stackItem({ size: 'fill' })}>
         <Heading
           level={1}
-          maxLines={2}
+          maxLines={1}
           tabIndex={-1}
           data-action-focus-fallback
         >
@@ -37,8 +34,10 @@ export function ResourceRecordHeading({
         </Heading>
       </HStack>
       <HStack
-        width={isMobile ? '100%' : 0}
-        xstyle={stackItem({ size: 'fill' })}
+        width={secondary.length ? (isMobile ? '70%' : 0) : undefined}
+        xstyle={stackItem({
+          size: secondary.length && !isMobile ? 'fill' : 'static',
+        })}
         gap={2}
         vAlign="center"
         role="group"
@@ -47,6 +46,11 @@ export function ResourceRecordHeading({
         <StackItem as={HStack} size="static">
           <Button
             label={page.links.back?.label ?? page.ui.index}
+            isIconOnly={isMobile}
+            icon={isMobile ? <Icon icon="chevronLeft" /> : undefined}
+            tooltip={
+              isMobile ? (page.links.back?.label ?? page.ui.index) : undefined
+            }
             href={page.links.back?.url ?? page.links.index}
             as={Link}
             variant="secondary"
@@ -72,6 +76,6 @@ export function ResourceRecordHeading({
           </StackItem>
         )}
       </HStack>
-    </Stack>
+    </HStack>
   );
 }

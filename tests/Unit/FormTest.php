@@ -12,6 +12,7 @@ use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Layouts\Card;
 use Laraloop\Layouts\FormLayout;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
@@ -22,6 +23,29 @@ use Laraloop\Tests\TestCase;
 
 class FormTest extends TestCase
 {
+    public function test_card_collects_fields_and_max_width_is_shared_by_every_form(): void
+    {
+        $context = new FormContext('edit', new Post);
+        $field = Text::make('title')->rules(['required']);
+        $form = Form::make()->schema([Card::make()->schema([Grid::make()->schema([$field])])]);
+        $this->assertSame([$field], $form->fields($context));
+        $this->assertSame(720, $form->toData($context)->toArray()['maxWidth']);
+        $this->assertNull($form->maxWidth(null)->toData($context)->maxWidth);
+        $this->assertSame(1120, $form->maxWidth(1120)->toData($context)->maxWidth);
+        $this->assertSame(['kind' => 'card', 'label' => null, 'description' => null], array_intersect_key($form->toData($context)->schema[0], array_flip(['kind', 'label', 'description'])));
+        $form->fill($context, $form->validate($context, ['title' => 'Saved', 'foreign' => 'ignored']));
+        $this->assertSame('Saved', $context->record->title);
+        $this->assertSame([], Form::make()->schema([Card::make()->schema([Text::make('only')->onlyOnCreate()])])->toData($context)->schema);
+        foreach ([0, -1] as $width) {
+            try {
+                Form::make()->maxWidth($width);
+                $this->fail('Invalid width accepted');
+            } catch (InvalidArgumentException $error) {
+                $this->assertStringContainsString('maxWidth', $error->getMessage());
+            }
+        }
+    }
+
     public function test_actions_are_rejected_outside_edit_even_without_serialization(): void
     {
         $form = Form::make()->actions([Action::make('nested')->action(fn () => null)]);
@@ -99,6 +123,10 @@ class FormTest extends TestCase
             [Tabs::make('outer')->schema([Tab::make('tab')->schema([Section::make('s')->schema([Tabs::make('inner')])])])],
             [Tabs::make('tabs')->schema([Tab::make('same'), Tab::make('same')])],
             [Tabs::make('tabs')->schema([Tab::make('a')->schema([Text::make('title')->onlyOnCreate()]), Tab::make('b')->schema([Text::make('title')->onlyOnEdit()])])],
+            [Card::make()->schema([Tabs::make('nested')])],
+            [Grid::make()->schema([Tabs::make('nested')])],
+            [Section::make('wrapper')->schema([Tabs::make('nested')])],
+            [Tabs::make('first'), Tabs::make('second')],
             [new \stdClass],
         ];
         foreach ($cases as $nodes) {
