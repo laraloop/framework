@@ -21,9 +21,6 @@ class Comment extends Model
     protected static function booted(): void
     {
         static::creating(function (Comment $comment): void {
-            if ($comment->getAttribute('user_id') === null) {
-                $comment->setAttribute('user_id', auth()->id());
-            }
             if ($comment->getAttribute('slug') === null) {
                 $comment->setAttribute('slug', (string) Str::uuid());
             }

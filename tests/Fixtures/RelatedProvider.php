@@ -15,6 +15,7 @@ class RelatedProvider extends ServiceProvider
         RelatedResource::$bulk = [];
         RelatedResource::$detail = RelatedResource::$edit = null;
         RelatedResource::$editFactory = null;
+        RelatedResource::$beforeSaving = RelatedResource::$afterSaving = null;
         Gate::policy(LookupComment::class, LookupPolicy::class);
         Gate::policy(SoftRelatedComment::class, LookupPolicy::class);
         $panels->register(RelatedPanel::make());

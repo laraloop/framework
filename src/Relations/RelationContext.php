@@ -59,9 +59,9 @@ final readonly class RelationContext
         return $this->relationship->make();
     }
 
-    public function save(Model $record): void
+    public function save(Model $record): bool
     {
-        $this->relationship->save($record);
+        return $this->relationship->save($record) !== false;
     }
 
     /** @param array<string, mixed> $extra */

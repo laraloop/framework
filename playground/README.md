@@ -403,7 +403,8 @@ executed checks, manual additions and independent/UI review status.
 
 Comments now has Create/Edit page actions and a structured form with Content and Post tabs.
 The Post Typeahead searches published posts within the current user's registered Post scope,
-showing the title and publication status. The host assigns Comment ownership and a UUID slug
+showing the title and publication status. CommentResource assigns the authenticated owner in Create through `beforeSave()` and preserves it
+in Edit. Its `afterSave()` logs only the Comment ID and operation. The model generates a UUID slug
 on creation; those attributes and moderation flags are not editable form inputs.
 
 Open `/admin/comments/create`, enter a comment, select a published post and save. Edit shows

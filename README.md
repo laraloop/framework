@@ -426,6 +426,57 @@ invalid control, and resynchronizes with server-confirmed values after success. 
 registration, operation or record creates a distinct form instance. Astryx owns native DateInput
 draft behavior; there is no general client validator or blur coordinator.
 
+### Resource save hooks
+
+Override either hook on the Resource when a rule belongs specifically to its admin Create/Edit
+flow. No declaration is required on Form or ResourceConfiguration:
+
+```php
+use Illuminate\Support\Facades\Log;
+use Laraloop\Forms\FormContext;
+
+public function beforeSave(FormContext $context): void
+{
+    if ($context->operation === 'create') {
+        $user = $context->request?->user() ?? throw new \LogicException('Comment creation requires an authenticated request.');
+        $context->record?->setAttribute('user_id', $user->getAuthIdentifier());
+    }
+}
+
+public function afterSave(FormContext $context): void
+{
+    Log::info('Comment saved from Laraloop', [
+        'comment_id' => $context->record?->getKey(),
+        'operation' => $context->operation,
+    ]);
+}
+```
+
+The controller authorizes the request, validates the Form and fills its participating Fields,
+then calls `beforeSave()`, persists with Eloquent, calls `afterSave()` only on success, and
+returns the existing response. Both hooks receive the same `FormContext` and model used by the
+Form. CRUD supplies `operation` (`create`/`edit`), `record`, `request`, `panel` and `resource`;
+`relation` is present only for Related. The context type also serves other uses with nullable
+members, but these hooks run only in CRUD. The record has its identifier in `afterSave()`.
+
+Set server-owned attributes directly in `beforeSave()`, without exposing a Field. Host code
+is responsible for those values: they are not automatically revalidated. Do not call `save()`
+from the hook to complete the ordinary Form write. Related still saves through the native
+Eloquent relationship, which imposes the parent; existing BelongsTo and access checks remain.
+
+Invalid input or denied access runs neither hook. A `ValidationException` from validation,
+fill or `beforeSave()` uses the existing `laraloopResource` error bag. Other exceptions propagate.
+Eloquent returning `false` (for example, an event cancelling persistence) raises a
+`RuntimeException` before followup or success. A successful unchanged Edit still runs both hooks.
+
+`afterSave()` is **not afterCommit**. It runs after Eloquent returns, potentially inside an
+external transaction; its failure propagates without an automatic rollback or retry. It does
+not refresh the model or save any further changes. Each hook runs once at its step in a request,
+not once across repeated requests. Reads, custom Action callbacks and model writes outside
+Resource CRUD do not invoke them. Use Eloquent events for rules that apply everywhere: the
+Playground keeps Comment's UUID default on the model and assigns its authenticated owner only
+in the Resource. External writers and seeders supply their own owner explicitly.
+
 ## BelongsTo fields
 
 Resource Create/Edit forms can select a single related record using native Astryx Typeahead:

@@ -8,6 +8,7 @@ use App\Laraloop\Actions\CommentActions;
 use App\Laraloop\Actions\PrefixComment;
 use App\Models\Comment;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Log;
 use Laraloop\Actions\Action;
 use Laraloop\Actions\CreateAction;
 use Laraloop\Actions\DeleteAction;
@@ -73,6 +74,22 @@ class CommentResource extends Resource
             PrefixComment::make(),
             CommentActions::approve(),
         ])->schema([TextEntry::make('body')->label(__('Comment')), DateEntry::make('created_at')->label(__('Created on')), BooleanEntry::make('approved')->label(__('Approved'))]);
+    }
+
+    public function beforeSave(FormContext $context): void
+    {
+        if ($context->operation === 'create') {
+            $user = $context->request?->user() ?? throw new \LogicException('Comment creation requires an authenticated request.');
+            $context->record?->setAttribute('user_id', $user->getAuthIdentifier());
+        }
+    }
+
+    public function afterSave(FormContext $context): void
+    {
+        Log::info('Comment saved from Laraloop', [
+            'comment_id' => $context->record?->getKey(),
+            'operation' => $context->operation,
+        ]);
     }
 
     public function form(FormContext $context): Form

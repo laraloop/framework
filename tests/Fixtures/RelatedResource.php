@@ -25,6 +25,24 @@ class RelatedResource extends LookupResource
 
     public static ?Closure $editFactory = null;
 
+    public static ?Closure $beforeSaving = null;
+
+    public static ?Closure $afterSaving = null;
+
+    public function beforeSave(FormContext $context): void
+    {
+        if (self::$beforeSaving !== null) {
+            (self::$beforeSaving)($context);
+        }
+    }
+
+    public function afterSave(FormContext $context): void
+    {
+        if (self::$afterSaving !== null) {
+            (self::$afterSaving)($context);
+        }
+    }
+
     public function table(): Table
     {
         return parent::table()->standaloneActions(self::$standalone ?? [CreateAction::make()])->rowActions(self::$rows ?? [ViewAction::make(), EditAction::make()])->bulkActions(self::$bulk);

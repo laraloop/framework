@@ -19,6 +19,7 @@ use Laraloop\Panels\Panel;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
+use RuntimeException;
 
 final class ResourceController
 {
@@ -157,17 +158,21 @@ final class ResourceController
         $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
         try {
             $validated = $form->validate($context, $input);
+            $form->fill($context, $validated);
+            $config->resource->beforeSave($context);
         } catch (ValidationException $exception) {
             throw $exception->errorBag('laraloopResource');
         }
-        $form->fill($context, $validated);
+        $saved = $relation !== null ? $relation->save($record) : $record->save();
+        if (! $saved) {
+            throw new RuntimeException('Resource persistence was cancelled.');
+        }
+        $config->resource->afterSave($context);
         if ($relation !== null) {
-            $relation->save($record);
             Notification::make(__('Saved'))->success()->toast();
 
             return redirect($relation->url('index'));
         }
-        $record->save();
         $canEdit = $operation === 'edit' || $this->access->allows('update', $record);
 
         return redirect($this->context->url($panel, $config, $canEdit ? 'edit' : 'index', $canEdit ? $record : null));

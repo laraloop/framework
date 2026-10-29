@@ -80,6 +80,20 @@ abstract class Resource
 
     abstract public function detail(): Detail;
 
+    /**
+     * Prepare the filled record before CRUD persistence (create/edit, ordinary or Related).
+     * The context has record, request, panel and resource; relation is present only for Related.
+     * Mutate the record without saving it. Changes are not automatically revalidated.
+     */
+    public function beforeSave(FormContext $context): void {}
+
+    /**
+     * Runs once after successful CRUD persistence, with the same context and saved record.
+     * This is not afterCommit; errors propagate without automatic rollback or retry.
+     * Changes made here are not automatically saved.
+     */
+    public function afterSave(FormContext $context): void {}
+
     public function createForm(FormContext $context): Form
     {
         return $this->form($context);
