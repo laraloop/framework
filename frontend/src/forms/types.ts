@@ -74,3 +74,11 @@ export type BelongsToProps = {
   maxMenuItems: number;
   hasEntriesOnFocus: boolean;
 };
+
+export type ResourceFormDialogData = {
+  formKey: string;
+  operation: 'create' | 'edit';
+  title: string;
+  form: FormData;
+  submit: { method: 'post' | 'patch'; url: string };
+};

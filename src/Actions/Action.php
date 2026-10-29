@@ -82,6 +82,8 @@ class Action
 
     protected bool $confirmation = false;
 
+    private bool $resourceDialog = false;
+
     protected bool $skipUnauthorized = false;
 
     protected bool $disabledUnauthorized = false;
@@ -216,6 +218,19 @@ class Action
         return $this;
     }
 
+    /** Present Table Create/Edit in a Resource Form Dialog; the default is a page. */
+    public function dialog(bool $enabled = true): static
+    {
+        $this->resourceDialog = $enabled;
+
+        return $this;
+    }
+
+    public function opensResourceDialog(): bool
+    {
+        return $this->resourceDialog;
+    }
+
     public function requiresConfirmation(): static
     {
         $this->confirmation = true;
@@ -268,6 +283,9 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
+        if ($this->resourceDialog && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || ($this->navigation === 'edit' && $this->group === 'Table.rowActions'))) {
+            $this->invalid('dialog() requires Table Create standalone or Edit row actions.');
+        }
         if ($this->navigation !== null) {
             $target = $this->navigation === 'create' ? 'standalone' : 'record';
             if ($this->callback !== null || $this->url !== null || $this->target !== $target) {
@@ -463,7 +481,7 @@ class Action
     }
 
     /** @return array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null */
-    public function dialog(?Model $record = null, ?bool $hasForm = null, ?string $label = null): ?array
+    public function dialogData(?Model $record = null, ?bool $hasForm = null, ?string $label = null): ?array
     {
         if (! ($hasForm ?? $this->hasForm()) && ! $this->confirmation) {
             return null;

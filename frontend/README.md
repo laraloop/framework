@@ -108,6 +108,27 @@ that active response callback. Closing/superseding a preparation cancels it and 
 responses. No submission is triggered by a render effect, and no empty Form is fabricated.
 See the [PHP action API](../README.md#resource-actions) for permissions and execution semantics.
 
+## Resource Form Dialogs
+
+The PHP Table opt-in `CreateAction::make()->dialog()` / `EditAction::make()->dialog()` emits
+`ActionData.behavior = { kind: 'resource-form', formUrl }`. Buttons and overflow items use the
+same Table action owner; the interaction is separate from command parameters and never invents
+an `ActionInvocation`. Page presentation remains the default.
+
+The local `forms/ResourceFormDialog/` components load and submit JSON with Inertia `useHttp`,
+reusing FormSchema, registries and useFormLayout. The server supplies the authorized Form,
+operation, Resource title and submit URL/method. Only the Form and Save/Cancel appear; Edit
+header actions are not mounted. A native Astryx Dialog with Layout/LayoutContent owns scrolling.
+Pending reads are cancelled on close, late responses are ignored, and a pending write blocks
+close/repeated submission. There is no parallel form store or provider.
+
+On confirmed JSON success the existing action owner closes and clears Table selection, then
+one `router.reload()` refreshes the current page and delivers its existing flash feedback.
+Index and Related use the same flow; criteria stay in the current page URL. A failed reload
+never repeats the write. Validation errors remain in useHttp and reveal the affected tab;
+other failures use public banners. See the [PHP guide](../README.md#resource-forms-in-dialog)
+for authorization, hook and error boundaries.
+
 ## Persistent shell and Index view
 
 Resource navigation resolves its optional PHP `icon()` through the same `theme.icons` catalog.

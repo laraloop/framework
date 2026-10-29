@@ -1,0 +1,32 @@
+import type { Page } from '@playwright/test';
+
+export class ResourceFormDialog {
+  constructor(readonly page: Page) {}
+  get root() {
+    return this.page.getByRole('dialog').or(this.page.getByRole('alertdialog'));
+  }
+  get saveButton() {
+    return this.root.getByRole('button', { name: 'Save', exact: true });
+  }
+  get cancelButton() {
+    return this.root.getByRole('button', { name: 'Cancel', exact: true });
+  }
+  field(label: string) {
+    return this.root.getByRole('textbox', { name: label, exact: true });
+  }
+  tab(label: string) {
+    return this.root.getByRole('tab', { name: new RegExp(`^${label}(?::|$)`) });
+  }
+  async openTab(label: string) {
+    await this.tab(label).click();
+  }
+  async fill(label: string, value: string) {
+    await this.field(label).fill(value);
+  }
+  async save() {
+    await this.saveButton.click();
+  }
+  async cancel() {
+    await this.cancelButton.click();
+  }
+}

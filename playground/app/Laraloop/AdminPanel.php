@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Laraloop;
 
+use App\Laraloop\FormExamples\DialogCommentResource;
+use App\Laraloop\FormExamples\DialogPostResource;
 use App\Laraloop\FormExamples\GridPostResource;
 use App\Laraloop\FormExamples\HorizontalLabelsPostResource;
 use App\Laraloop\FormExamples\HorizontalPostResource;
@@ -36,6 +38,8 @@ class AdminPanel extends Panel
             NoteResource::make()->query($scope),
             CommentResource::make('moderation')->query($scope)->indexQuery(fn ($query) => $query->where('approved', false)),
             AttachmentResource::make()->query($scope),
+            DialogPostResource::make()->query($scope),
+            DialogCommentResource::make()->query($scope),
             SectionPostResource::make()->query($scope),
             VerticalPostResource::make()->query($scope),
             HorizontalPostResource::make()->query($scope),

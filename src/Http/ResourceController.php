@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Http;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +21,8 @@ use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Throwable;
 
 final class ResourceController
 {
@@ -85,7 +88,7 @@ final class ResourceController
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): HttpResponse
     {
         [$panel, $config, $relation] = $this->resolve($request);
         $this->access->authorize('create', $config->resource->model());
@@ -93,7 +96,7 @@ final class ResourceController
         return $this->formPage($request, $panel, $config, $relation?->make() ?? new ($config->resource->model()), 'create', $relation);
     }
 
-    public function edit(Request $request): Response
+    public function edit(Request $request): HttpResponse
     {
         [$panel, $config, $relation] = $this->resolve($request);
 
@@ -111,12 +114,24 @@ final class ResourceController
         return $form;
     }
 
-    private function formPage(Request $request, Panel $panel, ResourceConfiguration $config, Model $record, string $operation, ?RelationContext $relation = null): Response
+    private function formPage(Request $request, Panel $panel, ResourceConfiguration $config, Model $record, string $operation, ?RelationContext $relation = null): HttpResponse
     {
         $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
         $form = $this->form($config, $context);
         $submit = $operation === 'create' ? 'store' : 'update';
         $subject = $operation === 'create' ? null : $record;
+        $data = [
+            'formKey' => $panel->key().'|'.$config->key().'|'.($relation === null ? '' : $relation->formKey().'|').$operation.'|'.$record->getRouteKey(),
+            'operation' => $operation,
+            'form' => $form->toData($context)->toArray(),
+            'submit' => ['method' => $operation === 'create' ? 'post' : 'patch', 'url' => $relation?->url($submit, $subject) ?? $this->context->url($panel, $config, $submit, $subject)],
+        ];
+        if ($this->isJsonForm($request)) {
+            return response()->json([
+                ...$data,
+                'title' => ($operation === 'create' ? __('Create') : __('Edit')).' · '.$config->resource->label(),
+            ])->setVary(['Accept', 'X-Inertia']);
+        }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
         if ($relation !== null) {
             $links['back'] = $relation->back();
@@ -124,57 +139,77 @@ final class ResourceController
 
         return Inertia::render('ResourceForm', [
             ...$this->pages->forResource($panel, $config),
-            'formKey' => $panel->key().'|'.$config->key().'|'.($relation === null ? '' : $relation->formKey().'|').$operation.'|'.$record->getRouteKey(),
-            'operation' => $operation,
+            ...$data,
             'recordKey' => $record->exists ? (string) $record->getRouteKey() : null,
-            'form' => $form->toData($context)->toArray(),
-            'submit' => ['method' => $operation === 'create' ? 'post' : 'patch', 'url' => $relation?->url($submit, $subject) ?? $this->context->url($panel, $config, $submit, $subject)],
             'links' => $links,
             'actions' => $operation === 'edit' ? ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($form->getActions($context), $panel, $config, $record, $relation)), 'bulk' => []] : ['header' => [], 'bulk' => []],
-        ]);
+        ])->toResponse($request)->setVary(['Accept', 'X-Inertia']);
     }
 
-    public function store(Request $request): RedirectResponse
+    private function isJsonForm(Request $request): bool
+    {
+        return $request->wantsJson() && ! $request->header('X-Inertia');
+    }
+
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         return $this->save($request, 'create');
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request): RedirectResponse|JsonResponse
     {
         return $this->save($request, 'edit');
     }
 
-    private function save(Request $request, string $operation): RedirectResponse
+    private function save(Request $request, string $operation): RedirectResponse|JsonResponse
     {
-        [$panel, $config, $relation] = $this->resolve($request);
-        if ($operation === 'create') {
-            $this->access->authorize('create', $config->resource->model());
-            $record = $relation?->make() ?? new ($config->resource->model());
-        } else {
-            $record = $this->record($request, $config, 'update', $relation);
-        }
-        $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
-        $form = $this->form($config, $context);
-        $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
+        $json = $this->isJsonForm($request);
+        $flash = $json ? Inertia::getFlashed() : [];
         try {
-            $validated = $form->validate($context, $input);
-            $form->fill($context, $validated);
-            $config->resource->beforeSave($context);
-        } catch (ValidationException $exception) {
-            throw $exception->errorBag('laraloopResource');
+            [$panel, $config, $relation] = $this->resolve($request);
+            if ($operation === 'create') {
+                $this->access->authorize('create', $config->resource->model());
+                $record = $relation?->make() ?? new ($config->resource->model());
+            } else {
+                $record = $this->record($request, $config, 'update', $relation);
+            }
+            $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
+            $form = $this->form($config, $context);
+            $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
+            try {
+                $validated = $form->validate($context, $input);
+                $form->fill($context, $validated);
+                $config->resource->beforeSave($context);
+            } catch (ValidationException $exception) {
+                throw $exception->errorBag('laraloopResource');
+            }
+            $saved = $relation !== null ? $relation->save($record) : $record->save();
+            if (! $saved) {
+                throw new RuntimeException('Resource persistence was cancelled.');
+            }
+            $config->resource->afterSave($context);
+        } catch (Throwable $exception) {
+            if ($json) {
+                // A failed JSON request must not leave its hook notifications for the next visit.
+                Inertia::pullFlashed();
+                Inertia::flash($flash);
+            }
+            throw $exception;
         }
-        $saved = $relation !== null ? $relation->save($record) : $record->save();
-        if (! $saved) {
-            throw new RuntimeException('Resource persistence was cancelled.');
+        if ($json) {
+            if (! isset(Inertia::getFlashed()['laraloop']['toast'])) {
+                Notification::make(__('Saved'))->success()->toast();
+            }
+
+            return response()->json(['saved' => true])->setVary(['Accept', 'X-Inertia']);
         }
-        $config->resource->afterSave($context);
         if ($relation !== null) {
             Notification::make(__('Saved'))->success()->toast();
 
-            return redirect($relation->url('index'));
+            return redirect($relation->url('index'))->setVary(['Accept', 'X-Inertia']);
         }
         $canEdit = $operation === 'edit' || $this->access->allows('update', $record);
 
-        return redirect($this->context->url($panel, $config, $canEdit ? 'edit' : 'index', $canEdit ? $record : null));
+        return redirect($this->context->url($panel, $config, $canEdit ? 'edit' : 'index', $canEdit ? $record : null))->setVary(['Accept', 'X-Inertia']);
     }
 }

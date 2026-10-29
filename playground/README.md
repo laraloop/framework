@@ -515,3 +515,31 @@ inherit the child Index-only query, and cannot reach another parent.
 Desktop keeps parent tabs, Related header and pagination visible while the table body scrolls;
 mobile scrolls the whole page below the AppShell topnav. Qualification and review status are in the
 [016 report](../../specs/016-related-record-actions/review.md). UI Human approval remains separate.
+
+## Resource Forms in Dialog
+
+The dedicated **Dialog posts** (`/admin/form-dialog-posts`) and **Dialog comments**
+(`/admin/form-dialog-comments`) Resources demonstrate the Table opt-in without changing the
+ordinary Posts/Comments page flows. They reuse those models and Form definitions; Dialog posts
+adds Content/Publication tabs and a longer publication layout for scroll checks. Its Edit action
+also appears in the row overflow. Dialog comments exercises the native Post Typeahead.
+
+For an isolated demo use the existing `RelatedTablesSeeder` through the verified browser fixture,
+never the manual database. The 019 delivery leaves this scenario at
+[preview 8011](http://127.0.0.1:8011/admin/form-dialog-posts); sign in with
+`editor@example.test` / `password`. To restart the isolated server without resetting data:
+
+```sh
+node tests/browser/server.mjs
+```
+
+Create a Post, reopen Edit, change tabs and cancel. On **Dialog comments**, submit a body without
+a Post to reveal the invalid Post tab, then search for **Related review A** in the Typeahead and
+save. On **Dialog posts**, open **Related review A → Comments**: Create/Edit use the same dialog,
+with the parent fixed and the current tab/query preserved. The ordinary `/admin/posts/create`
+and direct Edit URLs still render full pages with their configured header actions.
+
+`resource-form-dialogs.spec.ts` reuses the Laravel scenario and adds a small ResourceFormDialog
+Page Object. It covers CRUD/feedback, tab validation, Typeahead, Related selection/context,
+late preparation, blocked duplicate writes, public failures and native mobile scroll.
+Coordinate reuse of an active 8011 demo before running fixture resets.

@@ -172,6 +172,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                           primary ? (
                             <ActionButton
                               action={primary}
+                              onAction={actions.open}
                               disabled={busy || !page.tableQuery.valid}
                               primary
                             />
@@ -181,6 +182,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                           !compact && (
                             <ActionList
                               actions={standalone}
+                              onAction={actions.open}
                               disabled={busy || !page.tableQuery.valid}
                               moreLabel={page.ui.more}
                               align="end"
@@ -216,6 +218,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                         <VStack gap={2}>
                           <TableToolbar
                             standalone={standalone}
+                            onAction={actions.open}
                             compact={compact}
                             disabled={busy || !page.tableQuery.valid}
                             ui={page.ui}

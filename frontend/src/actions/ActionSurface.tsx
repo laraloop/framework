@@ -1,3 +1,4 @@
+import { ResourceFormDialog } from '../forms/ResourceFormDialog/ResourceFormDialog';
 import { AlertDialog } from '@astryxdesign/core';
 import { ActionDialog } from './ActionDialog/ActionDialog';
 import { selectionSummary } from './selection';
@@ -13,8 +14,21 @@ export function ActionSurface({
   ui: PageProps['ui'];
   originUrl: string;
 }) {
-  const { active, processing, close, success, submit, setParameterProcessing } =
+  const { processing, close, success, submit, setParameterProcessing } =
     actions;
+  if (actions.active?.kind === 'resource-form')
+    return (
+      <ResourceFormDialog
+        key={actions.active.action.behavior.formUrl}
+        formUrl={actions.active.action.behavior.formUrl}
+        ui={ui}
+        originUrl={originUrl}
+        onClose={close}
+        onSuccess={success}
+        onProcessing={setParameterProcessing}
+      />
+    );
+  const active = actions.active?.context;
   const dialog = active?.action.behavior.dialog;
   return active?.action.behavior.formUrl ? (
     <ActionDialog

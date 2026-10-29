@@ -360,7 +360,8 @@ The payload has `schema` and flat `values`, with no `fields` alias. Field nodes 
 to the existing FieldData; containers have their own `kind` and nested `schema`. Layout does
 not prefix input or error names. Custom field renderers retain the same contract.
 
-Resource and Action forms share the same composer and one Inertia `useForm` per instance.
+Resource and Action forms share the same composer. Page and Action parameter Forms use
+Inertia `useForm`; Resource Forms in Dialog use `useHttp` for their JSON transport.
 Tabs are local, keep inactive controls mounted but hidden, and make no request when changed.
 After each failed submission, the first field error in schema order opens its tab and receives
 focus. Error dots derive from the existing errors; manual tab changes remain free afterward.
@@ -425,6 +426,45 @@ CRUD validation uses normal Laravel/Inertia redirects and the `laraloopResource`
 invalid control, and resynchronizes with server-confirmed values after success. Switching panel,
 registration, operation or record creates a distinct form instance. Astryx owns native DateInput
 draft behavior; there is no general client validator or blur coordinator.
+
+### Resource Forms in Dialog
+
+Create and Edit open a page by default. Opt in on the Table action:
+
+```php
+Table::make()
+    ->standaloneActions([CreateAction::make()->dialog()])
+    ->rowActions([ViewAction::make(), EditAction::make()->dialog()]);
+```
+
+`dialog(false)` restores the page presentation. It is supported only for Create in
+`Table::standaloneActions()` and Edit in `Table::rowActions()`, including HasMany tables.
+View, Detail/Form header actions, bulk actions and arbitrary URL/command actions reject this
+option. Labels, icons, primary status and permissions keep their existing behavior.
+
+Declare the Form once with `form()`, `createForm()` or `editForm()`. The Dialog reuses its
+fields, layouts, tab error handling and custom renderers, with Save and Cancel only. Actions
+configured on the Edit Form remain on the full page. Typeahead and Select keep native popovers;
+there are no nested CRUD dialogs, dirty guards or inline BelongsTo creation.
+
+The existing Create/Edit and store/update routes negotiate JSON for `Accept: application/json`
+without `X-Inertia`. Direct links and Inertia page visits keep the original page/redirect flow.
+JSON preparation is authorized; saving repeats the same authorization, query, validation,
+Related parent/BelongsTo checks and `beforeSave`/`afterSave` cycle. The UI option does not grant
+access or create an ActionRunner command.
+
+Only a JSON `{ "saved": true }` response closes the Dialog, clears Table selection and reloads
+the current Index or Related tab once through Inertia. URL, filters, sort and pagination stay
+with that page; Create/Edit URLs do not carry return criteria. The existing page feedback
+consumes server notifications, defaulting to Saved when the successful request has no toast.
+A failed write leaves no success notification from that request. Reload failure never resends
+an already successful write.
+
+Validation keeps values and reveals the first invalid tab. Other errors use a public Banner;
+a session error offers document navigation to sign in again. A save error can follow a completed
+write (for example an `afterSave` exception), so there is no automatic retry. Cancel/Escape
+close without saving; closing during submission is blocked and duplicate submissions are ignored.
+The Dialog uses native Astryx sizing and scrolling, with an internal 800px desktop width.
 
 ### Resource save hooks
 

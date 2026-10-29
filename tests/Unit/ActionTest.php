@@ -35,10 +35,10 @@ class ActionTest extends TestCase
             $this->assertSame($label, $action->presentation($record)['label']);
             $this->assertSame($icon, $action->iconName($record));
             $this->assertSame($ability, $action->ability($record));
-            $this->assertSame($label, $action->dialog($record)['confirmLabel']);
+            $this->assertSame($label, $action->dialogData($record)['confirmLabel']);
         }
         $this->assertFalse($action->usesDefaultAuthorization());
-        $this->assertSame('Override', $action->dialogTitle('Override')->dialog($first)['title']);
+        $this->assertSame('Override', $action->dialogTitle('Override')->dialogData($first)['title']);
     }
 
     public function test_dynamic_combinations_and_resolved_types_are_validated(): void
@@ -125,7 +125,7 @@ class ActionTest extends TestCase
         $generic = Action::make('create')->action(fn () => null);
         $this->assertSame('runAction', $generic->ability());
         $this->assertSame('runDestructiveAction', $generic->destructive()->ability());
-        $this->assertNotNull($generic->dialog());
+        $this->assertNotNull($generic->dialogData());
         $this->assertSame('publish', $generic->authorize('publish')->ability());
         $this->expectException(InvalidArgumentException::class);
         Action::make('bad/name');
@@ -158,7 +158,7 @@ class ActionTest extends TestCase
                 $action = array_values(Action::definitions([$class::make()], $group, new DeletionRecord))[0];
                 $this->assertSame($ability, $action->ability());
                 $this->assertFalse($action->usesDefaultAuthorization());
-                $this->assertNotNull($action->dialog());
+                $this->assertNotNull($action->dialogData());
             }
             foreach ([$class::make()->authorize('update'), $class::make()->url('/'), $class::make()->action(fn () => null), $class::make()->form(Form::make())] as $invalid) {
                 try {

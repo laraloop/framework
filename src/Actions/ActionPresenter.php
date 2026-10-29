@@ -37,9 +37,14 @@ final class ActionPresenter
             $presentation = $action->presentation($record);
             // Record Forms are definitions only here; values and fields are prepared on demand.
             $hasForm = $record !== null ? $action->parameterForm($record) !== null : $action->hasForm();
-            $behavior = $action->isLink()
-                ? ['kind' => 'link', 'url' => $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record)), 'visit' => $action->navigation() === null ? 'document' : 'inertia']
-                : ['kind' => 'command', 'formUrl' => $hasForm ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialog($record, $hasForm, $presentation['label'])];
+            if ($action->isLink()) {
+                $url = $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record));
+                $behavior = $action->opensResourceDialog()
+                    ? ['kind' => 'resource-form', 'formUrl' => $url]
+                    : ['kind' => 'link', 'url' => $url, 'visit' => $action->navigation() === null ? 'document' : 'inertia'];
+            } else {
+                $behavior = ['kind' => 'command', 'formUrl' => $hasForm ? ($relation?->url('actions.form', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.form', action: $action->name)) : null, 'submitUrl' => ($relation?->url('actions.execute', extra: ['action' => $action->name]) ?? $this->context->url($panel, $config, 'actions.execute', action: $action->name)), 'dialog' => $action->dialogData($record, $hasForm, $presentation['label'])];
+            }
             $result[] = new ActionData($presentation, $behavior, $denied, $denied ? ResourceAccess::message($decision) : null, $record === null ? null : (string) $record->getRouteKey());
         }
 

@@ -34,7 +34,7 @@ final class ActionRunner
         abort_unless($action->hasForm(), 404);
         $form = $action->parameterForm($subject);
 
-        return new ActionFormData($action->name, $form?->toData(new FormContext('action'), $action->initialValues($subject)), $action->dialog($subject instanceof Model ? $subject : null, $form !== null), $excluded);
+        return new ActionFormData($action->name, $form?->toData(new FormContext('action'), $action->initialValues($subject)), $action->dialogData($subject instanceof Model ? $subject : null, $form !== null), $excluded);
     }
 
     public function execute(Request $request): RedirectResponse

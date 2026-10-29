@@ -50,6 +50,9 @@ export type PageProps = {
     retry: string;
     recoverSession: string;
     loadFailed: string;
+    formLoadFailed: string;
+    formSaveFailed: string;
+    cancel: string;
     sessionExpired: string;
     processing: string;
     selected: string;

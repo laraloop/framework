@@ -13,6 +13,7 @@ export type ActionData = {
   recordKey?: string;
   behavior:
     | { kind: 'link'; url: string; visit: 'inertia' | 'document' }
+    | { kind: 'resource-form'; formUrl: string }
     | {
         kind: 'command';
         formUrl: string | null;
@@ -62,3 +63,12 @@ export type ActiveAction = {
   };
   invocation: ActionInvocation;
 };
+
+export type ActiveInteraction =
+  | { kind: 'command'; context: ActiveAction }
+  | {
+      kind: 'resource-form';
+      action: ActionData & {
+        behavior: Extract<ActionData['behavior'], { kind: 'resource-form' }>;
+      };
+    };

@@ -11,7 +11,9 @@ export class ResourceRelationPage extends ResourceTableControls {
     });
   }
   async create() {
-    const link = this.page.getByRole('link', { name: 'Create', exact: true });
+    const link = this.page
+      .getByRole('link', { name: 'Create', exact: true })
+      .or(this.page.getByRole('button', { name: 'Create', exact: true }));
     const url = await link.getAttribute('href');
     await link.click();
     if (url) await this.page.waitForURL(url);

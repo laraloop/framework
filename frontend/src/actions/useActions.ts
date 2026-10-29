@@ -6,6 +6,7 @@ import type {
   ActionFormData,
   ActionOrigin,
   ActiveAction,
+  ActiveInteraction,
   BulkSelection,
 } from './types';
 
@@ -18,7 +19,7 @@ export function useActions({
   selection?: BulkSelection;
   onSuccess?: () => void;
 }) {
-  const [active, setActive] = useState<ActiveAction | null>(null);
+  const [active, setActive] = useState<ActiveInteraction | null>(null);
   const current = useRef<ActiveAction | null>(null);
   const [parameterProcessing, setParameterProcessing] = useState(false);
   const direct = useForm<Record<string, FieldValue>>({});
@@ -26,6 +27,7 @@ export function useActions({
   const close = () => {
     current.current = null;
     setActive(null);
+    setParameterProcessing(false);
     requestAnimationFrame(() => {
       if (!document.activeElement || document.activeElement === document.body)
         document
@@ -66,17 +68,20 @@ export function useActions({
     };
     // Consume this preparation once, in its response callback, never in a render effect.
     current.current = prepared.dialog ? next : null;
-    setActive(prepared.dialog ? next : null);
+    setActive(prepared.dialog ? { kind: 'command', context: next } : null);
     if (!prepared.dialog) submit(next);
   };
   const open = (action: ActionData) => {
-    if (
-      action.disabled ||
-      processing ||
-      !origin ||
-      action.behavior.kind !== 'command'
-    )
+    if (action.disabled || processing || active) return;
+    if (action.behavior.kind === 'resource-form') {
+      direct.clearErrors();
+      setActive({
+        kind: 'resource-form',
+        action: { ...action, behavior: action.behavior },
+      });
       return;
+    }
+    if (!origin || action.behavior.kind !== 'command') return;
     const target =
       action.target === 'bulk'
         ? selection
@@ -94,7 +99,7 @@ export function useActions({
       invocation: { target, origin },
     };
     current.current = context;
-    if (action.behavior.dialog) setActive(context);
+    if (action.behavior.dialog) setActive({ kind: 'command', context });
     else submit(context);
   };
   return {

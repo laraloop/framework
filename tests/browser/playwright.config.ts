@@ -3,6 +3,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: [
     'foundation.spec.ts',
+    'resource-form-dialogs.spec.ts',
     'form-layouts.spec.ts',
     'belongs-to.spec.ts',
     'hasmany-actions.spec.ts',
