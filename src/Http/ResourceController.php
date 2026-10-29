@@ -76,16 +76,24 @@ final class ResourceController
         return Inertia::render('ResourceIndex', [...$this->pages->forResource($panel, $config), 'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(), 'links' => $links, 'actions' => ['header' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($standaloneActions, $panel, $config)), 'bulk' => array_map(fn (ActionData $action) => $action->toArray(), $this->actions->present($bulkActions, $panel, $config))]]);
     }
 
-    public function show(Request $request): Response
+    public function show(Request $request): HttpResponse
     {
         [$panel, $config, $relation] = $this->resolve($request);
         $record = $this->record($request, $config, 'view', $relation);
         $detail = $config->resource->detail();
 
+        $data = $detail->toData($record)->toArray();
+        if ($this->isJsonResource($request)) {
+            return response()->json([
+                'title' => $config->resource->label().' · #'.$record->getRouteKey(),
+                'detail' => $data,
+            ])->setVary(['Accept', 'X-Inertia']);
+        }
+
         return Inertia::render('ResourceDetail', [
             ...$this->records->forRecord($panel, $config, $record, $detail, $relation === null ? $config->resource->relationDefinitions() : [], origin: $relation),
-            'detail' => $detail->toData($record)->toArray(),
-        ]);
+            'detail' => $data,
+        ])->toResponse($request)->setVary(['Accept', 'X-Inertia']);
     }
 
     public function create(Request $request): HttpResponse
@@ -126,7 +134,7 @@ final class ResourceController
             'form' => $form->toData($context)->toArray(),
             'submit' => ['method' => $operation === 'create' ? 'post' : 'patch', 'url' => $relation?->url($submit, $subject) ?? $this->context->url($panel, $config, $submit, $subject)],
         ];
-        if ($this->isJsonForm($request)) {
+        if ($this->isJsonResource($request)) {
             return response()->json([
                 ...$data,
                 'title' => ($operation === 'create' ? __('Create') : __('Edit')).' · '.$config->resource->label(),
@@ -146,7 +154,7 @@ final class ResourceController
         ])->toResponse($request)->setVary(['Accept', 'X-Inertia']);
     }
 
-    private function isJsonForm(Request $request): bool
+    private function isJsonResource(Request $request): bool
     {
         return $request->wantsJson() && ! $request->header('X-Inertia');
     }
@@ -163,7 +171,7 @@ final class ResourceController
 
     private function save(Request $request, string $operation): RedirectResponse|JsonResponse
     {
-        $json = $this->isJsonForm($request);
+        $json = $this->isJsonResource($request);
         $flash = $json ? Inertia::getFlashed() : [];
         try {
             [$panel, $config, $relation] = $this->resolve($request);

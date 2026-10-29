@@ -73,6 +73,8 @@ final class ResourcePageData
                 'recoverSession' => __('Sign in again'),
                 'loadFailed' => __('Unable to load this action.'),
                 'formLoadFailed' => __('Unable to load this form.'),
+                'detailLoadFailed' => __('Unable to load this detail.'),
+                'openFullPage' => __('Open full page'),
                 'formSaveFailed' => __('Unable to confirm the save. Check the record before submitting again.'),
                 'cancel' => __('Cancel'),
                 'sessionExpired' => __('Your session has expired. Sign in again to continue.'),

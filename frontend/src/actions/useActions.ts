@@ -73,6 +73,14 @@ export function useActions({
   };
   const open = (action: ActionData) => {
     if (action.disabled || processing || active) return;
+    if (action.behavior.kind === 'resource-detail') {
+      direct.clearErrors();
+      setActive({
+        kind: 'resource-detail',
+        action: { ...action, behavior: action.behavior },
+      });
+      return;
+    }
     if (action.behavior.kind === 'resource-form') {
       direct.clearErrors();
       setActive({

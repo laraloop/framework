@@ -543,3 +543,22 @@ and direct Edit URLs still render full pages with their configured header action
 Page Object. It covers CRUD/feedback, tab validation, Typeahead, Related selection/context,
 late preparation, blocked duplicate writes, public failures and native mobile scroll.
 Coordinate reuse of an active 8011 demo before running fixture resets.
+
+## Resource Details in Dialog
+
+**Detail dialog posts** (`/admin/detail-dialog-posts`) extends the Related table example.
+View opens the existing Detail with Section/Grid and the local `app:post-status` Entry.
+Comments and Notes opt in on their local Related tables; the ordinary Resource registrations
+and the Form Dialog examples keep their existing behavior.
+
+Use the same isolated `RelatedTablesSeeder` scenario and demo credentials above. Open
+**Related review A → View → Open full page → Comments**, then View a Comment. In **Notes**,
+filter **Deletion status → Deleted** and View a trashed Note. Close retains the current list;
+Open full page shows its ordinary commands and the contextual return link. No reset of the
+manual database is required. The 020 demo is available at
+[preview 8011](http://127.0.0.1:8011/admin/detail-dialog-posts).
+
+`resource-detail-dialogs.spec.ts` reuses the Laravel fixture and ResourceDetailDialog Page
+Object to check reads, list state, Related routes, cancellation, public errors and mobile scroll.
+See the [020 report](../../specs/020-resource-detail-dialogs/review.md) for qualification and limits;
+independent review and Human UI approval remain separate.

@@ -439,8 +439,8 @@ Table::make()
 
 `dialog(false)` restores the page presentation. It is supported only for Create in
 `Table::standaloneActions()` and Edit in `Table::rowActions()`, including HasMany tables.
-View, Detail/Form header actions, bulk actions and arbitrary URL/command actions reject this
-option. Labels, icons, primary status and permissions keep their existing behavior.
+View supports the read-only presentation described below. Detail/Form header actions, bulk
+actions and arbitrary URL/command actions reject this option. Labels, icons, primary status and permissions keep their existing behavior.
 
 Declare the Form once with `form()`, `createForm()` or `editForm()`. The Dialog reuses its
 fields, layouts, tab error handling and custom renderers, with Save and Cancel only. Actions
@@ -465,6 +465,32 @@ a session error offers document navigation to sign in again. A save error can fo
 write (for example an `afterSave` exception), so there is no automatic retry. Cancel/Escape
 close without saving; closing during submission is blocked and duplicate submissions are ignored.
 The Dialog uses native Astryx sizing and scrolling, with an internal 800px desktop width.
+
+### Resource Details in Dialog
+
+View opens a full page by default. Opt in only on Table row actions, including HasMany:
+
+```php
+Table::make()->rowActions([
+    ViewAction::make()->dialog()->icon('laraloop:view')->iconButton(),
+    EditAction::make(),
+]);
+```
+
+`dialog(false)` restores navigation. The existing show route returns `{ title, detail }`
+for `Accept: application/json` without `X-Inertia`, using the same authorized record and
+Detail schema as the page. Panel, Resource, record and Related membership checks still apply;
+readable trashed records remain readable. The UI flag does not grant access.
+
+The Dialog reuses Entry renderers, Section and Grid with native Astryx focus, sizing and scroll.
+It shows Close and, after loading, Open full page. Closing leaves the mounted Table, URL,
+criteria, selection and scroll intact, without a write, success callback or list reload.
+Open full page visits the same show URL through Inertia. Detail actions and relationship tabs
+appear only on that page; there is no nested Dialog, direct View-to-Edit transition or Drawer.
+
+Form and Detail share only the JSON GET loader, cancellation and public loading/session errors.
+Payload guards stay local to each domain, and the Form submit remains separate. Failed or
+unexpected reads show a public Banner and Close; no technical exceptions or automatic retry.
 
 ### Resource save hooks
 

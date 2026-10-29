@@ -1,5 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-import { useHttp } from '@inertiajs/react';
+import { useResourceDialogPreparation } from '../../actions/useResourceDialogPreparation';
 import type { ResourceFormDialogData } from '../types';
 import type { PageProps } from '../../pages/types';
 
@@ -38,54 +37,10 @@ export function useResourceFormPreparation(
   formUrl: string,
   ui: PageProps['ui'],
 ) {
-  const http = useHttp({});
-  const cancel = http.cancel;
-  const [loaded, setLoaded] = useState<ResourceFormDialogData | null>(null);
-  const [error, setError] = useState<{
-    message: string;
-    session: boolean;
-  } | null>(null);
-  const load = useEffectEvent((alive: () => boolean) => {
-    void http
-      .get(formUrl, {
-        headers: { Accept: 'application/json' },
-        onSuccess: (response, raw) => {
-          if (!alive()) return;
-          if (
-            raw.headers['content-type']?.includes('application/json') &&
-            isResourceForm(response)
-          )
-            setLoaded(response);
-          else setError({ message: ui.formLoadFailed, session: false });
-        },
-        onHttpException: (response) => {
-          const session = [401, 419].includes(response.status);
-          if (alive())
-            setError({
-              message: session ? ui.sessionExpired : ui.formLoadFailed,
-              session,
-            });
-          return false;
-        },
-        onError: () => {
-          if (alive()) setError({ message: ui.formLoadFailed, session: false });
-        },
-        onNetworkError: () => {
-          if (alive()) setError({ message: ui.formLoadFailed, session: false });
-          return false;
-        },
-      })
-      .catch(() => {
-        /* useHttp rejects handled errors and cancellation. */
-      });
-  });
-  useEffect(() => {
-    let alive = true;
-    load(() => alive);
-    return () => {
-      alive = false;
-      cancel();
-    };
-  }, [cancel]);
-  return { loaded, error };
+  return useResourceDialogPreparation(
+    formUrl,
+    isResourceForm,
+    ui.formLoadFailed,
+    ui.sessionExpired,
+  );
 }

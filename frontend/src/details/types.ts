@@ -27,3 +27,5 @@ export type EntryRendererProps<
   TContent = unknown,
   TProps = Record<string, unknown>,
 > = { entry: EntryData<TContent, TProps> };
+
+export type ResourceDetailDialogData = { title: string; detail: DetailData };

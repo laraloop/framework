@@ -283,8 +283,8 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
-        if ($this->resourceDialog && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || ($this->navigation === 'edit' && $this->group === 'Table.rowActions'))) {
-            $this->invalid('dialog() requires Table Create standalone or Edit row actions.');
+        if ($this->resourceDialog && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || (in_array($this->navigation, ['edit', 'show'], true) && $this->group === 'Table.rowActions'))) {
+            $this->invalid('dialog() requires Table Create standalone or View/Edit row actions.');
         }
         if ($this->navigation !== null) {
             $target = $this->navigation === 'create' ? 'standalone' : 'record';

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceFormPage } from './pages/ResourceFormPage';
+import { ResourceDetailDialog } from './pages/ResourceDetailDialog';
 import { ResourceFormDialog } from './pages/ResourceFormDialog';
 import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { app, database, environment } from './environment.mjs';
@@ -22,6 +23,7 @@ type Fixtures = {
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;
   dialogForm: ResourceFormDialog;
+  dialogDetail: ResourceDetailDialog;
   detailPage: ResourceDetailPage;
 };
 type DatabaseState = {
@@ -78,6 +80,7 @@ export const test = base.extend<Fixtures>({
   },
   indexPage: async ({ page }, use) => use(new ResourceIndexPage(page)),
   formPage: async ({ page }, use) => use(new ResourceFormPage(page)),
+  dialogDetail: async ({ page }, use) => use(new ResourceDetailDialog(page)),
   dialogForm: async ({ page }, use) => use(new ResourceFormDialog(page)),
   detailPage: async ({ page }, use) => use(new ResourceDetailPage(page)),
 });

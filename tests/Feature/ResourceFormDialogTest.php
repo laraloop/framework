@@ -72,7 +72,7 @@ class ResourceFormDialogTest extends TestCase
             [CreateAction::make()->dialog(), 'Table.bulkActions'],
             [EditAction::make()->dialog(), 'Detail.actions'],
             [EditAction::make()->dialog(), 'Form.actions'],
-            [ViewAction::make()->dialog(), 'Table.rowActions'],
+            [ViewAction::make()->dialog(), 'Form.actions'],
             [Action::make('custom')->url('/')->dialog(), 'Table.rowActions'],
             [Action::make('custom')->action(fn () => null)->dialog(), 'Table.rowActions'],
         ] as [$action, $group]) {

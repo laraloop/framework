@@ -1,3 +1,4 @@
+import { ResourceDetailDialog } from '../details/ResourceDetailDialog/ResourceDetailDialog';
 import { ResourceFormDialog } from '../forms/ResourceFormDialog/ResourceFormDialog';
 import { AlertDialog } from '@astryxdesign/core';
 import { ActionDialog } from './ActionDialog/ActionDialog';
@@ -26,6 +27,16 @@ export function ActionSurface({
         onClose={close}
         onSuccess={success}
         onProcessing={setParameterProcessing}
+      />
+    );
+  if (actions.active?.kind === 'resource-detail')
+    return (
+      <ResourceDetailDialog
+        key={actions.active.action.behavior.detailUrl}
+        detailUrl={actions.active.action.behavior.detailUrl}
+        ui={ui}
+        originUrl={originUrl}
+        onClose={close}
       />
     );
   const active = actions.active?.context;

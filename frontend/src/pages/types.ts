@@ -51,6 +51,8 @@ export type PageProps = {
     recoverSession: string;
     loadFailed: string;
     formLoadFailed: string;
+    detailLoadFailed: string;
+    openFullPage: string;
     formSaveFailed: string;
     cancel: string;
     sessionExpired: string;

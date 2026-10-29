@@ -14,6 +14,7 @@ export type ActionData = {
   behavior:
     | { kind: 'link'; url: string; visit: 'inertia' | 'document' }
     | { kind: 'resource-form'; formUrl: string }
+    | { kind: 'resource-detail'; detailUrl: string }
     | {
         kind: 'command';
         formUrl: string | null;
@@ -70,5 +71,11 @@ export type ActiveInteraction =
       kind: 'resource-form';
       action: ActionData & {
         behavior: Extract<ActionData['behavior'], { kind: 'resource-form' }>;
+      };
+    }
+  | {
+      kind: 'resource-detail';
+      action: ActionData & {
+        behavior: Extract<ActionData['behavior'], { kind: 'resource-detail' }>;
       };
     };

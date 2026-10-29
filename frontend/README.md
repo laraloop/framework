@@ -129,6 +129,19 @@ never repeats the write. Validation errors remain in useHttp and reveal the affe
 other failures use public banners. See the [PHP guide](../README.md#resource-forms-in-dialog)
 for authorization, hook and error boundaries.
 
+## Resource Detail Dialogs
+
+`ViewAction::make()->dialog()` emits `{ kind: 'resource-detail', detailUrl }` from Table rows.
+The same action owner opens `details/ResourceDetailDialog/ResourceDetailDialog`, keyed by URL,
+without an ActionInvocation. The native info Dialog contains a level-2 title, DetailSchema
+with Section headings starting at level 3, Close and an Inertia Open full page link.
+
+`actions/useResourceDialogPreparation` shares only JSON GET negotiation, cancellation and
+public failure/session handling with ResourceFormDialog. Each domain checks its own minimal
+payload. No Form submit logic, cache, provider or public registry is added. Close uses the
+existing action-owner focus fallback and never the CRUD success/reload/selection-clear path.
+The underlying Table stays mounted; the full Detail page retains its actions and relations.
+
 ## Persistent shell and Index view
 
 Resource navigation resolves its optional PHP `icon()` through the same `theme.icons` catalog.
