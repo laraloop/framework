@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 
 export class ResourceFormDialog {
+  number(label: string) {
+    return this.root.getByRole('spinbutton', { name: label, exact: true });
+  }
   constructor(readonly page: Page) {}
   get root() {
     return this.page.getByRole('dialog').or(this.page.getByRole('alertdialog'));

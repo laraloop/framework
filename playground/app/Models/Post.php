@@ -14,14 +14,14 @@ class Post extends Model
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
-    protected $fillable = ['title', 'status', 'published_on', 'is_featured'];
+    protected $fillable = ['title', 'status', 'published_on', 'is_featured', 'description', 'quantity', 'rating'];
 
     protected $attributes = ['status' => 'draft', 'is_featured' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['published_on' => 'date', 'is_featured' => 'boolean'];
+        return ['published_on' => 'date', 'is_featured' => 'boolean', 'quantity' => 'integer', 'rating' => 'float'];
     }
 
     /** @return HasMany<Note, $this> */

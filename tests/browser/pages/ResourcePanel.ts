@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
 export class ResourcePanel {
+  number(label: string) {
+    return this.root.getByRole('spinbutton', { name: label, exact: true });
+  }
   constructor(readonly page: Page) {}
   get root() {
     return this.page.getByRole('region', { name: 'Record panel', exact: true });

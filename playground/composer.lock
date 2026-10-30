@@ -1137,10 +1137,11 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/laraloop",
-                "reference": "aeb6b8e7869bc6f53a04cff373d7ec0255c99967"
+                "reference": "2443383b094439df87271e81f673e56579a94a74"
             },
             "require": {
                 "composer-runtime-api": "^2.2",
+                "ext-intl": "*",
                 "illuminate/auth": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",

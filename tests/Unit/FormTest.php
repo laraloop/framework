@@ -10,6 +10,7 @@ use Laraloop\Forms\Fields\Checkbox;
 use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Fields\Text;
+use Laraloop\Forms\Fields\Textarea;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
 use Laraloop\Layouts\Card;
@@ -23,6 +24,29 @@ use Laraloop\Tests\TestCase;
 
 class FormTest extends TestCase
 {
+    public function test_textarea_uses_the_common_form_cycle_and_preserves_newlines(): void
+    {
+        foreach (['create', 'edit', 'action'] as $operation) {
+            $record = new Post;
+            $context = new FormContext($operation, $record);
+            $field = Textarea::make('title')->rows(4)->description('Description')->labelTooltip('Help')->rules(['nullable', 'max:20']);
+            $form = Form::make()->schema([$field]);
+            $this->assertSame('', $form->toData($context)->values['title']);
+            $form->fill($context, $form->validate($context, ['title' => "First\nSecond"]));
+            $this->assertSame("First\nSecond", $record->title);
+            $this->assertSame(['rows' => 4, 'description' => 'Description', 'labelTooltip' => 'Help'], (array) $field->toData()->toArray()['props']);
+            try {
+                $form->validate($context, ['title' => str_repeat('x', 21)]);
+                $this->fail('Long text accepted');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('title', $e->errors());
+            }
+            $this->assertCount($operation === 'create' ? 1 : 0, Form::make()->schema([$field->onlyOnCreate()])->fields($context));
+        }
+        $this->expectException(InvalidArgumentException::class);
+        Textarea::make('title')->rows(0);
+    }
+
     public function test_card_collects_fields_and_max_width_is_shared_by_every_form(): void
     {
         $context = new FormContext('edit', new Post);

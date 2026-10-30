@@ -32,7 +32,7 @@ class LocalizationPanel extends AdminPanel
     {
         $scope = fn (Builder $query, Request $request) => $query->where('user_id', $request->user()?->getAuthIdentifier());
 
-        return [PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
+        return [PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
             RelatedTablesPostResource::make()->query($scope), NoteResource::make()->query($scope),
             CommentResource::make('moderation')->query($scope)->indexQuery(fn ($query) => $query->where('approved', false)),
             AttachmentResource::make()->query($scope), DialogPostResource::make()->query($scope),

@@ -18,7 +18,8 @@ class FoundationSeeder extends Seeder
         User::factory()->create(['name' => 'No resource', 'email' => 'no-resource@example.test', 'can_view_posts' => false]);
         User::factory()->create(['name' => 'Empty', 'email' => 'empty@example.test']);
         foreach (range(1, 30) as $number) {
-            Post::factory()->create(['user_id' => $editor->id, 'title' => sprintf('Foundation post %02d', $number), 'status' => $number % 2 === 0 ? 'published' : 'draft', 'published_on' => $number % 2 === 0 ? '2026-10-22' : null, 'is_featured' => $number % 2 === 0]);
+            Post::factory()->create(['user_id' => $editor->id, 'title' => sprintf('Foundation post %02d', $number), 'status' => $number % 2 === 0 ? 'published' : 'draft', 'published_on' => $number % 2 === 0 ? '2026-10-22' : null, 'is_featured' => $number % 2 === 0, ...($number <= 3 ? ['description' => 'First line
+Second line', 'quantity' => [0, 2, 10][$number - 1], 'rating' => [null, 0, 1.3][$number - 1]] : [])]);
         }
         Post::factory()->create(['user_id' => $reader->id, 'title' => 'Read-only post', 'status' => 'published', 'published_on' => '2026-10-21', 'is_featured' => true]);
     }

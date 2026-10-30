@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'primitive_posts' => 'Articoli · Campi base',
+    'description' => 'Descrizione',
+    'quantity' => 'Quantità',
+    'rating' => 'Valutazione',
+    'edit_dialog' => 'Modifica in dialogo',
+    'edit_panel' => 'Modifica nel pannello',
+    'set_quantity' => 'Imposta quantità',
+
     'paragraph_title_description' => 'Un’estensione locale che usa lo stesso contratto dei campi.',
     'a_date_without_a_time_zone' => 'Una data senza fuso orario.',
     'approve' => 'Approva',

@@ -34,7 +34,7 @@ class AdminPanel extends Panel
     {
         $scope = fn (Builder $query, Request $request) => $query->where('user_id', $request->user()?->getAuthIdentifier());
 
-        return [PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
+        return [PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
             RelatedPostResource::make()->query($scope),
             RelatedTablesPostResource::make()->query($scope),
             NoteResource::make()->query($scope),

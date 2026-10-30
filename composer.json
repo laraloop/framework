@@ -10,7 +10,8 @@
     "illuminate/database": "^13.0",
     "illuminate/auth": "^13.0",
     "illuminate/validation": "^13.0",
-    "inertiajs/inertia-laravel": "^3.5"
+    "inertiajs/inertia-laravel": "^3.5",
+    "ext-intl": "*"
   },
   "require-dev": {
     "orchestra/testbench": "^11.3",

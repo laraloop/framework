@@ -1,3 +1,7 @@
+import { NumberEntryContent } from '../details/entries/NumberEntryContent';
+import { NumberCell } from '../tables/columns/NumberCell';
+import { NumberField } from '../forms/fields/NumberField';
+import { TextareaField } from '../forms/fields/TextareaField';
 import { createRegistries } from './registry';
 import type { RegistryConfigurator } from './registry';
 import { BelongsToField } from '../forms/fields/BelongsToField';
@@ -26,6 +30,10 @@ export function createRuntime(
   registry.registerEntry('text', { content: TextEntryContent });
   registry.registerEntry('date', { content: DateEntryContent });
   registry.registerEntry('boolean', { content: BooleanEntryContent });
+  registry.registerField('textarea', { form: TextareaField });
+  registry.registerField('number', { form: NumberField });
+  registry.registerColumn('number', { cell: NumberCell });
+  registry.registerEntry('number', { content: NumberEntryContent });
   configure?.(registry);
   return registry;
 }

@@ -1,6 +1,9 @@
 import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
+  number(label: string) {
+    return this.page.getByRole('spinbutton', { name: label, exact: true });
+  }
   constructor(readonly page: Page) {}
   async cancel() {
     await this.page.getByRole('link', { name: 'Cancel', exact: true }).click();

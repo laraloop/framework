@@ -7,6 +7,9 @@ return [
     'date' => 'Il campo :attribute deve essere una data valida.',
     'date_format' => 'Il campo :attribute deve rispettare il formato :format.',
     'in' => 'Il valore selezionato per :attribute non è valido.',
-    'max' => ['string' => 'Il campo :attribute non può superare :max caratteri.'],
+    'numeric' => 'Il campo :attribute deve essere un numero.',
+    'integer' => 'Il campo :attribute deve essere un intero.',
+    'min' => ['numeric' => 'Il campo :attribute deve essere almeno :min.'],
+    'max' => ['numeric' => 'Il campo :attribute non può superare :max.', 'string' => 'Il campo :attribute non può superare :max caratteri.'],
     'attributes' => [],
 ];

@@ -54,10 +54,14 @@ void createLaraloopApp({
 The PHP field must emit this type and the matching value/props contract.
 `configure` also provides `registerColumn(type, { cell })` and
 `registerEntry(type, { content })`. Their public props are `CellProps<TCell, TProps>` and
-`EntryRendererProps<TContent, TProps>`. Core and extensions share the same registries.
+`EntryRendererProps<TContent, TProps>`. Core and extensions share the same registries. The runtime registers `textarea` and `number`
+fields plus `number` columns and entries; no host registration is needed.
 Registries are isolated per app bootstrap; duplicates and missing types throw readable errors.
 Registration does not grant server permissions. Generic TypeScript parameters are not runtime
 validation of a PHP payload.
+
+The public `FieldValue` union includes `number`; Number fields pass `number | null` and
+Textarea passes `string`. Numeric cells/entries receive server-formatted `{ text: string | null }`.
 
 Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
 `EntryData`, `DetailNode`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row

@@ -5,7 +5,7 @@ Use synthetic local data only. All commands below run from the monorepo root.
 
 ## Requirements and installation
 
-PHP 8.3 with SQLite/PDO, Composer 2, Node 24.22.1 and pnpm 12.15.0 are required.
+PHP 8.3 with SQLite/PDO and intl, Composer 2, Node 24.22.1 and pnpm 12.15.0 are required.
 The Composer locks target PHP 8.3.33; `composer check-platform-reqs` verifies the running PHP.
 Use your normal Node installation method. Corepack is not assumed: if pnpm is absent,
 `npm install --global pnpm@12.15.0` installs it into the active Node environment.
@@ -73,6 +73,21 @@ All seeded accounts below use the synthetic password `password`:
    This crosses frontends using a full document load.
 
 The manual preview uses compiled assets with Vite stopped. Rebuild with `pnpm build` after changes.
+
+## Primitive posts: multiline text and numbers
+
+`PrimitivePostResource` extends PostResource and is registered in the English and Italian
+Panels at `/admin/primitive-posts` and `/localization/primitive-posts`. It demonstrates
+Textarea, integer Quantity, nullable Rating (0–5, step 0.5), NumberColumn/Entry, Edit in
+Dialog/panel and the Set quantity Action. The [package API](../../packages/laraloop/README.md#multiline-text-and-numbers)
+describes validation and numeric limits. Rating in Detail deliberately uses a custom
+`value / 5` format; the Table uses the request locale.
+
+The additive migration introduces nullable description, quantity and rating on posts.
+FoundationSeeder enriches only the first three existing demo posts, preserving titles
+and counts. Use the verified isolated browser environment for the delivered preview
+on port 8011; do not run migrations or seed over an existing manual database to try it.
+The first three posts demonstrate zero, null, quantities 2/10 and rating 1.3.
 
 ## Development watchers
 

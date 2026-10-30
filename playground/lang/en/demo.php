@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'primitive_posts' => 'Primitive posts',
+    'description' => 'Description',
+    'quantity' => 'Quantity',
+    'rating' => 'Rating',
+    'edit_dialog' => 'Edit in dialog',
+    'edit_panel' => 'Edit in panel',
+    'set_quantity' => 'Set quantity',
+
     'paragraph_title_description' => 'A local extension using the same field contract.',
     'a_date_without_a_time_zone' => 'A date without a time zone.',
     'approve' => 'Approve',

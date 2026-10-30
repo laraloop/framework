@@ -31,9 +31,9 @@ public function form(FormContext $context): Form
 }
 ```
 
-`Table::make()->columns([...])` accepts `TextColumn`, `DateColumn` and `BooleanColumn` from
+`Table::make()->columns([...])` accepts `TextColumn`, `NumberColumn`, `DateColumn` and `BooleanColumn` from
 `Laraloop\Tables\Columns`. `Detail::make()->schema([...])` accepts the corresponding
-`TextEntry`, `DateEntry` and `BooleanEntry` from `Laraloop\Details\Entries`.
+`TextEntry`, `NumberEntry`, `DateEntry` and `BooleanEntry` from `Laraloop\Details\Entries`.
 Text and Date presentations accept `formatUsing(fn ($value, $record): ?string => ...)`.
 Date preserves its separate canonical `YYYY-MM-DD` value. Null is presented as an em dash;
 booleans are localized text. Presentation does not change sorting or authorization.
@@ -54,6 +54,53 @@ public function boot(PanelRegistry $panels): void
 `Panel::locale()` defaults to `config('app.locale')` and may be overridden. Labels and surfaces
 are resolved during the request, after the panel locale is activated. Registration only reads
 structural metadata; do not capture an authenticated user in `resources()` during boot.
+
+## Multiline text and numbers
+
+The PHP runtime requires **ext-intl**. Verify it with `composer check-platform-reqs`
+on the CLI and the PHP runtime serving the application.
+
+```php
+use Laraloop\Forms\Fields\{Textarea, Number};
+use Laraloop\Tables\Columns\NumberColumn;
+use Laraloop\Details\Entries\NumberEntry;
+
+Textarea::make('description')->rows(4)->rules(['nullable', 'max:2000']);
+Number::make('quantity')->integer()->min(0)->rules(['required']);
+Number::make('rating')->min(0)->max(5)->step(0.5)->rules(['nullable']);
+NumberColumn::make('quantity')->sortable();
+NumberEntry::make('rating')->formatUsing(fn ($value) => $value === null ? null : $value.' / 5');
+```
+
+Textarea uses Astryx TextArea, preserving newlines and common field metadata, participation
+and server errors. `rows()` must be positive (default 3). Rules do not become a browser
+`maxLength`; server validation remains authoritative.
+
+Number uses Astryx NumberInput with its native draft, clear, blur and Enter behaviour.
+Values are `number | null`: zero is a value, while a cleared nullable field is `null`.
+PHP preparation accepts finite integers, floats and canonical numeric model strings,
+including Eloquent decimal casts; localized numeric strings are not a PHP data format.
+The Form domain is −9007199254740991 to 9007199254740991, with ordinary floating-point
+precision, not arbitrary-precision decimal arithmetic.
+
+`integer()` defaults to true when called; the default field is decimal. `min()`/`max()`
+accept finite numbers or `null` to remove a bound. Their final interval must be nonempty,
+including at least one integer in integer mode. `step()` is positive and finite (default 1).
+It controls native increments, **not** a `multiple_of` rule: step 0.5 still allows 1.3.
+Add `multiple_of:0.5` explicitly if required. The Laravel validator runs numeric and
+application rules alongside field-local checks for integral values, bounds and the finite
+safe domain. Numeric comparisons avoid float-to-string rounding; integer strings retain
+Laravel's accepted syntax. Submitted values are not corrected before validation or replaced
+in the validated output. Add `required` or `nullable` for application intent. Page Forms, Dialogs, panels and Action parameters
+share these rules and the existing save path.
+
+NumberColumn and NumberEntry format finite values on the server with Laravel Number,
+the request locale and at most 15 fractional digits, without padding trailing zeroes.
+Zero renders as zero; null uses the existing absence marker. Values beyond 15 fractional
+digits may round for display. This is ordinary localized reading, not exact currency or
+arbitrary-precision formatting; the Form's JavaScript range restriction does not apply
+to server-rendered text. `formatUsing()` receives the original Eloquent value and model
+before default formatting. Sorting still uses the database attribute.
 
 ## Resource configuration and access
 
