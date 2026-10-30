@@ -15,6 +15,6 @@ final class EditAction extends Action
     {
         $this->navigation = 'edit';
         $this->ability = 'update';
-        $this->label = __('Edit');
+        $this->label = __('laraloop::messages.edit');
     }
 }

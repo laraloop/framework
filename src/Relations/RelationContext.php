@@ -121,7 +121,7 @@ final readonly class RelationContext
         $form ??= $this->resource->resource->createForm($context);
         foreach ($this->inverseFields($form, $context) as $field) {
             if (! $field->allowsFixedParent($context)) {
-                return Response::deny(__('Not allowed'));
+                return Response::deny(__('laraloop::messages.not_allowed'));
             }
         }
 

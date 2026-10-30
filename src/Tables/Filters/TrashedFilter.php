@@ -21,7 +21,7 @@ class TrashedFilter extends Filter
 
     public function getLabel(): string
     {
-        return $this->label ?? __('Deletion status');
+        return $this->label ?? __('laraloop::messages.deletion_status');
     }
 
     protected function supportedOperators(): array
@@ -37,9 +37,9 @@ class TrashedFilter extends Filter
     protected function valueDefinition(string $operator): array
     {
         return ['type' => 'enum', 'values' => [
-            ['value' => 'active', 'label' => __('Active')],
-            ['value' => 'trashed', 'label' => __('Deleted')],
-            ['value' => 'all', 'label' => __('All')],
+            ['value' => 'active', 'label' => __('laraloop::messages.active')],
+            ['value' => 'trashed', 'label' => __('laraloop::messages.deleted')],
+            ['value' => 'all', 'label' => __('laraloop::messages.all')],
         ]];
     }
 

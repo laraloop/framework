@@ -1,22 +1,21 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import type { ReactNode } from 'react';
 import { HStack, StackItem } from '@astryxdesign/core';
-import type { PageProps } from '../pages/types';
 export function TableToolbar({
-  ui,
   search,
   viewOptions,
 }: {
-  ui: PageProps['ui'];
   search?: ReactNode;
   viewOptions: ReactNode;
 }) {
+  const t = useTranslator();
   return (
     <HStack
       gap={2}
       vAlign="center"
       width="100%"
       role="group"
-      aria-label={ui.tableActions}
+      aria-label={t('@laraloop.table.actions')}
     >
       <StackItem size="fill">{search}</StackItem>
       <HStack vAlign="center">{viewOptions}</HStack>

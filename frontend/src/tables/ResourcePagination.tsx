@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import {
   DropdownMenu,
   DropdownMenuRadioGroup,
@@ -7,30 +8,28 @@ import {
   StackItem,
   Text,
 } from '@astryxdesign/core';
-import type { PageProps } from '../pages/types';
 import type { TableData } from './types';
 
 export function ResourcePagination({
   pagination,
   compact,
   disabled,
-  ui,
   onPage,
   onPageSize,
 }: {
   pagination: TableData['pagination'];
   compact: boolean;
   disabled: boolean;
-  ui: PageProps['ui'];
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
 }) {
+  const t = useTranslator();
   const sizeMenu = (
     <StackItem size="static" key="size">
       <DropdownMenu
         button={{
           label: String(pagination.perPage),
-          'aria-label': ui.pageSize,
+          'aria-label': t('@laraloop.table.page_size'),
           variant: 'secondary',
           size: 'sm',
           isDisabled: disabled,
@@ -41,7 +40,7 @@ export function ResourcePagination({
         hasChevron
       >
         <DropdownMenuRadioGroup
-          label={ui.pageSize}
+          label={t('@laraloop.table.page_size')}
           value={String(pagination.perPage)}
           onChange={(value) => {
             if (!disabled) onPageSize(Number(value));
@@ -88,10 +87,11 @@ export function ResourcePagination({
       {!compact && (
         <StackItem size="fill">
           <Text color="secondary">
-            {ui.viewingResults
-              .replace(':from', String(from))
-              .replace(':to', String(to))
-              .replace(':total', String(pagination.total))}
+            {t('@laraloop.table.viewing_results', {
+              from,
+              to,
+              total: pagination.total,
+            })}
           </Text>
         </StackItem>
       )}

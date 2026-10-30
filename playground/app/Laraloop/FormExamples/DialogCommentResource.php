@@ -19,7 +19,7 @@ class DialogCommentResource extends CommentResource
 
     public function label(): string
     {
-        return __('Dialog comments');
+        return __('demo.dialog_comments');
     }
 
     public function table(): Table

@@ -27,20 +27,20 @@ class ExtendedPostResource extends PostResource
 
     public function label(): string
     {
-        return __('Extended posts');
+        return __('demo.extended_posts');
     }
 
     public function detail(): Detail
     {
         return Detail::make()->actions([EditAction::make()->icon('laraloop:edit'), PostActions::feature(), PostActions::publish()->primary(), PostActions::remove()])->schema([
             Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
-                Section::make('content')->label(__('Content'))->description(__('Post content information'))->schema([
-                    TextEntry::make('title')->label(__('Title')),
+                Section::make('content')->label(__('demo.content'))->description(__('demo.post_content_information'))->schema([
+                    TextEntry::make('title')->label(__('demo.title')),
                 ]),
-                Section::make('publication')->label(__('Publication'))->schema([
-                    PostStatusEntry::make('status')->label(__('Status')),
-                    DateEntry::make('published_on')->label(__('Published on')),
-                    BooleanEntry::make('is_featured')->label(__('Featured')),
+                Section::make('publication')->label(__('demo.publication'))->schema([
+                    PostStatusEntry::make('status')->label(__('demo.status')),
+                    DateEntry::make('published_on')->label(__('demo.published_on')),
+                    BooleanEntry::make('is_featured')->label(__('demo.featured')),
                 ]),
             ]),
         ]);
@@ -48,11 +48,11 @@ class ExtendedPostResource extends PostResource
 
     protected function statusFilter(): SelectFilter
     {
-        return SegmentedSelectFilter::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->operators([Operator::IS, Operator::IS_NOT]);
+        return SegmentedSelectFilter::make('status')->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->operators([Operator::IS, Operator::IS_NOT]);
     }
 
     protected function titleField(): Text
     {
-        return ParagraphTitle::make('title')->label(__('Title'))->rules(['required', 'max:200']);
+        return ParagraphTitle::make('title')->label(__('demo.title'))->rules(['required', 'max:200']);
     }
 }

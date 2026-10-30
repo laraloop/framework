@@ -18,6 +18,6 @@ final class PostStatusEntry extends Entry
     {
         $published = $this->resolveValue($record) === 'published';
 
-        return ['label' => $published ? __('Published') : __('Draft'), 'published' => $published];
+        return ['label' => $published ? __('demo.published') : __('demo.draft'), 'published' => $published];
     }
 }

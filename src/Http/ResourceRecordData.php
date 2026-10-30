@@ -24,7 +24,7 @@ final class ResourceRecordData
      * @return array<string, mixed> */
     public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, Detail $detail, array $relations, ?string $active = null, ?RelationContext $origin = null): array
     {
-        $tabs = [['key' => 'details', 'label' => __('Details'), 'url' => ($origin?->url('show', $record) ?? $this->context->url($panel, $config, 'show', $record))]];
+        $tabs = [['key' => 'details', 'label' => __('laraloop::messages.details'), 'url' => ($origin?->url('show', $record) ?? $this->context->url($panel, $config, 'show', $record))]];
         if (in_array(SoftDeletes::class, class_uses_recursive($record), true) && method_exists($record, 'trashed') && $record->trashed()) {
             $relations = [];
         }

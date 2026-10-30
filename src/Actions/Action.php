@@ -473,7 +473,7 @@ class Action
 
     public function successText(): string
     {
-        return $this->successMessage ?? __('Operation completed');
+        return $this->successMessage ?? __('laraloop::messages.operation_completed');
     }
 
     public function labelText(?Model $record = null): string
@@ -530,9 +530,9 @@ class Action
 
         return [
             'title' => $this->dialogTitle ?? $label,
-            'description' => $this->dialogDescription ?? ($this->confirmation ? __('Confirm this operation.') : ''),
+            'description' => $this->dialogDescription ?? ($this->confirmation ? __('laraloop::messages.confirm_operation') : ''),
             'confirmLabel' => $this->confirmLabel ?? $label,
-            'cancelLabel' => $this->cancelLabel ?? __('Cancel'),
+            'cancelLabel' => $this->cancelLabel ?? __('laraloop::messages.cancel'),
         ];
     }
 
@@ -565,7 +565,7 @@ class Action
                     throw new InvalidArgumentException('Model operations require records.');
                 }
                 if ($record->{$this->modelOperation}() === false) {
-                    throw ValidationException::withMessages(['_action' => __('Operation was not completed.')]);
+                    throw ValidationException::withMessages(['_action' => __('laraloop::messages.operation_failed')]);
                 }
             }
 

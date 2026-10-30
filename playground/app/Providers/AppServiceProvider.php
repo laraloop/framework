@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Laraloop\AdminPanel;
 use App\Laraloop\BrowserPanel;
+use App\Laraloop\LocalizationPanel;
 use App\Models\DetailPost;
 use App\Models\User;
 use App\Policies\PostPolicy;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(DetailPost::class, PostPolicy::class);
         Gate::define('accessLaraloopPanel', fn (User $user, Panel $panel) => $user->can_access_panel);
         $panels->register(AdminPanel::make());
+        $panels->register(LocalizationPanel::make());
         if ($this->app->environment('browser-testing')) {
             $panels->register(BrowserPanel::make());
         }

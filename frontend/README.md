@@ -253,3 +253,12 @@ JS/CSS in watch mode. Vitest uses the same official compiler's Rollup transform 
 CSS/HMR transport; a server-rendered table regression exercises that transform. The root's
 `test:consumer` builds a tarball, installs it in an isolated Vite host without a StyleX compiler,
 and checks actual active-filter and sticky-cell styles in Light/Dark in Chromium.
+
+## Localization runtime
+
+The bootstrap installs one native Astryx `InternationalizationProvider` above the persistent
+application layout. Core components and extensions use `useTranslator` from
+`@astryxdesign/core/i18n`; no Laraloop translation hook or extra library is required.
+Messages are configured in PHP, not in the frontend registry. See the
+[localization guide](../README.md#localization) for catalog shape, overrides and fallback.
+The distributed bundle includes the native Italian catalog through Astryx's public locale export.

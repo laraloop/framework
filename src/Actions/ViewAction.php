@@ -15,6 +15,6 @@ final class ViewAction extends Action
     {
         $this->navigation = 'show';
         $this->ability = 'view';
-        $this->label = __('View');
+        $this->label = __('laraloop::messages.view');
     }
 }

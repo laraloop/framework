@@ -20,7 +20,7 @@ class BooleanFilter extends Filter
 
     protected function valueDefinition(string $operator): array
     {
-        return $operator === Operator::IS ? ['type' => 'enum', 'values' => [['value' => '1', 'label' => __('Yes')], ['value' => '0', 'label' => __('No')]]] : ['type' => 'empty'];
+        return $operator === Operator::IS ? ['type' => 'enum', 'values' => [['value' => '1', 'label' => __('laraloop::messages.yes')], ['value' => '0', 'label' => __('laraloop::messages.no')]]] : ['type' => 'empty'];
     }
 
     public function validationRules(string $operator): array

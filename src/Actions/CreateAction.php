@@ -16,6 +16,6 @@ final class CreateAction extends Action
         $this->primary = true;
         $this->navigation = 'create';
         $this->ability = 'create';
-        $this->label = __('Create');
+        $this->label = __('laraloop::messages.create');
     }
 }

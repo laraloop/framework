@@ -36,7 +36,7 @@ final class TableQuery
             $value = $parameters['per_page'];
             $integer = (is_int($value) || is_string($value)) ? filter_var($value, FILTER_VALIDATE_INT) : false;
             if ($integer === false || ! in_array($integer, $table->getPageSizeOptions(), true)) {
-                $this->error('per_page', null, __('Invalid page size. Reset criteria to recover.'));
+                $this->error('per_page', null, __('laraloop::messages.invalid_page_size'));
             } else {
                 $this->data->requestedPerPage = $integer;
             }
@@ -46,14 +46,14 @@ final class TableQuery
         $pageValidator = Validator::make(['page' => $page], ['page' => ['required', 'integer', 'min:1', 'max:'.intdiv(PHP_INT_MAX, $this->perPage)]]);
         $this->page = $pageValidator->fails() ? 1 : (int) $page;
         if ($pageValidator->fails()) {
-            $this->error('page', null, __('Invalid page. Reset criteria to recover.'));
+            $this->error('page', null, __('laraloop::messages.invalid_page'));
         }
         if (array_key_exists('sort', $parameters)) {
             $sort = $parameters['sort'];
             $columns = array_filter($table->getColumns(), fn ($column) => $column->isSortable());
             $allowed = array_column($columns, 'key');
             if (! is_string($sort) || ! in_array(str_starts_with($sort, '-') ? substr($sort, 1) : $sort, $allowed, true)) {
-                $this->error('sort', null, __('Invalid sort. Reset criteria to recover.'));
+                $this->error('sort', null, __('laraloop::messages.invalid_sort'));
             } else {
                 $this->data->requestedSort = $sort;
             }
@@ -124,7 +124,7 @@ final class TableQuery
 
     private function unrepresentable(?int $index): void
     {
-        $this->error('filters', $index, __('These criteria cannot be displayed. Reset criteria to recover.'));
+        $this->error('filters', $index, __('laraloop::messages.invalid_criteria'));
     }
 
     /** @param Builder<Model> $query */

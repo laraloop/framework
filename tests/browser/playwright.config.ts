@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'core-localization.spec.ts',
     'foundation.spec.ts',
     'resource-ui-integration.spec.ts',
     'resource-form-dialogs.spec.ts',

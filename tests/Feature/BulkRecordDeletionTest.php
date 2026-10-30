@@ -77,7 +77,7 @@ class BulkRecordDeletionTest extends DeletionTestCase
             $this->assertSame($trashed, $allowed->fresh()->trashed());
         }
         $this->post('/deletion/records/_actions/run', $this->bulk($selection))->assertSessionDoesntHaveErrors(errorBag: 'laraloopAction');
-        $this->assertSame('1 records excluded by authorization.', Inertia::getFlashed()['laraloop']['banner']['message']);
+        $this->assertSame('1 record excluded by authorization.', Inertia::getFlashed()['laraloop']['banner']['message']);
         $this->assertSame($trashed, $denied->fresh()->trashed());
         $this->assertSame(! $trashed, $other->fresh()->trashed());
         $this->assertSame(! $trashed, $foreign->fresh()->trashed());

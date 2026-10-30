@@ -40,7 +40,7 @@ class CommentResource extends Resource
 
     public function label(): string
     {
-        return __('Comments');
+        return __('demo.comments');
     }
 
     public function table(): Table
@@ -53,8 +53,8 @@ class CommentResource extends Resource
             PrefixComment::make(),
             CommentActions::approve(),
         ])->bulkActions([
-            Action::make('prefix-selected')->label(__('Prefix comments'))->authorize('update')
-                ->form(Form::make()->schema([Text::make('prefix')->label(__('Prefix'))->rules(['required', 'string', 'max:30'])]))
+            Action::make('prefix-selected')->label(__('demo.prefix_comments'))->authorize('update')
+                ->form(Form::make()->schema([Text::make('prefix')->label(__('demo.prefix'))->rules(['required', 'string', 'max:30'])]))
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['body' => $data['prefix'].' '.$record->getAttribute('body')]);
@@ -62,9 +62,9 @@ class CommentResource extends Resource
                 }),
             DeleteAction::make('delete-selected'),
         ])->columns([
-            TextColumn::make('body')->label(__('Comment'))->sortable(),
-            DateColumn::make('created_at')->label(__('Created on'))->sortable(),
-        ])->searchable(['body'])->filters([BooleanFilter::make('approved')->quickFilter()])->defaultSort('created_at', 'desc');
+            TextColumn::make('body')->label(__('demo.comment'))->sortable(),
+            DateColumn::make('created_at')->label(__('demo.created_on'))->sortable(),
+        ])->searchable(['body'])->filters([BooleanFilter::make('approved')->label(__('demo.approved'))->quickFilter()])->defaultSort('created_at', 'desc');
     }
 
     public function detail(): Detail
@@ -73,7 +73,7 @@ class CommentResource extends Resource
             EditAction::make()->icon('laraloop:edit')->primary(),
             PrefixComment::make(),
             CommentActions::approve(),
-        ])->schema([TextEntry::make('body')->label(__('Comment')), DateEntry::make('created_at')->label(__('Created on')), BooleanEntry::make('approved')->label(__('Approved'))]);
+        ])->schema([TextEntry::make('body')->label(__('demo.comment')), DateEntry::make('created_at')->label(__('demo.created_on')), BooleanEntry::make('approved')->label(__('demo.approved'))]);
     }
 
     public function beforeSave(FormContext $context): void
@@ -100,14 +100,14 @@ class CommentResource extends Resource
             CommentActions::approve(),
         ] : [])->schema([
             Tabs::make('comment')->schema([
-                Tab::make('content')->label(__('Content'))->schema([
-                    Text::make('body')->label(__('Comment'))->rules(['required', 'max:1000']),
+                Tab::make('content')->label(__('demo.content'))->schema([
+                    Text::make('body')->label(__('demo.comment'))->rules(['required', 'max:1000']),
                 ]),
-                Tab::make('post')->label(__('Post'))->schema([
-                    BelongsTo::make('post')->label(__('Post'))->resource(PostResource::class)
+                Tab::make('post')->label(__('demo.post'))->schema([
+                    BelongsTo::make('post')->label(__('demo.post'))->resource(PostResource::class)
                         ->titleAttribute('title')->descriptionAttribute('status')
-                        ->description(__('Choose a published post.'))->labelTooltip(__('Only posts available in this panel can be selected.'))
-                        ->placeholder(__('Search posts…'))->hasEntriesOnFocus()
+                        ->description(__('demo.choose_a_published_post'))->labelTooltip(__('demo.only_posts_available_in_this_panel_can_be_selected'))
+                        ->placeholder(__('demo.search_posts'))->hasEntriesOnFocus()
                         ->query(fn ($query) => $query->where('status', 'published'))->rules(['required']),
                 ]),
             ]),

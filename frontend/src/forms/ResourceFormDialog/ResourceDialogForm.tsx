@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useEffect } from 'react';
 import {
   Banner,
@@ -15,11 +16,9 @@ import {
 import { FormSchema, FormTabs } from '../FormSchema';
 import { useResourceFormSubmission } from './useResourceFormSubmission';
 import type { ResourceFormDialogData } from '../types';
-import type { PageProps } from '../../pages/types';
 
 export function ResourceDialogForm({
   loaded,
-  ui,
   originUrl,
   onClose,
   onSuccess,
@@ -32,12 +31,12 @@ export function ResourceDialogForm({
   titleId: string;
   presentation?: 'dialog' | 'panel';
   onDirty?: (dirty: boolean) => void;
-  ui: PageProps['ui'];
   originUrl: string;
   onClose: () => void;
   onSuccess: () => void;
   onProcessing: (value: boolean) => void;
 }) {
+  const t = useTranslator();
   const {
     isDirty,
     values,
@@ -48,7 +47,7 @@ export function ResourceDialogForm({
     layout,
     onSubmit,
     error,
-  } = useResourceFormSubmission(loaded, ui, onSuccess, onProcessing);
+  } = useResourceFormSubmission(loaded, onSuccess, onProcessing);
   useEffect(() => {
     onDirty?.(isDirty);
   }, [isDirty, onDirty]);
@@ -59,8 +58,8 @@ export function ResourceDialogForm({
   const fields = {
     schema: loaded.form.schema,
     layout,
-    errorLabel: ui.tabErrors,
-    tabsLabel: ui.formSections,
+    errorLabel: t('@laraloop.form.tab_errors'),
+    tabsLabel: t('@laraloop.form.sections'),
     values,
     errors,
     onChange,
@@ -80,8 +79,8 @@ export function ResourceDialogForm({
               </StackItem>
               {presentation === 'panel' && (
                 <Button
-                  label={ui.close}
-                  tooltip={ui.close}
+                  label={t('@laraloop.close')}
+                  tooltip={t('@laraloop.close')}
                   icon={<Icon icon="close" />}
                   isIconOnly
                   variant="ghost"
@@ -102,7 +101,10 @@ export function ResourceDialogForm({
               <VStack gap={4}>
                 {error && <Banner status="error" title={error.message} />}
                 {error?.session && (
-                  <Button label={ui.recoverSession} href={originUrl} />
+                  <Button
+                    label={t('@laraloop.recover_session')}
+                    href={originUrl}
+                  />
                 )}
                 {generalErrors && (
                   <Banner status="error" title={generalErrors} />
@@ -117,13 +119,13 @@ export function ResourceDialogForm({
         <LayoutFooter hasDivider padding={4}>
           <HStack gap={2}>
             <Button
-              label={ui.cancel}
+              label={t('@laraloop.cancel')}
               onClick={onClose}
               variant="ghost"
               isDisabled={processing}
             />
             <Button
-              label={ui.save}
+              label={t('@laraloop.save')}
               form={layout.id}
               type="submit"
               variant="primary"

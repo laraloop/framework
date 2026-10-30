@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId } from 'react';
 import { Link } from '@inertiajs/react';
 import {
@@ -17,22 +18,20 @@ import {
 } from '@astryxdesign/core';
 import { DetailSchema } from '../DetailSchema';
 import { useResourceDetailPreparation } from './useResourceDetailPreparation';
-import type { PageProps } from '../../pages/types';
 
 export function ResourceDetailDialog({
   detailUrl,
-  ui,
   originUrl,
   onClose,
   presentation = 'dialog',
 }: {
   detailUrl: string;
-  ui: PageProps['ui'];
   originUrl: string;
   onClose: () => void;
   presentation?: 'dialog' | 'panel';
 }) {
-  const { loaded, error } = useResourceDetailPreparation(detailUrl, ui);
+  const t = useTranslator();
+  const { loaded, error } = useResourceDetailPreparation(detailUrl);
   const id = useId();
   const content = (
     <Layout
@@ -42,13 +41,13 @@ export function ResourceDetailDialog({
           <HStack gap={2} vAlign="center">
             <StackItem size="fill">
               <Heading level={2} id={id} maxLines={1}>
-                {loaded?.title ?? ui.processing}
+                {loaded?.title ?? t('@laraloop.processing')}
               </Heading>
             </StackItem>
             {presentation === 'panel' && (
               <Button
-                label={ui.close}
-                tooltip={ui.close}
+                label={t('@laraloop.close')}
+                tooltip={t('@laraloop.close')}
                 icon={<Icon icon="close" />}
                 isIconOnly
                 variant="ghost"
@@ -67,13 +66,16 @@ export function ResourceDetailDialog({
               <>
                 <Banner status="error" title={error.message} />
                 {error.session && (
-                  <Button label={ui.recoverSession} href={originUrl} />
+                  <Button
+                    label={t('@laraloop.recover_session')}
+                    href={originUrl}
+                  />
                 )}
               </>
             ) : loaded ? (
               <DetailSchema schema={loaded.detail.schema} level={3} />
             ) : (
-              <Spinner label={ui.processing} />
+              <Spinner label={t('@laraloop.processing')} />
             )}
           </VStack>
         </LayoutContent>
@@ -82,11 +84,15 @@ export function ResourceDetailDialog({
         <LayoutFooter hasDivider padding={4}>
           <HStack gap={2}>
             {presentation !== 'panel' && (
-              <Button label={ui.close} variant="secondary" onClick={onClose} />
+              <Button
+                label={t('@laraloop.close')}
+                variant="secondary"
+                onClick={onClose}
+              />
             )}
             {loaded && (
               <Link as={Button} href={detailUrl} onStart={onClose}>
-                {ui.openFullPage}
+                {t('@laraloop.open_full_page')}
               </Link>
             )}
           </HStack>

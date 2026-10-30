@@ -1,6 +1,6 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useResourceDialogPreparation } from '../../actions/useResourceDialogPreparation';
 import type { ResourceDetailDialogData } from '../types';
-import type { PageProps } from '../../pages/types';
 
 function isResourceDetail(value: unknown): value is ResourceDetailDialogData {
   return (
@@ -16,14 +16,12 @@ function isResourceDetail(value: unknown): value is ResourceDetailDialogData {
   );
 }
 
-export function useResourceDetailPreparation(
-  detailUrl: string,
-  ui: PageProps['ui'],
-) {
+export function useResourceDetailPreparation(detailUrl: string) {
+  const t = useTranslator();
   return useResourceDialogPreparation(
     detailUrl,
     isResourceDetail,
-    ui.detailLoadFailed,
-    ui.sessionExpired,
+    t('@laraloop.detail_load_failed'),
+    t('@laraloop.session_expired'),
   );
 }

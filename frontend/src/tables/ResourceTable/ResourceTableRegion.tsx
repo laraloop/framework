@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useEffect, type ReactNode } from 'react';
 import {
   Layout,
@@ -9,19 +10,17 @@ import {
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ActionSurface } from '../../actions/ActionSurface';
 import type { Actions } from '../../actions/useActions';
-import type { PageProps } from '../../pages/types';
 
 export function ResourceTableRegion({
   children,
   actions,
-  ui,
   originUrl,
 }: {
   children: ReactNode;
   actions: Actions;
-  ui: PageProps['ui'];
   originUrl: string;
 }) {
+  const t = useTranslator();
   const { isMobile } = useAppShellMobile();
   const panel = useResizable({ defaultSize: 420, minSize: 300, maxSize: 560 });
   const { active, isPanel, panelRef } = actions;
@@ -47,7 +46,7 @@ export function ResourceTableRegion({
                 resizable={panel.props}
                 isReversed
                 hasDivider
-                label={ui.resizePanel}
+                label={t('@laraloop.resize_panel')}
               />
             )}
             <LayoutPanel
@@ -59,11 +58,10 @@ export function ResourceTableRegion({
               width={isMobile ? '100%' : undefined}
               resizable={isMobile ? undefined : panel.props}
               role="region"
-              label={ui.recordPanel}
+              label={t('@laraloop.record_panel')}
             >
               <ActionSurface
                 actions={actions}
-                ui={ui}
                 originUrl={originUrl}
                 placement="panel"
               />

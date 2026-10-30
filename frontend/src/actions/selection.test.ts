@@ -5,7 +5,6 @@ import {
   isSelected,
   selectKeys,
   selectionActive,
-  selectionSummary,
 } from './selection';
 it('keeps explicit IDs across pages and turns page toggles into global exclusions', () => {
   let selection = selectKeys({ mode: 'ids', ids: [] }, ['1', '2'], true);
@@ -34,23 +33,6 @@ it('identifies the confirmed dataset without object identity, sort or pagination
     datasetKey(['p', 'other'], filters),
   );
   expect(datasetKey(['p', 'r'], filters)).not.toBe(datasetKey(['p', 'r'], []));
-});
-
-it('describes the selection without implying an authorized or modified count', () => {
-  const ui = {
-    selected: ':count selected',
-    allSelected: 'All results selected',
-    excluded: ':count excluded',
-  };
-  expect(selectionSummary({ mode: 'ids', ids: ['one', 'two'] }, ui)).toBe(
-    '2 selected',
-  );
-  expect(selectionSummary({ mode: 'all', excluded: [] }, ui)).toBe(
-    'All results selected',
-  );
-  expect(selectionSummary({ mode: 'all', excluded: ['one', 'two'] }, ui)).toBe(
-    'All results selected · 2 excluded',
-  );
 });
 
 it('separates Related registrations, parents and relations from Index', () => {

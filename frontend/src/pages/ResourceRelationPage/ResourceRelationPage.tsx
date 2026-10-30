@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useState } from 'react';
 import { ResourceTableRegion } from '../../tables/ResourceTable/ResourceTableRegion';
 import {
@@ -67,6 +68,7 @@ export function ResourceRelationPage(page: Props) {
   );
 }
 function RelationInstance(page: Props & { contextKey: string[] }) {
+  const t = useTranslator();
   const { isMobile: compact } = useAppShellMobile();
   const [advanced, setAdvanced] = useState(false);
   const originUrl = usePage().url;
@@ -124,28 +126,28 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
     <EmptyState
       title={
         !page.table
-          ? page.ui.invalidCriteria
+          ? t('@laraloop.table.invalid_criteria')
           : noResults
-            ? page.ui.noResults
-            : page.ui.relationEmpty
+            ? t('@laraloop.table.no_results')
+            : t('@laraloop.relation.empty')
       }
       description={
         !page.table
-          ? listErrors || page.ui.relationInvalidDescription
+          ? listErrors || t('@laraloop.relation.invalid_description')
           : noResults
-            ? page.ui.noResultsDescription
-            : page.ui.relationEmptyDescription
+            ? t('@laraloop.table.no_results_description')
+            : t('@laraloop.relation.empty_description')
       }
       actions={
         !page.table ? (
           <Button
-            label={page.ui.resetCriteria}
+            label={t('@laraloop.table.reset_criteria')}
             isDisabled={busy}
             onClick={() => query.visit({ reset: true })}
           />
         ) : filtered && !selectionActive(selection) ? (
           <Button
-            label={page.ui.clearFilters}
+            label={t('@laraloop.table.clear_filters')}
             isDisabled={busy}
             onClick={() => query.visit({ filters: [] })}
           />
@@ -184,7 +186,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                             actions={standalone}
                             onAction={actions.open}
                             disabled={busy || !page.tableQuery.valid}
-                            label={page.ui.actions}
+                            label={t('@laraloop.actions')}
                           />
                         }
                       />
@@ -204,7 +206,6 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                           changeSelection({ mode: 'ids', ids: [] })
                         }
                         disabled={busy || !page.tableQuery.valid}
-                        ui={page.ui}
                       />
                     ) : (
                       <Section
@@ -214,13 +215,11 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                       >
                         <VStack gap={2}>
                           <TableToolbar
-                            ui={page.ui}
                             search={
                               page.tableQuery.config.fields.length > 0 && (
                                 <TableFilters
                                   advanced={advanced}
                                   onAdvancedChange={setAdvanced}
-                                  ui={page.ui}
                                   disabled={actions.processing}
                                   query={page.tableQuery}
                                   filters={query.filters}
@@ -234,7 +233,6 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                               page.table && (
                                 <TableViewOptions
                                   view={view}
-                                  ui={page.ui}
                                   panelOpen={actions.isPanel}
                                 />
                               )
@@ -247,11 +245,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                 </LayoutHeader>
               }
               content={
-                <ResourceTableRegion
-                  actions={actions}
-                  ui={page.ui}
-                  originUrl={originUrl}
-                >
+                <ResourceTableRegion actions={actions} originUrl={originUrl}>
                   {' '}
                   {page.table ? (
                     <ResourceTable
@@ -259,7 +253,6 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                       table={page.table}
                       emptyState={empty}
                       view={view}
-                      ui={page.ui}
                       disabled={busy}
                       selection={
                         page.relation.bulkActions.length
@@ -282,7 +275,6 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                       pagination={page.table.pagination}
                       compact={compact}
                       disabled={busy}
-                      ui={page.ui}
                       onPage={(number) => query.visit({ page: number })}
                       onPageSize={(perPage) => query.visit({ perPage })}
                     />
@@ -293,7 +285,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
           </LayoutContent>
         )}
       />
-      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+      <ActionSurface actions={actions} originUrl={originUrl} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import * as stylex from '@stylexjs/stylex';
 import {
   colorVars,
@@ -32,7 +33,6 @@ import {
   simpleSearch,
 } from '../filters/quickFilters';
 import type { TableQueryData } from '../filters/types';
-import type { PageProps } from '../pages/types';
 
 // Keep the input variant's native border/focus; only mark an active filter.
 const styles = stylex.create({
@@ -45,7 +45,6 @@ export function TableFilters({
   query,
   filters,
   onChange,
-  ui,
   disabled,
   advanced,
   onAdvancedChange,
@@ -53,11 +52,11 @@ export function TableFilters({
   query: TableQueryData;
   filters: readonly PowerSearchFilter[];
   onChange: (filters: readonly PowerSearchFilter[]) => void;
-  ui: PageProps['ui'];
   disabled: boolean;
   advanced: boolean;
   onAdvancedChange: (value: boolean) => void;
 }) {
+  const t = useTranslator();
   const runtime = useRuntime();
   const { isMobile } = useAppShellMobile();
   const config = useMemo(
@@ -183,7 +182,6 @@ export function TableFilters({
                       <FilterOverflow
                         items={items}
                         total={controls.length}
-                        ui={ui}
                         isMobile={isMobile}
                       />
                     )}
@@ -194,8 +192,8 @@ export function TableFilters({
               )}
               {filters.length > 0 && (
                 <Button
-                  label={ui.clearFilters}
-                  tooltip={ui.clearFilters}
+                  label={t('@laraloop.table.clear_filters')}
+                  tooltip={t('@laraloop.table.clear_filters')}
                   icon={<Icon icon="close" />}
                   isIconOnly
                   variant="ghost"
@@ -210,9 +208,9 @@ export function TableFilters({
         <HStack vAlign="center">
           {count > 0 ? (
             <Button
-              label={ui.advanced}
-              aria-label={`${ui.advancedSearch}, ${ui.advancedFilters.replace(':count', String(count))}`}
-              tooltip={ui.advancedSearch}
+              label={t('@laraloop.table.advanced')}
+              aria-label={`${t('@laraloop.table.advanced_search')}, ${t('@laraloop.table.advanced_filters', { count: count })}`}
+              tooltip={t('@laraloop.table.advanced_search')}
               endContent={<Badge label={count} />}
               size="sm"
               variant={advanced ? 'secondary' : 'ghost'}
@@ -221,8 +219,12 @@ export function TableFilters({
             />
           ) : (
             <ToggleButton
-              label={ui.advancedSearch}
-              tooltip={advanced ? ui.showFilters : ui.advancedSearch}
+              label={t('@laraloop.table.advanced_search')}
+              tooltip={
+                advanced
+                  ? t('@laraloop.table.show_filters')
+                  : t('@laraloop.table.advanced_search')
+              }
               icon={<Icon icon="laraloop:advanced-search" />}
               isIconOnly
               size="sm"

@@ -609,3 +609,23 @@ The core's own StyleX declarations are compiled by its build/watch. Playground i
 prepared `@laraloop/core/style.css` and does not compile core/Astryx/Neutral sources. Active
 quick filters keep their input border and use token background/weight; sticky cells use the
 page surface in Light/Dark. `pnpm test:consumer` verifies the same styles in an isolated host.
+
+## Localization scenario
+
+`/localization/posts` uses Italian; `/admin/posts` remains English. Both Panels reuse the
+existing records, policies and Resource implementations. The Italian Panel also exposes
+Extended posts, Related tables, Notes, Comments, attachments and the Dialog/panel examples.
+See the [package localization guide](../../packages/laraloop/README.md#localization).
+
+The host keeps application labels in `lang/{en,it}/demo.php` and the exercised Italian
+validation rules in `lang/it/validation.php`. Login and a complete Laravel validation catalog
+are intentionally outside this example. Sparse `lang/vendor/laraloop/it` overrides change
+Save to “Salva modifiche”, a public denial and native pagination's next-page label.
+`config/laraloop.php` registers `editor`; the existing ParagraphTitle renderer shows a local
+ICU word count. Its accessible “Word count” label is deliberately English-only to demonstrate
+per-key extension fallback, while the visible count is Italian.
+
+Use the isolated browser scenario `RelatedTablesSeeder` for the full demo. The regular
+Playwright fixture verifies CLI/HTTP database identity before reset; never reset the manual
+database for this scenario. Account `editor@example.test` / `password` is supplied by the
+existing isolated seeder. Tests: `pnpm test:browser -- core-localization.spec.ts`.

@@ -25,6 +25,7 @@ final class LaraloopServiceProvider extends ServiceProvider
 
     public function boot(PanelRegistry $panels): void
     {
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'laraloop');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'laraloop');
         $this->publishes([__DIR__.'/../config/laraloop.php' => config_path('laraloop.php')], 'laraloop-config');
         $this->app->booted(function () use ($panels): void {

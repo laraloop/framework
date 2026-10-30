@@ -204,7 +204,7 @@ test('explicit bulk operations skip only policy denials and ignore records alrea
   await indexPage.bulkAction('Publish selected');
   await dialog.submit('Publish selected');
   await expect(
-    page.getByText('1 records excluded by authorization.', { exact: true }),
+    page.getByText('1 record excluded by authorization.', { exact: true }),
   ).toBeVisible();
   await expect(
     indexPage

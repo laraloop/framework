@@ -56,7 +56,7 @@ final class PowerSearchValue
                 $rules["value.$part.type"] = ['required', Rule::in(['ABSOLUTE'])];
                 $rules["value.$part.unixSeconds"] = ['required', 'integer', 'between:-62135596800,253402214400', function (string $attribute, mixed $value, Closure $fail): void {
                     if (is_numeric($value) && (float) $value % 86400 !== 0) {
-                        $fail(__('The date must be a UTC calendar day.'));
+                        $fail(__('laraloop::messages.utc_date'));
                     }
                 }];
             }

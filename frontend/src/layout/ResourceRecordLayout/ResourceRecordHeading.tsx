@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { ResourceTableHeading } from '../../tables/ResourceTableHeading';
 import { ActionButton } from '../../actions/ActionButton';
 import { HeaderActions } from '../../actions/HeaderActions';
@@ -15,18 +16,19 @@ export function ResourceRecordHeading({
   onAction: (action: ActionData) => void;
   disabled: boolean;
 }) {
+  const t = useTranslator();
   const primary = page.actions.header.find((action) => action.primary);
   const secondary = page.actions.header.filter((action) => !action.primary);
   return (
     <ResourceTableHeading
       title={title}
-      actionsLabel={page.ui.pageActions}
+      actionsLabel={t('@laraloop.page_actions')}
       actions={
         <HeaderActions
           actions={secondary}
           onAction={onAction}
           disabled={disabled}
-          label={page.ui.actions}
+          label={t('@laraloop.actions')}
         />
       }
       primary={

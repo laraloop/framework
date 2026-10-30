@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import {
   Banner,
   Button,
@@ -13,14 +14,12 @@ import { useForm } from '@inertiajs/react';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
 import { useFormLayout } from '../../forms/useFormLayout';
 import type { FieldValue } from '../../forms/types';
-import type { PageProps } from '../../pages/types';
 import type { ActiveAction, ActionFormData } from '../types';
 
 export function ActionParameterForm({
   active,
   heading,
   loaded,
-  ui,
   onClose,
   onSuccess,
   onProcessing,
@@ -28,19 +27,19 @@ export function ActionParameterForm({
   active: ActiveAction;
   heading: ReactNode;
   loaded: Extract<ActionFormData, { form: object }>;
-  ui: PageProps['ui'];
   onClose: () => void;
   onSuccess: () => void;
   onProcessing: (processing: boolean) => void;
 }) {
+  const t = useTranslator();
   const form = useForm<Record<string, FieldValue>>(loaded.form.values);
   const { formRef, ...layout } = useFormLayout(loaded.form.schema);
   const dialog = loaded.dialog;
   const fields = {
     schema: loaded.form.schema,
     layout,
-    errorLabel: ui.tabErrors,
-    tabsLabel: ui.formSections,
+    errorLabel: t('@laraloop.form.tab_errors'),
+    tabsLabel: t('@laraloop.form.sections'),
     values: form.data,
     errors: form.errors,
     onChange: (name: string, value: FieldValue) => form.setData(name, value),
@@ -83,10 +82,9 @@ export function ActionParameterForm({
                 {loaded.excludedCount > 0 && (
                   <Banner
                     status="warning"
-                    title={ui.excludedByPolicy.replace(
-                      ':count',
-                      String(loaded.excludedCount),
-                    )}
+                    title={t('@laraloop.excluded_by_policy', {
+                      count: loaded.excludedCount,
+                    })}
                   />
                 )}
                 {form.errors._action && (
@@ -95,8 +93,8 @@ export function ActionParameterForm({
                 <FormSchema
                   schema={loaded.form.schema}
                   layout={layout}
-                  errorLabel={ui.tabErrors}
-                  tabsLabel={ui.formSections}
+                  errorLabel={t('@laraloop.form.tab_errors')}
+                  tabsLabel={t('@laraloop.form.sections')}
                   values={form.data}
                   errors={form.errors}
                   onChange={(name, value) => form.setData(name, value)}

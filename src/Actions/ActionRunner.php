@@ -61,7 +61,7 @@ final class ActionRunner
             Notification::make($action->successText())->success()->toast();
         }
         if ($excluded > 0) {
-            Notification::make(__(':count records excluded by authorization.', ['count' => $excluded]))->warning()->banner();
+            Notification::make(trans_choice('laraloop::messages.excluded_by_policy', $excluded, ['count' => $excluded]))->warning()->banner();
         }
 
         return $response ?? redirect($successOrigin);
@@ -182,7 +182,7 @@ final class ActionRunner
             abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
             $records = $records->filter(fn (Model $record) => $action->appliesTo($record));
             if ($records->isEmpty()) {
-                $this->reject($request, $origin, __('No records to process.'), 422);
+                $this->reject($request, $origin, __('laraloop::messages.no_records'), 422);
             }
             $allowed = [];
             foreach ($records as $record) {
@@ -193,15 +193,15 @@ final class ActionRunner
                 }
             }
             if ($excluded > 0 && ! $action->skipsUnauthorized()) {
-                $this->reject($request, $origin, __('Not allowed'), 403);
+                $this->reject($request, $origin, __('laraloop::messages.not_allowed'), 403);
             }
             $subject = new Collection($allowed);
             if ($subject->isEmpty()) {
-                $this->reject($request, $origin, __('No authorized records to process.'), 422);
+                $this->reject($request, $origin, __('laraloop::messages.no_authorized_records'), 422);
             }
         } else {
             if ($subject instanceof Model && ! $action->appliesTo($subject)) {
-                $this->reject($request, $origin, __('No records to process.'), 422);
+                $this->reject($request, $origin, __('laraloop::messages.no_records'), 422);
             }
             $decision = $this->access->decision($action->ability($subject instanceof Model ? $subject : null), $subject ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($decision->denied()) {
@@ -222,9 +222,9 @@ final class ActionRunner
     private function invalidInvocation(Request $request, array $errors): never
     {
         if ($request->isMethod('GET')) {
-            throw new HttpResponseException(response()->json(['message' => __('Invalid action invocation.'), 'errors' => ['_action' => $errors]], 422));
+            throw new HttpResponseException(response()->json(['message' => __('laraloop::messages.invalid_action'), 'errors' => ['_action' => $errors]], 422));
         }
-        abort(400, __('Invalid action invocation.'));
+        abort(400, __('laraloop::messages.invalid_action'));
     }
 
     private function reject(Request $request, string $origin, string $message, int $status): never

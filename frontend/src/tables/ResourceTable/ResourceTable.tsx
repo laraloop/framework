@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useRowAction } from './useRowAction';
 import { useResourceTable } from './useResourceTable';
 import { ResourceTableContent } from './ResourceTableContent';
@@ -9,14 +10,12 @@ import { RowActions } from '../RowActions';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import type { ActionData, BulkSelection } from '../../actions/types';
 import type { TableData } from '../types';
-import type { PageProps } from '../../pages/types';
 export function ResourceTable({
   table,
   emptyState,
   view,
   onSort,
   effectiveSort,
-  ui,
   selection,
   onAction,
   disabled,
@@ -27,7 +26,6 @@ export function ResourceTable({
   view: TableView;
   effectiveSort: TableQueryData['effectiveSort'];
   onSort: (sort: string) => void;
-  ui: PageProps['ui'];
   selection?: {
     value: BulkSelection;
     onChange: (value: BulkSelection) => void;
@@ -36,6 +34,7 @@ export function ResourceTable({
   disabled: boolean;
   panelOpen?: boolean;
 }) {
+  const t = useTranslator();
   const { isMobile } = useAppShellMobile();
   const rowAction = useRowAction(table.rowAction, disabled, onAction);
   const showActions = hasRowActions(table.rows);
@@ -63,7 +62,7 @@ export function ResourceTable({
                 actions={item.actions}
                 onAction={onAction}
                 disabled={disabled}
-                moreLabel={ui.moreActions}
+                moreLabel={t('@laraloop.more_actions')}
               />
             )
           : undefined

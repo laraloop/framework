@@ -180,7 +180,7 @@ final class Table
     {
         $filters = $this->filters;
         if ($this->searchAttributes !== []) {
-            $filters[] = SearchFilter::make(self::SEARCH_KEY)->label(__('Search'))->attributes($this->searchAttributes);
+            $filters[] = SearchFilter::make(self::SEARCH_KEY)->label(__('laraloop::messages.search'))->attributes($this->searchAttributes);
         }
 
         return array_column($filters, null, 'name');
@@ -190,7 +190,7 @@ final class Table
     public function searchConfig(): array
     {
         return [
-            'name' => __('Search and filter'),
+            'name' => __('laraloop::messages.search_and_filter'),
             'fields' => array_values(array_map(fn (Filter $filter) => $filter->toData(), $this->getFilters())),
             ...($this->searchAttributes === [] ? [] : ['contentSearchFieldKey' => self::SEARCH_KEY]),
         ];

@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import {
   Button,
   HStack,
@@ -10,7 +11,6 @@ import { splitActions } from '../actions/actionPlacement';
 import { ActionMenu } from '../actions/ActionMenu';
 import { ActionButton } from '../actions/ActionButton';
 import type { ActionData, BulkSelection } from '../actions/types';
-import type { PageProps } from '../pages/types';
 export function BulkActionsToolbar({
   selection,
   actions,
@@ -19,7 +19,6 @@ export function BulkActionsToolbar({
   onSelectAll,
   onClear,
   disabled,
-  ui,
 }: {
   selection: BulkSelection;
   actions: ActionData[];
@@ -28,12 +27,12 @@ export function BulkActionsToolbar({
   onSelectAll: () => void;
   onClear: () => void;
   disabled: boolean;
-  ui: PageProps['ui'];
 }) {
+  const t = useTranslator();
   const { inline, menu } = splitActions(actions, compact);
   return (
     <Toolbar
-      label={ui.tableActions}
+      label={t('@laraloop.table.actions')}
       size="sm"
       variant="muted"
       dividers={['bottom']}
@@ -59,7 +58,7 @@ export function BulkActionsToolbar({
                 actions={menu}
                 onAction={onAction}
                 disabled={disabled}
-                label={ui.bulkActions}
+                label={t('@laraloop.bulk_actions')}
                 icon={<Icon icon="laraloop:bulk" />}
                 variant="ghost"
               />
@@ -69,13 +68,17 @@ export function BulkActionsToolbar({
             <HStack gap={2} hAlign="end" vAlign="center">
               <Text color="secondary" role="status" aria-live="polite">
                 {selection.mode === 'all'
-                  ? `${ui.allSelected} · ${ui.excluded.replace(':count', String(selection.excluded.length))}`
-                  : ui.selected.replace(':count', String(selection.ids.length))}
+                  ? t('@laraloop.selection.all_excluded', {
+                      count: selection.excluded.length,
+                    })
+                  : t('@laraloop.selection.selected', {
+                      count: selection.ids.length,
+                    })}
               </Text>
               {selection.mode !== 'all' && (
                 <Button
-                  label={ui.selectAll}
-                  tooltip={ui.selectAllMatching}
+                  label={t('@laraloop.select_all')}
+                  tooltip={t('@laraloop.select_all_matching')}
                   icon={<Icon icon="laraloop:list-checks" />}
                   size="sm"
                   variant="ghost"
@@ -84,8 +87,8 @@ export function BulkActionsToolbar({
                 />
               )}
               <Button
-                label={ui.clearSelection}
-                tooltip={ui.clearSelection}
+                label={t('@laraloop.clear_selection')}
+                tooltip={t('@laraloop.clear_selection')}
                 icon={<Icon icon="close" />}
                 isIconOnly
                 size="sm"

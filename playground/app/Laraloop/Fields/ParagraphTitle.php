@@ -16,6 +16,6 @@ class ParagraphTitle extends Text
 
     protected function props(?FormContext $context = null): array
     {
-        return ['description' => 'A local extension using the same field contract.'];
+        return ['description' => __('demo.paragraph_title_description')];
     }
 }

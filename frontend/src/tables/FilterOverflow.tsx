@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useRef, useState, type ReactNode } from 'react';
 import {
   BottomSheet,
@@ -7,26 +8,24 @@ import {
   Popover,
   VStack,
 } from '@astryxdesign/core';
-import type { PageProps } from '../pages/types';
 export function FilterOverflow({
   items,
   total,
-  ui,
   isMobile,
 }: {
   items: { index: number; child: ReactNode }[];
   total: number;
-  ui: PageProps['ui'];
   isMobile: boolean;
 }) {
+  const t = useTranslator();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const all = items.length === total;
   const button = (
     <Button
       ref={trigger}
-      label={all ? ui.showFilters : `+${items.length}`}
-      tooltip={ui.showFilters}
+      label={all ? t('@laraloop.table.show_filters') : `+${items.length}`}
+      tooltip={t('@laraloop.table.show_filters')}
       icon={all ? <Icon icon="funnel" /> : undefined}
       isIconOnly={all}
       variant="ghost"
@@ -45,7 +44,7 @@ export function FilterOverflow({
     <>
       {button}
       <BottomSheet
-        label={ui.filters}
+        label={t('@laraloop.table.filters')}
         height="tall"
         isOpen={open}
         onOpenChange={setOpen}
@@ -53,15 +52,15 @@ export function FilterOverflow({
         padding={4}
       >
         <VStack gap={4}>
-          <Heading level={3}>{ui.filters}</Heading>
+          <Heading level={3}>{t('@laraloop.table.filters')}</Heading>
           {content}
-          <Button label={ui.close} onClick={() => setOpen(false)} />
+          <Button label={t('@laraloop.close')} onClick={() => setOpen(false)} />
         </VStack>
       </BottomSheet>
     </>
   ) : (
     <Popover
-      label={ui.filters}
+      label={t('@laraloop.table.filters')}
       placement="below"
       alignment="end"
       width={280}

@@ -31,7 +31,7 @@ class ResourceTest extends TestCase
             $this->assertNull($navigation->firstWhere('url', '/admin/posts')['icon']);
             $this->assertSame('app:posts', $navigation->firstWhere('url', '/admin/query')['icon']);
             $this->assertSame('Posts', $props['resource']['label']);
-            $this->assertSame('View options', $props['ui']['viewOptions']);
+            $this->assertSame('View options', $props['localization']['messages']['@laraloop.table.view_options']);
         }
         Gate::before(fn ($user, $ability, $arguments) => $ability === 'viewAny' && $arguments[0] === RoutePost::class ? false : null);
         $italian = $this->withHeader('X-Locale', 'it')->page('/admin/posts')->assertOk();

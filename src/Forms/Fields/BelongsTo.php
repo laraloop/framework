@@ -212,7 +212,7 @@ class BelongsTo extends Field implements ProvidesOptions
             $candidate = is_string($value) && $query->allowed()
                 ? $query->query()->where($query->relationship->getQualifiedOwnerKeyName(), $value)->first() : null;
             if ($candidate === null) {
-                $fail(__('The selected :attribute is invalid.', ['attribute' => $this->getLabel()]));
+                $fail(__('laraloop::messages.invalid_selected', ['attribute' => $this->getLabel()]));
 
                 return;
             }
@@ -278,7 +278,7 @@ class BelongsTo extends Field implements ProvidesOptions
         $selected = null;
         if ($value !== null) {
             $record = $query->allowed() ? $query->query($context->operation !== 'edit')->where($query->relationship->getQualifiedOwnerKeyName(), $value)->first() : null;
-            $selected = $record === null ? ['id' => $value, 'label' => __('Record unavailable')] : $this->option($record, $query->relationship->getOwnerKeyName());
+            $selected = $record === null ? ['id' => $value, 'label' => __('laraloop::messages.record_unavailable')] : $this->option($record, $query->relationship->getOwnerKeyName());
         }
         $parameters = ['field' => $this->name, 'operation' => $context->operation];
         if ($context->operation === 'edit') {
@@ -297,7 +297,7 @@ class BelongsTo extends Field implements ProvidesOptions
                 ?? route($context->resource->routeName($context->panel->key(), 'fields.options'), $parameters, false),
             'isDisabled' => $this->isFixed($context),
             'selectedOption' => $selected,
-            'placeholder' => $this->placeholder ?? __('Search…'),
+            'placeholder' => $this->placeholder ?? __('laraloop::messages.search_placeholder'),
             'minQueryLength' => $this->minQueryLength,
             'debounceMs' => $this->debounceMs,
             'maxMenuItems' => $this->optionsLimit,

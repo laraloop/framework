@@ -31,7 +31,7 @@ class NoteResource extends Resource
 
     public function label(): string
     {
-        return __('Notes');
+        return __('demo.notes');
     }
 
     public function table(): Table
@@ -48,7 +48,7 @@ class NoteResource extends Resource
             DeleteAction::make('delete-selected'),
             RestoreAction::make('restore-selected'),
             ForceDeleteAction::make('force-delete-selected'),
-        ])->columns([TextColumn::make('title')->label(__('Title'))->sortable()])
+        ])->columns([TextColumn::make('title')->label(__('demo.title'))->sortable()])
             ->searchable(['title'])->filters([TrashedFilter::make()->quickFilter()])->defaultSort('title')->pagination(10);
     }
 
@@ -56,7 +56,7 @@ class NoteResource extends Resource
     {
         return Form::make()->actions($context->operation === 'edit' ? [
             DeleteAction::make(),
-        ] : [])->schema([Text::make('title')->label(__('Title'))->rules(['required', 'string', 'max:255'])]);
+        ] : [])->schema([Text::make('title')->label(__('demo.title'))->rules(['required', 'string', 'max:255'])]);
     }
 
     public function detail(): Detail
@@ -66,6 +66,6 @@ class NoteResource extends Resource
             DeleteAction::make(),
             RestoreAction::make(),
             ForceDeleteAction::make(),
-        ])->schema([TextEntry::make('title')->label(__('Title'))]);
+        ])->schema([TextEntry::make('title')->label(__('demo.title'))]);
     }
 }

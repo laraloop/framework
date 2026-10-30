@@ -14,7 +14,7 @@ class DeleteAction extends Action
     protected function setUp(): void
     {
         $this->modelOperation = 'delete';
-        $this->authorize('delete')->label(__('Delete'))->icon('laraloop:delete')->destructive()
-            ->dialogDescription(__('Delete the selected records? Records without soft deletion cannot be restored.'));
+        $this->authorize('delete')->label(__('laraloop::messages.delete'))->icon('laraloop:delete')->destructive()
+            ->dialogDescription(__('laraloop::messages.delete_confirmation'));
     }
 }

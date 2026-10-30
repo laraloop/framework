@@ -29,7 +29,7 @@ class DialogPostResource extends PostResource
 
     public function label(): string
     {
-        return __('Dialog posts');
+        return __('demo.dialog_posts');
     }
 
     public function table(): Table
@@ -42,20 +42,20 @@ class DialogPostResource extends PostResource
     {
         return parent::form($context)->schema([
             Tabs::make('post')->schema([
-                Tab::make('content')->label(__('Content'))->schema([
-                    Section::make('title')->label(__('Post content'))->description(__('This is the same Resource Form on the full page and in the Dialog. Changes are only stored when you save.'))->schema([
-                        $this->titleField()->description(__('Use a clear title to identify this post in tables and related record lookups.')),
+                Tab::make('content')->label(__('demo.content'))->schema([
+                    Section::make('title')->label(__('demo.post_content'))->description(__('demo.form_description'))->schema([
+                        $this->titleField()->description(__('demo.title_description')),
                     ]),
                 ]),
-                Tab::make('publication')->label(__('Publication'))->schema([
-                    Section::make('status')->label(__('Publication status'))->description(__('Choose whether the post is a draft or is available for publication. A change can remove this record from the current table filters.'))->schema([
-                        Select::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->rules(['required']),
+                Tab::make('publication')->label(__('demo.publication'))->schema([
+                    Section::make('status')->label(__('demo.publication_status'))->description(__('demo.status_description'))->schema([
+                        Select::make('status')->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->rules(['required']),
                     ]),
-                    Section::make('schedule')->label(__('Schedule'))->description(__('The publication date is optional and uses a calendar date without a time zone. Clearing it preserves the other values in this Form.'))->schema([
-                        Date::make('published_on')->label(__('Published on'))->rules(['nullable']),
+                    Section::make('schedule')->label(__('demo.schedule'))->description(__('demo.schedule_description'))->schema([
+                        Date::make('published_on')->label(__('demo.published_on'))->rules(['nullable']),
                     ]),
-                    Section::make('visibility')->label(__('Visibility'))->description(__('Featured posts can be highlighted by the host application. Saving rereads the existing table without changing its search, sorting or pagination.'))->schema([
-                        Checkbox::make('is_featured')->label(__('Featured')),
+                    Section::make('visibility')->label(__('demo.visibility'))->description(__('demo.featured_description'))->schema([
+                        Checkbox::make('is_featured')->label(__('demo.featured')),
                     ]),
                 ]),
             ]),
@@ -64,7 +64,7 @@ class DialogPostResource extends PostResource
 
     public function relations(): array
     {
-        return [HasMany::make('comments')->label(__('Comments'))->resource(CommentResource::class, 'moderation')
+        return [HasMany::make('comments')->label(__('demo.comments'))->resource(CommentResource::class, 'moderation')
             ->table(fn (Table $table): Table => $table->standaloneActions([CreateAction::make()->dialog()])
                 ->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->dialog()->icon('laraloop:edit')])
                 ->defaultSort('body')->pagination(10, [10, 25, 50]))];

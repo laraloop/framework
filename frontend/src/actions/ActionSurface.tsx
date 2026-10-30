@@ -1,32 +1,31 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { ResourceDetailDialog } from '../details/ResourceDetailDialog/ResourceDetailDialog';
 import { ResourceFormDialog } from '../forms/ResourceFormDialog/ResourceFormDialog';
 import { AlertDialog } from '@astryxdesign/core';
 import { ActionDialog } from './ActionDialog/ActionDialog';
 import { selectionSummary } from './selection';
 import type { Actions } from './useActions';
-import type { PageProps } from '../pages/types';
 
 export function ActionSurface({
   actions,
-  ui,
   originUrl,
   placement = 'overlay',
 }: {
   actions: Actions;
-  ui: PageProps['ui'];
   originUrl: string;
   placement?: 'overlay' | 'panel';
 }) {
+  const t = useTranslator();
   const { processing, close, success, submit, setParameterProcessing } =
     actions;
   if (placement === 'overlay' && actions.pending)
     return (
       <AlertDialog
         isOpen
-        title={ui.discardChanges}
-        description={ui.unsavedChanges}
-        cancelLabel={ui.continueEditing}
-        actionLabel={ui.discardChanges}
+        title={t('@laraloop.discard_changes')}
+        description={t('@laraloop.unsaved_changes')}
+        cancelLabel={t('@laraloop.continue_editing')}
+        actionLabel={t('@laraloop.discard_changes')}
         actionVariant="destructive"
         onOpenChange={(open) => {
           if (!open) actions.continueEditing();
@@ -42,7 +41,6 @@ export function ActionSurface({
         formUrl={actions.active.action.behavior.formUrl}
         presentation={actions.active.action.behavior.presentation}
         onDirty={actions.setDirty}
-        ui={ui}
         originUrl={originUrl}
         onClose={close}
         onSuccess={success}
@@ -55,7 +53,6 @@ export function ActionSurface({
         key={actions.interactionId}
         detailUrl={actions.active.action.behavior.detailUrl}
         presentation={actions.active.action.behavior.presentation}
-        ui={ui}
         originUrl={originUrl}
         onClose={close}
       />
@@ -66,7 +63,6 @@ export function ActionSurface({
     <ActionDialog
       key={active.action.behavior.formUrl + JSON.stringify(active.invocation)}
       active={active}
-      ui={ui}
       originUrl={originUrl}
       onClose={close}
       onSuccess={success}
@@ -82,12 +78,12 @@ export function ActionSurface({
       description={[
         dialog.description,
         active.invocation.target.kind === 'bulk'
-          ? selectionSummary(active.invocation.target.selection, ui)
+          ? selectionSummary(active.invocation.target.selection, t)
           : '',
       ]
         .filter(Boolean)
         .join(' ')}
-      cancelLabel={processing ? ui.processing : dialog.cancelLabel}
+      cancelLabel={processing ? t('@laraloop.processing') : dialog.cancelLabel}
       actionLabel={dialog.confirmLabel}
       actionVariant={active.action.destructive ? 'destructive' : 'primary'}
       isActionLoading={processing}

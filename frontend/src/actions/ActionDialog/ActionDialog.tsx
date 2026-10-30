@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useState } from 'react';
 import {
   Banner,
@@ -13,11 +14,9 @@ import { ActionParameterForm } from './ActionParameterForm';
 import { useActionPreparation } from './useActionPreparation';
 import { selectionSummary } from '../selection';
 import type { ActiveAction, ActionFormData } from '../types';
-import type { PageProps } from '../../pages/types';
 
 type Props = {
   active: ActiveAction;
-  ui: PageProps['ui'];
   originUrl: string;
   onClose: () => void;
   onSuccess: () => void;
@@ -25,10 +24,11 @@ type Props = {
   onWithoutForm: (prepared: ActionFormData) => void;
 };
 export function ActionDialog(props: Props) {
-  const { active, ui } = props;
+  const t = useTranslator();
+  const { active } = props;
   const { loaded, error, retry } = useActionPreparation(
     active,
-    ui,
+
     props.onWithoutForm,
   );
   const [processing, setProcessing] = useState(false);
@@ -41,7 +41,7 @@ export function ActionDialog(props: Props) {
       </Heading>
       {dialog.description && <Text>{dialog.description}</Text>}
       {active.invocation.target.kind === 'bulk' && (
-        <Text>{selectionSummary(active.invocation.target.selection, ui)}</Text>
+        <Text>{selectionSummary(active.invocation.target.selection, t)}</Text>
       )}
     </VStack>
   );
@@ -72,12 +72,17 @@ export function ActionDialog(props: Props) {
             <>
               <Banner status="error" title={error.message} />
               <HStack gap={2}>
-                {error.retry && <Button label={ui.retry} onClick={retry} />}
+                {error.retry && (
+                  <Button label={t('@laraloop.retry')} onClick={retry} />
+                )}
                 {error.session && (
-                  <Button label={ui.recoverSession} href={props.originUrl} />
+                  <Button
+                    label={t('@laraloop.recover_session')}
+                    href={props.originUrl}
+                  />
                 )}
                 <Button
-                  label={ui.close}
+                  label={t('@laraloop.close')}
                   onClick={props.onClose}
                   variant="secondary"
                 />
@@ -85,7 +90,7 @@ export function ActionDialog(props: Props) {
             </>
           ) : (
             <>
-              <Spinner label={ui.processing} />
+              <Spinner label={t('@laraloop.processing')} />
               <Button
                 label={dialog.cancelLabel}
                 onClick={props.onClose}

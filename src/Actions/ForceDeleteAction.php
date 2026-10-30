@@ -14,7 +14,7 @@ class ForceDeleteAction extends Action
     protected function setUp(): void
     {
         $this->modelOperation = 'forceDelete';
-        $this->authorize('forceDelete')->label(__('Delete permanently'))->icon('laraloop:force-delete')->destructive()
-            ->dialogDescription(__('Permanently delete the selected records? This cannot be undone.'));
+        $this->authorize('forceDelete')->label(__('laraloop::messages.delete_permanently'))->icon('laraloop:force-delete')->destructive()
+            ->dialogDescription(__('laraloop::messages.force_delete_confirmation'));
     }
 }

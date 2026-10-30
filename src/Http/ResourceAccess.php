@@ -17,12 +17,12 @@ final class ResourceAccess
     {
         $policy = $this->gate->getPolicyFor($subject);
         if ($policy === null) {
-            return Response::deny(__('Not allowed'));
+            return Response::deny(__('laraloop::messages.not_allowed'));
         }
         // raw() preserves a missing decision, unlike allows()/inspect().
         $result = $this->gate->raw($ability, $subject);
         if ($result !== null) {
-            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('Not allowed')));
+            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('laraloop::messages.not_allowed')));
         }
 
         if (! method_exists($policy, $ability)) {
@@ -39,7 +39,7 @@ final class ResourceAccess
             }
         }
 
-        return Response::deny(__('Not allowed'));
+        return Response::deny(__('laraloop::messages.not_allowed'));
     }
 
     /** @param class-string<Model> $relatedModel */
@@ -47,22 +47,22 @@ final class ResourceAccess
     {
         $policy = $this->gate->getPolicyFor($parent);
         if ($policy === null) {
-            return Response::deny(__('Not allowed'));
+            return Response::deny(__('laraloop::messages.not_allowed'));
         }
         $ability = 'add'.class_basename($relatedModel);
         $result = $this->gate->raw($ability, $parent);
         if ($result !== null) {
-            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('Not allowed')));
+            return $result instanceof Response ? $result : ($result ? Response::allow() : Response::deny(__('laraloop::messages.not_allowed')));
         }
 
-        return method_exists($policy, $ability) ? Response::deny(__('Not allowed')) : Response::allow();
+        return method_exists($policy, $ability) ? Response::deny(__('laraloop::messages.not_allowed')) : Response::allow();
     }
 
     public static function message(Response $decision): string
     {
         $message = $decision->message();
 
-        return is_string($message) && $message !== '' ? $message : __('Not allowed');
+        return is_string($message) && $message !== '' ? $message : __('laraloop::messages.not_allowed');
     }
 
     /** @param class-string<Model>|Model $subject */

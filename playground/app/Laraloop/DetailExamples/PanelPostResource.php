@@ -29,7 +29,7 @@ class PanelPostResource extends DialogPostResource
 
     public function label(): string
     {
-        return __('Panel posts');
+        return __('demo.panel_posts');
     }
 
     public function table(): Table
@@ -54,15 +54,15 @@ class PanelPostResource extends DialogPostResource
     public function detail(): Detail
     {
         return parent::detail()->schema([Card::make()->schema([Grid::make()->columns(['minWidth' => 240, 'max' => 2])->schema([
-            TextEntry::make('title')->label(__('Title')),
-            TextEntry::make('status')->label(__('Status')),
-            BooleanEntry::make('is_featured')->label(__('Featured')),
+            TextEntry::make('title')->label(__('demo.title')),
+            TextEntry::make('status')->label(__('demo.status')),
+            BooleanEntry::make('is_featured')->label(__('demo.featured')),
         ])])]);
     }
 
     public function relations(): array
     {
-        return [HasMany::make('comments')->label(__('Comments'))->resource(CommentResource::class, 'moderation')
+        return [HasMany::make('comments')->label(__('demo.comments'))->resource(CommentResource::class, 'moderation')
             ->table(fn (Table $table): Table => $table->standaloneActions([CreateAction::make()->panel()])
                 ->rowActions([ViewAction::make()->panel(), EditAction::make()->panel()])->rowAction('edit')->defaultSort('body')->pagination(10, [10, 25, 50]))];
     }

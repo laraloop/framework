@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useRef, useState } from 'react';
 import {
   BottomSheet,
@@ -14,18 +15,16 @@ import {
   TabList,
   VStack,
 } from '@astryxdesign/core';
-import type { PageProps } from '../pages/types';
 import type { TableView, TableDensity } from './useTableView';
 
 export function TableViewOptions({
   view,
-  ui,
   panelOpen = false,
 }: {
   view: TableView;
-  ui: PageProps['ui'];
   panelOpen?: boolean;
 }) {
+  const t = useTranslator();
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState('columns');
   const id = useId();
@@ -41,13 +40,25 @@ export function TableViewOptions({
     <VStack gap={4}>
       <TabList
         role="tablist"
-        aria-label={ui.viewOptions}
+        aria-label={t('@laraloop.table.view_options')}
         value={section}
         onChange={setSection}
       >
-        <Tab value="columns" label={ui.columns} panelId={`${id}-columns`} />
-        <Tab value="density" label={ui.density} panelId={`${id}-density`} />
-        <Tab value="sticky" label={ui.stickyColumns} panelId={`${id}-sticky`} />
+        <Tab
+          value="columns"
+          label={t('@laraloop.table.columns')}
+          panelId={`${id}-columns`}
+        />
+        <Tab
+          value="density"
+          label={t('@laraloop.table.density')}
+          panelId={`${id}-density`}
+        />
+        <Tab
+          value="sticky"
+          label={t('@laraloop.table.sticky_columns')}
+          panelId={`${id}-sticky`}
+        />
       </TabList>
       <VStack
         gap={2}
@@ -55,10 +66,10 @@ export function TableViewOptions({
         id={`${id}-${section}`}
         aria-label={
           section === 'columns'
-            ? ui.columns
+            ? t('@laraloop.table.columns')
             : section === 'density'
-              ? ui.density
-              : ui.stickyColumns
+              ? t('@laraloop.table.density')
+              : t('@laraloop.table.sticky_columns')
         }
       >
         {section === 'columns' &&
@@ -75,7 +86,7 @@ export function TableViewOptions({
                   />
                 </StackItem>
                 <IconButton
-                  label={ui.moveUp.replace(':column', column.label)}
+                  label={t('@laraloop.table.move_up', { column: column.label })}
                   icon={<Icon icon="arrowUp" />}
                   variant="ghost"
                   size="sm"
@@ -83,7 +94,9 @@ export function TableViewOptions({
                   onClick={() => view.move(column.key, -1)}
                 />
                 <IconButton
-                  label={ui.moveDown.replace(':column', column.label)}
+                  label={t('@laraloop.table.move_down', {
+                    column: column.label,
+                  })}
                   icon={<Icon icon="arrowDown" />}
                   variant="ghost"
                   size="sm"
@@ -95,30 +108,34 @@ export function TableViewOptions({
           })}
         {section === 'density' && (
           <RadioList
-            label={ui.density}
+            label={t('@laraloop.table.density')}
             isLabelHidden
             value={view.density}
             onChange={(value) => view.setDensity(value as TableDensity)}
           >
             {(['compact', 'balanced', 'spacious'] as const).map((value) => (
-              <RadioListItem key={value} value={value} label={ui[value]} />
+              <RadioListItem
+                key={value}
+                value={value}
+                label={t(`@laraloop.table.${value}`)}
+              />
             ))}
           </RadioList>
         )}
         {section === 'sticky' && (
           <>
             <CheckboxInput
-              label={ui.startColumn}
+              label={t('@laraloop.table.start_column')}
               value={view.edges.startKeys.length > 0}
               isDisabled={view.compact}
-              disabledMessage={ui.stickyUnavailable}
+              disabledMessage={t('@laraloop.table.sticky_unavailable')}
               onChange={view.setStart}
             />
             <CheckboxInput
-              label={ui.endColumn}
+              label={t('@laraloop.table.end_column')}
               value={!panelOpen && view.edges.endKeys.length > 0}
               isDisabled={panelOpen || !view.actions}
-              disabledMessage={ui.stickyUnavailable}
+              disabledMessage={t('@laraloop.table.sticky_unavailable')}
               onChange={view.setEnd}
             />
           </>
@@ -129,11 +146,11 @@ export function TableViewOptions({
   const button = (
     <Button
       ref={trigger}
-      label={ui.viewOptions}
+      label={t('@laraloop.table.view_options')}
       variant="ghost"
       icon={<Icon icon="laraloop:view-options" />}
       isIconOnly
-      tooltip={ui.viewOptions}
+      tooltip={t('@laraloop.table.view_options')}
       size="sm"
       onClick={view.compact ? () => setOpen(true) : undefined}
     />
@@ -142,7 +159,7 @@ export function TableViewOptions({
     <>
       {button}
       <BottomSheet
-        label={ui.viewOptions}
+        label={t('@laraloop.table.view_options')}
         isOpen={open}
         onOpenChange={setOpen}
         finalFocusRef={trigger}
@@ -152,7 +169,7 @@ export function TableViewOptions({
         <VStack gap={4} paddingBlockStart={6}>
           {content}
           <Button
-            label={ui.close}
+            label={t('@laraloop.close')}
             variant="secondary"
             onClick={() => setOpen(false)}
           />
@@ -161,7 +178,7 @@ export function TableViewOptions({
     </>
   ) : (
     <Popover
-      label={ui.viewOptions}
+      label={t('@laraloop.table.view_options')}
       content={content}
       isOpen={open}
       onOpenChange={setOpen}

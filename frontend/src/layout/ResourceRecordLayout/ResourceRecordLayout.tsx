@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useRef, type ReactNode } from 'react';
 import { LayoutHeader, Tab, TabList, VStack } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
@@ -19,6 +20,7 @@ export function ResourceRecordLayout({
   content?: (feedback: ReactNode) => ReactNode;
   footer?: ReactNode;
 }) {
+  const t = useTranslator();
   const originUrl = usePage().url;
   const actions = useActions({ origin: { page: 'detail' } });
   const navigation = useRef<HTMLElement>(null);
@@ -49,7 +51,7 @@ export function ResourceRecordLayout({
                 <TabList
                   ref={navigation}
                   value={page.recordNavigation.activeKey}
-                  aria-label={page.ui.recordNavigation}
+                  aria-label={t('@laraloop.record_navigation')}
                   isFullBleed
                   // Link owns navigation. The native selection callback keeps focus on the activated link;
                   // the selected value remains authoritative server data, including browser history.
@@ -80,7 +82,7 @@ export function ResourceRecordLayout({
         <ActionError message={actions.error} />
         {children}
       </ResourceLayout>
-      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+      <ActionSurface actions={actions} originUrl={originUrl} />
     </>
   );
 }

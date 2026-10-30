@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useState } from 'react';
 import {
   Banner,
@@ -11,20 +12,19 @@ import {
 } from '@astryxdesign/core';
 import { ResourceDialogForm } from './ResourceDialogForm';
 import { useResourceFormPreparation } from './useResourceFormPreparation';
-import type { PageProps } from '../../pages/types';
 
 export function ResourceFormDialog(props: {
   formUrl: string;
   presentation?: 'dialog' | 'panel';
   onDirty?: (dirty: boolean) => void;
-  ui: PageProps['ui'];
   originUrl: string;
   onClose: () => void;
   onSuccess: () => void;
   onProcessing: (value: boolean) => void;
 }) {
-  const { ui, onClose } = props;
-  const { loaded, error } = useResourceFormPreparation(props.formUrl, ui);
+  const t = useTranslator();
+  const { onClose } = props;
+  const { loaded, error } = useResourceFormPreparation(props.formUrl);
   const [processing, setProcessing] = useState(false);
   const id = useId();
   const content = loaded ? (
@@ -43,18 +43,21 @@ export function ResourceFormDialog(props: {
         <LayoutContent>
           <VStack gap={4}>
             <Heading level={2} id={id}>
-              {ui.processing}
+              {t('@laraloop.processing')}
             </Heading>
             {error ? (
               <Banner status="error" title={error.message} />
             ) : (
-              <Spinner label={ui.processing} />
+              <Spinner label={t('@laraloop.processing')} />
             )}
             {error?.session && (
-              <Button label={ui.recoverSession} href={props.originUrl} />
+              <Button
+                label={t('@laraloop.recover_session')}
+                href={props.originUrl}
+              />
             )}
             <Button
-              label={error ? ui.close : ui.cancel}
+              label={error ? t('@laraloop.close') : t('@laraloop.cancel')}
               onClick={onClose}
               variant="secondary"
             />

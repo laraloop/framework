@@ -11,9 +11,9 @@ final class CommentActions
 {
     public static function approve(): Action
     {
-        return Action::make('approve')->label(fn (Comment $record): string => $record->approved ? __('Unapprove') : __('Approve'))
+        return Action::make('approve')->label(fn (Comment $record): string => $record->approved ? __('demo.unapprove') : __('demo.approve'))
             ->authorize('update')->action(function (Comment $record, array $data): void {
                 $record->update(['approved' => ! $record->approved]);
-            })->successMessage(__('Comment updated.'));
+            })->successMessage(__('demo.comment_updated'));
     }
 }

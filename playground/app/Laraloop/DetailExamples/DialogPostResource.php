@@ -16,7 +16,7 @@ class DialogPostResource extends RelatedTablesPostResource
 
     public function label(): string
     {
-        return __('Detail dialog posts');
+        return __('demo.detail_dialog_posts');
     }
 
     public function table(): Table

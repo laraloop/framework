@@ -23,17 +23,17 @@ class AttachmentResource extends Resource
 
     public function label(): string
     {
-        return __('Attachments');
+        return __('demo.attachments');
     }
 
     public function table(): Table
     {
-        return Table::make()->columns([TextColumn::make('name')->label(__('Name'))->sortable(), TextColumn::make('media_type')->label(__('Media type'))])->defaultSort('name');
+        return Table::make()->columns([TextColumn::make('name')->label(__('demo.name'))->sortable(), TextColumn::make('media_type')->label(__('demo.media_type'))])->defaultSort('name');
     }
 
     public function detail(): Detail
     {
-        return Detail::make()->schema([TextEntry::make('name')->label(__('Name')), TextEntry::make('media_type')->label(__('Media type'))]);
+        return Detail::make()->schema([TextEntry::make('name')->label(__('demo.name')), TextEntry::make('media_type')->label(__('demo.media_type'))]);
     }
 
     public function form(FormContext $context): Form

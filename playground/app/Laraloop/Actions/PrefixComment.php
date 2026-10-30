@@ -13,8 +13,8 @@ final class PrefixComment
 {
     public static function make(): Action
     {
-        return Action::make('prefix')->label(__('Prefix comment'))->authorize('update')
-            ->form(Form::make()->schema([Text::make('prefix')->label(__('Prefix'))->rules(['required', 'string', 'max:30'])]))
+        return Action::make('prefix')->label(__('demo.prefix_comment'))->authorize('update')
+            ->form(Form::make()->schema([Text::make('prefix')->label(__('demo.prefix'))->rules(['required', 'string', 'max:30'])]))
             ->action(function (Comment $record, array $data): void {
                 $record->update(['body' => $data['prefix'].' '.$record->body]);
             });

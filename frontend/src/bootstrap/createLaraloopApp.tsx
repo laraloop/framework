@@ -1,3 +1,4 @@
+import { LocalizationProvider } from '../localization/LocalizationProvider';
 import type { ReactNode } from 'react';
 import { AppLayout } from '../layout/AppLayout/AppLayout';
 import { createInertiaApp } from '@inertiajs/react';
@@ -29,7 +30,9 @@ export function createLaraloopApp(
       if (!(name in pages)) throw new Error(`Unknown Laraloop page: ${name}`);
       return Object.assign(pages[name as keyof typeof pages], {
         layout: (page: ReactNode) => (
-          <AppLayout theme={theme}>{page}</AppLayout>
+          <LocalizationProvider>
+            <AppLayout theme={theme}>{page}</AppLayout>
+          </LocalizationProvider>
         ),
       });
     },

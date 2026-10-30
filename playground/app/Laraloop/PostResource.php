@@ -42,7 +42,7 @@ class PostResource extends Resource
 
     public function label(): string
     {
-        return __('Posts');
+        return __('demo.posts');
     }
 
     public function icon(): ?string
@@ -54,58 +54,58 @@ class PostResource extends Resource
     {
         return Table::make()->standaloneActions([
             CreateAction::make()->icon('laraloop:create'),
-            Action::make('new-draft')->label(__('New draft'))->authorize('createDraft')
-                ->form(Form::make()->schema([Text::make('title')->label(__('Title'))->rules(['required', 'max:200'])]))->fillForm(['title' => ''])
+            Action::make('new-draft')->label(__('demo.new_draft'))->authorize('createDraft')
+                ->form(Form::make()->schema([Text::make('title')->label(__('demo.title'))->rules(['required', 'max:200'])]))->fillForm(['title' => ''])
                 ->action(function (array $data): void {
                     Post::create(['title' => $data['title'], 'status' => 'draft']);
                 })
-                ->successMessage(__('Draft created.')),
-            Action::make('open-host')->label(__('Open host'))->authorize('viewAny')->url('/host'),
+                ->successMessage(__('demo.draft_created')),
+            Action::make('open-host')->label(__('demo.open_host'))->authorize('viewAny')->url('/host'),
         ])->rowActions([
             ViewAction::make()->icon('laraloop:view')->iconButton(),
             EditAction::make()->icon('laraloop:edit'),
             PostActions::feature(),
             PostActions::publish(),
         ])->bulkActions([
-            Action::make('publish-many')->label(__('Publish selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->skipUnauthorizedRecords()->requiresConfirmation()
+            Action::make('publish-many')->label(__('demo.publish_selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->skipUnauthorizedRecords()->requiresConfirmation()
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['status' => 'published']);
                     }
                 }),
-            Action::make('publish-all-selected')->label(__('Publish all selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->requiresConfirmation()
+            Action::make('publish-all-selected')->label(__('demo.publish_all_selected'))->authorize('publishMany')->applicableWhen(fn (Post $record): bool => $record->status === 'draft')->requiresConfirmation()
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['status' => 'published']);
                     }
                 }),
-            Action::make('unpublish-selected')->label(__('Unpublish selected'))->authorize('unpublish')
+            Action::make('unpublish-selected')->label(__('demo.unpublish_selected'))->authorize('unpublish')
                 ->applicableWhen(fn (Post $record): bool => $record->status === 'published')->requiresConfirmation()
                 ->action(function (Collection $records, array $data): void {
                     foreach ($records as $record) {
                         $record->update(['status' => 'draft', 'published_on' => null]);
                     }
                 }),
-            Action::make('feature-selected')->label(__('Feature selected'))->authorize('feature')->applicableWhen(fn (Post $record): bool => ! $record->is_featured)->action(function (Collection $records, array $data): void {
+            Action::make('feature-selected')->label(__('demo.feature_selected'))->authorize('feature')->applicableWhen(fn (Post $record): bool => ! $record->is_featured)->action(function (Collection $records, array $data): void {
                 foreach ($records as $record) {
                     $record->update(['is_featured' => true]);
                 }
             }),
         ])->columns([
-            TextColumn::make('title')->label(__('Title'))->sortable(),
-            TextColumn::make('status')->label(__('Status'))->formatUsing(fn ($value) => $value === 'published' ? __('Published') : __('Draft')),
-            DateColumn::make('published_on')->label(__('Published on'))->sortable(),
-            BooleanColumn::make('is_featured')->label(__('Featured')),
+            TextColumn::make('title')->label(__('demo.title'))->sortable(),
+            TextColumn::make('status')->label(__('demo.status'))->formatUsing(fn ($value) => $value === 'published' ? __('demo.published') : __('demo.draft')),
+            DateColumn::make('published_on')->label(__('demo.published_on'))->sortable(),
+            BooleanColumn::make('is_featured')->label(__('demo.featured')),
         ])->searchable(['title'])->defaultSort('title')->filters([
             $this->statusFilter(),
-            BooleanFilter::make('is_featured')->quickFilter()->label(__('Featured')),
-            DateRangeFilter::make('published_on')->label(__('Published on'))->operators([Operator::BETWEEN, Operator::NOT_BETWEEN, Operator::IS_NULL, Operator::IS_NOT_NULL]),
+            BooleanFilter::make('is_featured')->quickFilter()->label(__('demo.featured')),
+            DateRangeFilter::make('published_on')->label(__('demo.published_on'))->operators([Operator::BETWEEN, Operator::NOT_BETWEEN, Operator::IS_NULL, Operator::IS_NOT_NULL]),
         ]);
     }
 
     protected function statusFilter(): SelectFilter
     {
-        return SelectFilter::make('status')->quickFilter()->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->operators([Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF]);
+        return SelectFilter::make('status')->quickFilter()->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->operators([Operator::IS, Operator::IS_NOT, Operator::IS_ONE_OF, Operator::IS_NOT_ONE_OF]);
     }
 
     public function form(FormContext $context): Form
@@ -115,15 +115,15 @@ class PostResource extends Resource
             PostActions::publish()->primary(),
         ] : [])->schema([
             $this->titleField(),
-            Select::make('status')->label(__('Status'))->options(['draft' => __('Draft'), 'published' => __('Published')])->rules(['required']),
-            Date::make('published_on')->label(__('Published on'))->rules(['nullable']),
-            Checkbox::make('is_featured')->label(__('Featured')),
+            Select::make('status')->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->rules(['required']),
+            Date::make('published_on')->label(__('demo.published_on'))->rules(['nullable']),
+            Checkbox::make('is_featured')->label(__('demo.featured')),
         ]);
     }
 
     protected function titleField(): Text
     {
-        return Text::make('title')->label(__('Title'))->rules(['required', 'max:200']);
+        return Text::make('title')->label(__('demo.title'))->rules(['required', 'max:200']);
     }
 
     public function detail(): Detail
@@ -134,10 +134,10 @@ class PostResource extends Resource
             PostActions::publish()->primary(),
             PostActions::remove(),
         ])->schema([
-            TextEntry::make('title')->label(__('Title')),
-            PostStatusEntry::make('status')->label(__('Status')),
-            DateEntry::make('published_on')->label(__('Published on')),
-            BooleanEntry::make('is_featured')->label(__('Featured')),
+            TextEntry::make('title')->label(__('demo.title')),
+            PostStatusEntry::make('status')->label(__('demo.status')),
+            DateEntry::make('published_on')->label(__('demo.published_on')),
+            BooleanEntry::make('is_featured')->label(__('demo.featured')),
         ]);
     }
 }

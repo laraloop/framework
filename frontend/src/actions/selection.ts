@@ -1,3 +1,4 @@
+import type { TranslatorFn } from '@astryxdesign/core/i18n';
 import type { BulkSelection } from './types';
 export function isSelected(selection: BulkSelection, key: string): boolean {
   return selection.mode === 'all'
@@ -32,15 +33,15 @@ export function selectionActive(selection: BulkSelection): boolean {
 }
 export function selectionSummary(
   selection: BulkSelection,
-  ui: {
-    selected: string;
-    allSelected: string;
-    excluded: string;
-  },
+  t: TranslatorFn,
 ): string {
   return selection.mode === 'all'
-    ? `${ui.allSelected}${selection.excluded.length ? ` · ${ui.excluded.replace(':count', String(selection.excluded.length))}` : ''}`
-    : ui.selected.replace(':count', String(selection.ids.length));
+    ? selection.excluded.length
+      ? t('@laraloop.selection.all_excluded', {
+          count: selection.excluded.length,
+        })
+      : t('@laraloop.selection.all_selected')
+    : t('@laraloop.selection.selected', { count: selection.ids.length });
 }
 
 export function normalizeSelection(

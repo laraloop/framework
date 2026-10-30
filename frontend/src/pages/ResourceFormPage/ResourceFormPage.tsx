@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
 import { useResourceForm } from './useResourceForm';
@@ -19,6 +20,7 @@ export function ResourceFormPage(page: Props) {
   return <FormInstance key={page.formKey} {...page} />;
 }
 function FormInstance(page: Props) {
+  const t = useTranslator();
   const originUrl = usePage().url;
   const actions = useActions({
     origin: page.operation === 'edit' ? { page: 'edit' } : null,
@@ -33,15 +35,15 @@ function FormInstance(page: Props) {
   const fields = {
     schema: page.form.schema,
     layout,
-    errorLabel: page.ui.tabErrors,
-    tabsLabel: page.ui.formSections,
+    errorLabel: t('@laraloop.form.tab_errors'),
+    tabsLabel: t('@laraloop.form.sections'),
     values: form.data,
     errors: form.errors,
     onChange: (name: string, value: import('../../forms/types').FieldValue) =>
       form.setData(name, value),
     processing: form.processing || actions.processing,
   };
-  const title = `${page.operation === 'create' ? page.ui.create : page.ui.edit} · ${page.resource.label}`;
+  const title = `${page.operation === 'create' ? t('@laraloop.create') : t('@laraloop.edit')} · ${page.resource.label}`;
   return (
     <ResourceLayout
       page={page}
@@ -63,7 +65,7 @@ function FormInstance(page: Props) {
       footer={
         <HStack gap={2} hAlign="end">
           <Button
-            label={page.ui.cancel}
+            label={t('@laraloop.cancel')}
             href={page.links.back?.url ?? page.links.index}
             as={Link}
             variant="secondary"
@@ -71,7 +73,7 @@ function FormInstance(page: Props) {
           />
           <Button
             variant="primary"
-            label={page.ui.save}
+            label={t('@laraloop.save')}
             type="submit"
             form={layout.id}
             isDisabled={form.processing || actions.processing}
@@ -86,14 +88,14 @@ function FormInstance(page: Props) {
           <VStack gap={6}>
             {form.hasErrors && (
               <div role="alert">
-                <Text>{page.ui.errors}</Text>
+                <Text>{t('@laraloop.form.errors')}</Text>
               </div>
             )}
             <FormSchema
               schema={page.form.schema}
               layout={layout}
-              errorLabel={page.ui.tabErrors}
-              tabsLabel={page.ui.formSections}
+              errorLabel={t('@laraloop.form.tab_errors')}
+              tabsLabel={t('@laraloop.form.sections')}
               values={form.data}
               errors={form.errors}
               onChange={(name, value) => form.setData(name, value)}
@@ -101,13 +103,13 @@ function FormInstance(page: Props) {
             />
             {form.recentlySuccessful && (
               <div role="status">
-                <Text>{page.ui.saved}</Text>
+                <Text>{t('@laraloop.saved')}</Text>
               </div>
             )}
           </VStack>
         </form>
       </VStack>
-      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+      <ActionSurface actions={actions} originUrl={originUrl} />
     </ResourceLayout>
   );
 }

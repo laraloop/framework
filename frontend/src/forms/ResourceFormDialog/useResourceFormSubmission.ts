@@ -1,15 +1,15 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { router, useHttp } from '@inertiajs/react';
 import { useFormLayout } from '../useFormLayout';
 import type { FieldValue, ResourceFormDialogData } from '../types';
-import type { PageProps } from '../../pages/types';
 
 export function useResourceFormSubmission(
   loaded: ResourceFormDialogData,
-  ui: PageProps['ui'],
   onSuccess: () => void,
   onProcessing: (processing: boolean) => void,
 ) {
+  const t = useTranslator();
   const form = useHttp<Record<string, FieldValue>>(loaded.form.values);
   const { formRef, ...layout } = useFormLayout(loaded.form.schema);
   const [error, setError] = useState<{
@@ -50,7 +50,11 @@ export function useResourceFormSubmission(
           ) {
             onSuccess();
             router.reload();
-          } else setError({ message: ui.formSaveFailed, session: false });
+          } else
+            setError({
+              message: t('@laraloop.form.save_failed'),
+              session: false,
+            });
         },
         onError: (errors) => {
           if (alive.current) layout.revealErrors(errors);
@@ -59,14 +63,19 @@ export function useResourceFormSubmission(
           const session = [401, 419].includes(response.status);
           if (alive.current)
             setError({
-              message: session ? ui.sessionExpired : ui.formSaveFailed,
+              message: session
+                ? t('@laraloop.session_expired')
+                : t('@laraloop.form.save_failed'),
               session,
             });
           return false;
         },
         onNetworkError: () => {
           if (alive.current)
-            setError({ message: ui.formSaveFailed, session: false });
+            setError({
+              message: t('@laraloop.form.save_failed'),
+              session: false,
+            });
           return false;
         },
       })

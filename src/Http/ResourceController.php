@@ -137,7 +137,7 @@ final class ResourceController
         if ($this->isJsonResource($request)) {
             return response()->json([
                 ...$data,
-                'title' => ($operation === 'create' ? __('Create') : __('Edit')).' · '.$config->resource->label(),
+                'title' => ($operation === 'create' ? __('laraloop::messages.create') : __('laraloop::messages.edit')).' · '.$config->resource->label(),
             ])->setVary(['Accept', 'X-Inertia']);
         }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
@@ -206,13 +206,13 @@ final class ResourceController
         }
         if ($json) {
             if (! isset(Inertia::getFlashed()['laraloop']['toast'])) {
-                Notification::make(__('Saved'))->success()->toast();
+                Notification::make(__('laraloop::messages.saved'))->success()->toast();
             }
 
             return response()->json(['saved' => true])->setVary(['Accept', 'X-Inertia']);
         }
         if ($relation !== null) {
-            Notification::make(__('Saved'))->success()->toast();
+            Notification::make(__('laraloop::messages.saved'))->success()->toast();
 
             return redirect($relation->url('index'))->setVary(['Accept', 'X-Inertia']);
         }

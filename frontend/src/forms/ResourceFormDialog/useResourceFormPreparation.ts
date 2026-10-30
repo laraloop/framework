@@ -1,6 +1,6 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useResourceDialogPreparation } from '../../actions/useResourceDialogPreparation';
 import type { ResourceFormDialogData } from '../types';
-import type { PageProps } from '../../pages/types';
 
 function isResourceForm(value: unknown): value is ResourceFormDialogData {
   if (
@@ -33,14 +33,12 @@ function isResourceForm(value: unknown): value is ResourceFormDialogData {
     value.submit.method === (value.operation === 'create' ? 'post' : 'patch')
   );
 }
-export function useResourceFormPreparation(
-  formUrl: string,
-  ui: PageProps['ui'],
-) {
+export function useResourceFormPreparation(formUrl: string) {
+  const t = useTranslator();
   return useResourceDialogPreparation(
     formUrl,
     isResourceForm,
-    ui.formLoadFailed,
-    ui.sessionExpired,
+    t('@laraloop.form.load_failed'),
+    t('@laraloop.session_expired'),
   );
 }

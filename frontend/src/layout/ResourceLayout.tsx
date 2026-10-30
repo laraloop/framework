@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import type { ReactNode } from 'react';
 import {
   Layout,
@@ -37,6 +38,7 @@ export function ResourceLayout({
   height?: 'fill' | 'auto';
   content?: ReactNode;
 }) {
+  const t = useTranslator();
   return (
     <>
       <Head title={`${title} · ${page.panel.label}`} />
@@ -58,7 +60,7 @@ export function ResourceLayout({
                     title={title}
                     primary={primary}
                     actions={actions}
-                    actionsLabel={page.ui.pageActions}
+                    actionsLabel={t('@laraloop.page_actions')}
                   />
                   {subheader}
                 </VStack>

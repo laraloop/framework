@@ -302,7 +302,7 @@ test('Trashed quick filter and Related boolean use their native values', async (
     .getByRole('link', { name: 'Open full page', exact: true })
     .click();
   await detailPage.relation('Comments');
-  await index.quickValue('approved', 'Yes');
+  await index.quickValue('Approved', 'Yes');
   await expect
     .poll(() => index.criteria())
     .toEqual([

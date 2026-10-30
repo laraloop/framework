@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useCallback, type ReactNode } from 'react';
 import {
   AppShell,
@@ -15,8 +16,9 @@ import type { PageProps } from '../../pages/types';
 
 type Props = { children: ReactNode; theme: DefinedTheme };
 export function AppLayout({ children, theme }: Props) {
+  const t = useTranslator();
   const page = usePage<PageProps>().props;
-  const { panel, resource, ui } = page;
+  const { panel, resource } = page;
   const { mode, setMode } = usePanelColorMode(panel.key);
   const markScrollRegion = useCallback((root: HTMLDivElement | null) => {
     const main = root?.querySelector('[role="main"]');
@@ -33,16 +35,14 @@ export function AppLayout({ children, theme }: Props) {
           contentPadding={0}
           topNav={
             <TopNav
-              endContent={
-                <ColorModeMenu mode={mode} onChange={setMode} ui={ui} />
-              }
+              endContent={<ColorModeMenu mode={mode} onChange={setMode} />}
               label={panel.label}
               heading={<Text weight="semibold">{panel.label}</Text>}
             />
           }
           sideNav={
             <SideNav
-              aria-label="Resources"
+              aria-label={t('@laraloop.shell.resources')}
               collapsible
               resizable={{
                 defaultWidth: 260,

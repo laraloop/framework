@@ -32,7 +32,7 @@ class PostPolicy
 
     public function addComment(User $user, Post $post): Response
     {
-        return $post->is_featured ? Response::deny(__('Comments are closed for featured posts.')) : Response::allow();
+        return $post->is_featured ? Response::deny(__('demo.comments_are_closed_for_featured_posts')) : Response::allow();
     }
 
     public function publish(User $user, Post $post): Response
@@ -42,10 +42,10 @@ class PostPolicy
         }
 
         if ($post->is_featured) {
-            return Response::deny(__('Unfeature this post before publishing.'));
+            return Response::deny(__('demo.unfeature_this_post_before_publishing'));
         }
 
-        return $post->status === 'draft' ? Response::allow() : Response::deny(__('This post is already published.'));
+        return $post->status === 'draft' ? Response::allow() : Response::deny(__('demo.this_post_is_already_published'));
     }
 
     public function unpublish(User $user, Post $post): bool

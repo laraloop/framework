@@ -87,15 +87,15 @@ abstract class Filter
             throw new InvalidArgumentException('Filter ['.$this->name.'] quickFilter requires an enum or enum_list default operator.');
         }
         $labels = [
-            Operator::CONTAINS => __('contains'),
-            Operator::IS => __('is'),
-            Operator::IS_NOT => __('is not'),
-            Operator::IS_ONE_OF => __('is one of'),
-            Operator::IS_NOT_ONE_OF => __('is not one of'),
-            Operator::BETWEEN => __('between'),
-            Operator::NOT_BETWEEN => __('not between'),
-            Operator::IS_NULL => __('is null'),
-            Operator::IS_NOT_NULL => __('is not null'),
+            Operator::CONTAINS => __('laraloop::messages.contains'),
+            Operator::IS => __('laraloop::messages.is'),
+            Operator::IS_NOT => __('laraloop::messages.is_not'),
+            Operator::IS_ONE_OF => __('laraloop::messages.is_one_of'),
+            Operator::IS_NOT_ONE_OF => __('laraloop::messages.is_not_one_of'),
+            Operator::BETWEEN => __('laraloop::messages.between'),
+            Operator::NOT_BETWEEN => __('laraloop::messages.not_between'),
+            Operator::IS_NULL => __('laraloop::messages.is_null'),
+            Operator::IS_NOT_NULL => __('laraloop::messages.is_not_null'),
         ];
 
         return [

@@ -229,7 +229,7 @@ class BulkActionTest extends TestCase
         $this->post('/admin/actions/_actions/skip', $input)->assertRedirect();
         $this->assertSame(1, $calls);
         $this->assertSame('Operation completed', Inertia::getFlashed()['laraloop']['toast']['message']);
-        $this->assertSame(['message' => '1 records excluded by authorization.', 'tone' => 'warning'], Inertia::getFlashed()['laraloop']['banner']);
+        $this->assertSame(['message' => '1 record excluded by authorization.', 'tone' => 'warning'], Inertia::getFlashed()['laraloop']['banner']);
         $this->assertSame('draft', $allowed->fresh()->status); // Authorized is not the number modified.
         Inertia::pullFlashed();
         foreach ([['mode' => 'ids', 'ids' => []], ['mode' => 'ids', 'ids' => [(string) $denied->id]], ['mode' => 'all', 'excluded' => [(string) $allowed->id, (string) $denied->id]]] as $selection) {

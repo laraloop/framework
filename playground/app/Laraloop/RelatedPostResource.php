@@ -32,32 +32,32 @@ class RelatedPostResource extends ExtendedPostResource
 
     public function label(): string
     {
-        return __('Related posts');
+        return __('demo.related_posts');
     }
 
     public function form(FormContext $context): Form
     {
         return Form::make()->maxWidth(1120)->actions($context->operation === 'edit' ? [ViewAction::make()->icon('laraloop:view')->iconButton(), PostActions::publish()->primary()] : [])->schema([
             Tabs::make('post')->schema([
-                Tab::make('content')->label(__('Content'))->schema([
-                    Section::make('content')->label(__('Post content'))->description(__('The title is also the record URL key.'))->schema([
+                Tab::make('content')->label(__('demo.content'))->schema([
+                    Section::make('content')->label(__('demo.post_content'))->description(__('demo.the_title_is_also_the_record_url_key'))->schema([
                         FormLayout::make()->schema([
                             FormLayout::make()->direction('horizontal-labels')->schema([
-                                $this->titleField()->description(__('The public title of this post.'))->labelTooltip(__('Changing the title also changes the record URL.')),
+                                $this->titleField()->description(__('demo.the_public_title_of_this_post'))->labelTooltip(__('demo.changing_the_title_also_changes_the_record_url')),
                             ]),
                         ]),
                     ]),
                 ]),
-                Tab::make('publication')->label(__('Publication'))->schema([
+                Tab::make('publication')->label(__('demo.publication'))->schema([
                     Grid::make()->columns(['minWidth' => 320, 'max' => 2])->schema([
-                        Section::make('publication')->label(__('Publishing settings'))->schema([
+                        Section::make('publication')->label(__('demo.publishing_settings'))->schema([
                             Grid::make()->columns(['minWidth' => 220, 'max' => 2, 'repeat' => 'fit'])->schema([
-                                Select::make('status')->label(__('Status'))->description(__('Choose when the post becomes visible.'))->labelTooltip(__('Draft posts remain unpublished.'))->options(['draft' => __('Draft'), 'published' => __('Published')])->rules(['required']),
-                                Date::make('published_on')->label(__('Published on'))->labelTooltip(__('A date without a time zone.'))->rules(['nullable']),
+                                Select::make('status')->label(__('demo.status'))->description(__('demo.choose_when_the_post_becomes_visible'))->labelTooltip(__('demo.draft_posts_remain_unpublished'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->rules(['required']),
+                                Date::make('published_on')->label(__('demo.published_on'))->labelTooltip(__('demo.a_date_without_a_time_zone'))->rules(['nullable']),
                             ]),
                         ]),
-                        Section::make('visibility')->label(__('Visibility'))->schema([
-                            FormLayout::make()->schema([Checkbox::make('is_featured')->label(__('Featured'))->description(__('Promote this post.'))]),
+                        Section::make('visibility')->label(__('demo.visibility'))->schema([
+                            FormLayout::make()->schema([Checkbox::make('is_featured')->label(__('demo.featured'))->description(__('demo.promote_this_post'))]),
                         ]),
                     ]),
                 ]),
@@ -68,12 +68,12 @@ class RelatedPostResource extends ExtendedPostResource
     public function relations(): array
     {
         return [
-            HasMany::make('comments')->label(__('Comments'))->resource(CommentResource::class, registration: 'moderation')
+            HasMany::make('comments')->label(__('demo.comments'))->resource(CommentResource::class, registration: 'moderation')
                 ->query(fn ($query) => $query->where('approved', true))
                 ->table(fn (Table $table): Table => $table->defaultSort('body')->pagination(default: 10, options: [10, 25, 50])),
-            HasMany::make('attachments')->label(__('Attachment metadata'))->resource(AttachmentResource::class),
-            HasMany::make('unreviewedComments')->label(__('Comments awaiting review'))->resource(CommentResource::class, registration: 'moderation')
-                ->table(Table::make()->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton()])->columns([TextColumn::make('body')->label(__('Comment'))->sortable()])),
+            HasMany::make('attachments')->label(__('demo.attachment_metadata'))->resource(AttachmentResource::class),
+            HasMany::make('unreviewedComments')->label(__('demo.comments_awaiting_review'))->resource(CommentResource::class, registration: 'moderation')
+                ->table(Table::make()->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton()])->columns([TextColumn::make('body')->label(__('demo.comment'))->sortable()])),
         ];
     }
 }

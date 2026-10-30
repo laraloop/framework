@@ -14,7 +14,7 @@ class RestoreAction extends Action
     protected function setUp(): void
     {
         $this->modelOperation = 'restore';
-        $this->authorize('restore')->label(__('Restore'))->icon('laraloop:restore')->requiresConfirmation()
-            ->dialogDescription(__('Restore the selected records?'));
+        $this->authorize('restore')->label(__('laraloop::messages.restore'))->icon('laraloop:restore')->requiresConfirmation()
+            ->dialogDescription(__('laraloop::messages.restore_confirmation'));
     }
 }

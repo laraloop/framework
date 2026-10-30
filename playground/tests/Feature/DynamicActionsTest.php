@@ -79,7 +79,7 @@ class DynamicActionsTest extends TestCase
         $this->post('/admin/posts/_actions/publish-many', $input)->assertRedirect();
         $this->assertSame('published', $draft->fresh()->status);
         $this->assertSame('draft', $denied->fresh()->status);
-        $this->assertSame('1 records excluded by authorization.', Inertia::getFlashed()['laraloop']['banner']['message']);
+        $this->assertSame('1 record excluded by authorization.', Inertia::getFlashed()['laraloop']['banner']['message']);
         $this->post('/admin/posts/_actions/unpublish-selected', $input)->assertRedirect();
         $this->assertSame('draft', $draft->fresh()->status);
         $this->assertSame('draft', $published->fresh()->status);

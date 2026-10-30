@@ -1,3 +1,4 @@
+import { useTranslator } from '@astryxdesign/core/i18n';
 import { useState } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ResourcePagination } from '../../tables/ResourcePagination';
@@ -35,6 +36,7 @@ export function ResourceIndexPage(page: Props) {
   );
 }
 function IndexInstance(page: Props) {
+  const t = useTranslator();
   const { isMobile: compact } = useAppShellMobile();
   const [advanced, setAdvanced] = useState(false);
   const primary = page.actions.header.find((action) => action.primary);
@@ -102,22 +104,22 @@ function IndexInstance(page: Props) {
     <EmptyState
       title={
         !page.table
-          ? page.ui.invalidCriteria
+          ? t('@laraloop.table.invalid_criteria')
           : noResults
-            ? page.ui.noResults
-            : page.ui.empty
+            ? t('@laraloop.table.no_results')
+            : t('@laraloop.table.empty')
       }
       description={
         !page.table
-          ? listErrors || page.ui.invalidCriteriaDescription
+          ? listErrors || t('@laraloop.table.invalid_criteria_description')
           : noResults
-            ? page.ui.noResultsDescription
-            : page.ui.emptyDescription
+            ? t('@laraloop.table.no_results_description')
+            : t('@laraloop.table.empty_description')
       }
       actions={
         !page.table ? (
           <Button
-            label={page.ui.resetCriteria}
+            label={t('@laraloop.table.reset_criteria')}
             isDisabled={busy}
             onClick={() => {
               setSelection({ mode: 'ids', ids: [] });
@@ -128,7 +130,7 @@ function IndexInstance(page: Props) {
           selection.mode === 'ids' &&
           selection.ids.length === 0 ? (
           <Button
-            label={page.ui.clearFilters}
+            label={t('@laraloop.table.clear_filters')}
             isDisabled={busy}
             onClick={() => query.visit({ filters: [] })}
           />
@@ -145,13 +147,11 @@ function IndexInstance(page: Props) {
             <ActionError message={actions.error} />
             {!selectionActive(selection) && (
               <TableToolbar
-                ui={page.ui}
                 search={
                   page.tableQuery.config.fields.length > 0 && (
                     <TableFilters
                       advanced={advanced}
                       onAdvancedChange={setAdvanced}
-                      ui={page.ui}
                       disabled={actions.processing}
                       query={page.tableQuery}
                       filters={query.filters}
@@ -161,11 +161,7 @@ function IndexInstance(page: Props) {
                 }
                 viewOptions={
                   page.table && (
-                    <TableViewOptions
-                      view={view}
-                      ui={page.ui}
-                      panelOpen={actions.isPanel}
-                    />
+                    <TableViewOptions view={view} panelOpen={actions.isPanel} />
                   )
                 }
               />
@@ -182,16 +178,11 @@ function IndexInstance(page: Props) {
               onSelectAll={() => changeSelection({ mode: 'all', excluded: [] })}
               onClear={() => changeSelection({ mode: 'ids', ids: [] })}
               disabled={busy || !page.tableQuery.valid}
-              ui={page.ui}
             />
           )
         }
         content={
-          <ResourceTableRegion
-            actions={actions}
-            ui={page.ui}
-            originUrl={originUrl}
-          >
+          <ResourceTableRegion actions={actions} originUrl={originUrl}>
             {page.table ? (
               <ResourceTable
                 panelOpen={actions.isPanel}
@@ -205,7 +196,6 @@ function IndexInstance(page: Props) {
                     ? { value: selection, onChange: changeSelection }
                     : undefined
                 }
-                ui={page.ui}
                 effectiveSort={page.tableQuery.effectiveSort}
                 onSort={(sort) => query.visit({ sort })}
               />
@@ -222,7 +212,6 @@ function IndexInstance(page: Props) {
               pagination={page.table.pagination}
               compact={compact}
               disabled={busy}
-              ui={page.ui}
               onPage={(number) => query.visit({ page: number })}
               onPageSize={(perPage) => query.visit({ perPage })}
             />
@@ -244,11 +233,11 @@ function IndexInstance(page: Props) {
             actions={standalone}
             onAction={actions.open}
             disabled={busy || !page.tableQuery.valid}
-            label={page.ui.actions}
+            label={t('@laraloop.actions')}
           />
         }
       ></ResourceLayout>
-      <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />
+      <ActionSurface actions={actions} originUrl={originUrl} />
     </>
   );
 }
