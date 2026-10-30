@@ -97,12 +97,12 @@ class ResourceFormDialogTest extends TestCase
         $child = $this->child();
         foreach (['/related/comments/create', '/related/comments/'.$child->slug.'/edit'] as $url) {
             $page = $this->page($url, ['Accept' => 'application/json'])->assertOk()->assertJsonPath('component', 'ResourceForm');
-            $json = $this->getJson($url)->assertOk();
-            $this->assertEqualsCanonicalizing(['formKey', 'operation', 'title', 'form', 'submit'], array_keys($json->json()));
+            $json = $this->getJson($url)->assertOk()->assertJsonPath('subtitle', str_ends_with($url, '/create') ? null : 'Comments #'.$child->getKey());
+            $this->assertEqualsCanonicalizing(['formKey', 'operation', 'title', 'subtitle', 'form', 'submit'], array_keys($json->json()));
             foreach (['formKey', 'operation', 'form', 'submit'] as $key) {
                 $this->assertSame($page->json('props.'.$key), $json->json($key));
             }
-            $json->assertJsonPath('title', ($json->json('operation') === 'create' ? 'Create' : 'Edit').' · Comments');
+            $json->assertJsonPath('title', ($json->json('operation') === 'create' ? 'Create' : 'Edit'));
             $this->assertContains('Accept', $json->baseResponse->getVary());
             $this->assertContains('X-Inertia', $json->baseResponse->getVary());
             $this->assertContains('Accept', $page->baseResponse->getVary());
@@ -216,11 +216,11 @@ class ResourceFormDialogTest extends TestCase
             $this->assertNotNull($context->relation);
             $seen[] = $context->operation;
         };
-        $prepared = $this->getJson($this->related().'/create')->assertOk()->assertJsonPath('title', 'Create · Comments')->assertJsonPath('form.values.post', '0007');
+        $prepared = $this->getJson($this->related().'/create')->assertOk()->assertJsonPath('title', 'Create')->assertJsonPath('form.values.post', '0007');
         $this->assertTrue($prepared->json('form.schema.0.schema.1.schema.0.props.isDisabled'));
         $this->postJson($prepared->json('submit.url'), ['body' => 'Related', 'post' => 'forged', 'parent_title' => 'forged', 'tenant' => 9])->assertExactJson(['saved' => true]);
         $child = LookupComment::firstOrFail();
-        $edit = $this->getJson($this->related().'/'.$child->slug.'/edit')->assertJsonPath('title', 'Edit · Comments');
+        $edit = $this->getJson($this->related().'/'.$child->slug.'/edit')->assertJsonPath('title', 'Edit')->assertJsonPath('subtitle', 'Comments #'.$child->getKey());
         $this->patchJson($edit->json('submit.url'), ['body' => 'Edited', 'post' => 'forged'])->assertExactJson(['saved' => true]);
         $this->assertSame(['create', 'edit'], $seen);
         $this->assertSame('0007', $child->fresh()->parent_title);

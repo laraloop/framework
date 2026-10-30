@@ -4,9 +4,12 @@ namespace Laraloop\Tests\Feature;
 
 use Illuminate\Auth\Access\Gate as LaravelGate;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\Fixtures\PostPolicy;
+use Laraloop\Tests\Fixtures\PostResource;
+use Laraloop\Tests\Fixtures\RelatedParent;
 use Laraloop\Tests\Fixtures\RoutePost;
 use Laraloop\Tests\Fixtures\User;
 use Laraloop\Tests\TestCase;
@@ -21,6 +24,40 @@ class NullViewAnyPolicy
 }
 class ResourceTest extends TestCase
 {
+    public function test_record_titles_are_explicit_and_keep_zero_primary_key_and_localized_fallback(): void
+    {
+        $record = $this->record(['title' => 'Human title']);
+        $resource = new PostResource;
+        $this->assertSame('Posts #'.$record->getKey(), $resource->recordTitle($record));
+        app()->setLocale('it');
+        $this->assertSame('Articoli #'.$record->getKey(), $resource->recordTitle($record));
+        $configured = new class extends PostResource
+        {
+            protected static ?string $titleAttribute = 'title';
+
+            public function singularLabel(): string
+            {
+                return 'Articolo';
+            }
+        };
+        foreach ([null, '', 0, '0', 'Named'] as $value) {
+            $record->title = $value;
+            $this->assertSame($value === null || $value === '' ? 'Articolo #'.$record->getKey() : (string) $value, $configured->recordTitle($record));
+        }
+        $slug = new RelatedParent;
+        $slug->id = 27;
+        $slug->title = 'route-slug';
+        $this->assertSame('Articoli #27', $resource->recordTitle($slug));
+        $composed = new class extends PostResource
+        {
+            public function recordTitle(Model $record): string
+            {
+                return 'Prefix '.$record->title;
+            }
+        };
+        $this->assertSame('Prefix route-slug', $composed->recordTitle($slug));
+    }
+
     public function test_common_page_data_resolves_icons_labels_and_authorized_navigation_per_request(): void
     {
         $this->actingAs($this->user());

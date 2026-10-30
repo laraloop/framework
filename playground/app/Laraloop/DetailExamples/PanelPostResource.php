@@ -23,6 +23,8 @@ use Laraloop\Tables\Table;
 /** Shares the existing Form, records and policies with page/Dialog examples. */
 class PanelPostResource extends DialogPostResource
 {
+    protected static ?string $titleAttribute = 'title';
+
     protected static string $key = 'app:resource:panel-posts';
 
     protected static string $slug = 'panel-posts';

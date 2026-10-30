@@ -12,6 +12,8 @@ function isResourceForm(value: unknown): value is ResourceFormDialogData {
     !['create', 'edit'].includes(String(value.operation)) ||
     !('title' in value) ||
     typeof value.title !== 'string' ||
+    !('subtitle' in value) ||
+    (value.subtitle !== null && typeof value.subtitle !== 'string') ||
     !('form' in value) ||
     !value.form ||
     typeof value.form !== 'object' ||

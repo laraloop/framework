@@ -137,7 +137,8 @@ final class ResourceController
         if ($this->isJsonResource($request)) {
             return response()->json([
                 ...$data,
-                'title' => ($operation === 'create' ? __('laraloop::messages.create') : __('laraloop::messages.edit')).' · '.$config->resource->label(),
+                'title' => $operation === 'create' ? __('laraloop::messages.create') : __('laraloop::messages.edit'),
+                'subtitle' => $operation === 'edit' ? $config->resource->recordTitle($record) : null,
             ])->setVary(['Accept', 'X-Inertia']);
         }
         $links = ['index' => $this->context->url($panel, $config, 'index')];
@@ -204,16 +205,13 @@ final class ResourceController
             }
             throw $exception;
         }
+        if (! isset(Inertia::getFlashed()['laraloop']['toast'])) {
+            Notification::make(__('laraloop::messages.saved'))->success()->toast();
+        }
         if ($json) {
-            if (! isset(Inertia::getFlashed()['laraloop']['toast'])) {
-                Notification::make(__('laraloop::messages.saved'))->success()->toast();
-            }
-
             return response()->json(['saved' => true])->setVary(['Accept', 'X-Inertia']);
         }
         if ($relation !== null) {
-            Notification::make(__('laraloop::messages.saved'))->success()->toast();
-
             return redirect($relation->url('index'))->setVary(['Accept', 'X-Inertia']);
         }
         $canEdit = $operation === 'edit' || $this->access->allows('update', $record);

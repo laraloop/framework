@@ -36,7 +36,8 @@ class LocalizationTest extends TestCase
         self::assertSame('Pagina successiva', $messages['@astryx.pagination.next']);
         self::assertArrayHasKey('@app.editor.word_count', $messages);
         self::assertArrayNotHasKey('required', $messages);
-        $this->getJson('/localization/posts/create')->assertJsonPath('title', 'Crea · Articoli')->assertJsonMissingPath('localization');
+        $this->getJson('/localization/posts/create')->assertJsonPath('title', 'Crea')->assertJsonPath('subtitle', null)->assertJsonMissingPath('localization');
+        $this->getJson('/localization/form-dialog-posts/'.$post->id.'/edit')->assertOk()->assertJsonPath('title', 'Modifica')->assertJsonPath('subtitle', 'Literal record title');
         $this->postJson('/localization/posts', ['title' => '', 'status' => 'draft'])->assertUnprocessable()
             ->assertJsonPath('errors.title.0', 'Il campo Titolo è obbligatorio.');
         $this->getJson('/localization/comments/_fields/post/options?operation=create&search=Literal')->assertOk()->assertSee('Literal record title');

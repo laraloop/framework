@@ -6,6 +6,7 @@ import { hasRowActions } from '../columnIdentity';
 import type { TableView } from '../useTableView';
 import type { ReactNode } from 'react';
 import type { TableQueryData } from '../../filters/types';
+import { splitActions } from '../../actions/actionPlacement';
 import { RowActions } from '../RowActions';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import type { ActionData, BulkSelection } from '../../actions/types';
@@ -38,6 +39,16 @@ export function ResourceTable({
   const { isMobile } = useAppShellMobile();
   const rowAction = useRowAction(table.rowAction, disabled, onAction);
   const showActions = hasRowActions(table.rows);
+  const inlineActions = table.rows.flatMap(
+    (row) => splitActions(row.actions, isMobile).inline,
+  );
+  // A compact menu needs one button; explicit inline placement needs the normal slot.
+  // This bounded slot covers common View/Edit labels, not arbitrary numbers of inline actions.
+  const actionWidth = inlineActions.some((action) => !action.iconOnly)
+    ? 260
+    : isMobile && inlineActions.length === 0
+      ? 56
+      : 210;
   const plugins = useResourceTable({
     rows: table.rows,
     view,
@@ -51,7 +62,7 @@ export function ResourceTable({
   return (
     <ResourceTableContent
       table={table}
-      actionWidth={isMobile ? 56 : 210}
+      actionWidth={actionWidth}
       emptyState={emptyState}
       density={view.density}
       plugins={{ ...plugins, rowAction }}

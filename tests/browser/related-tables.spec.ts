@@ -386,3 +386,55 @@ test.describe('Related reader permissions', () => {
     await expect(table.row('Denied related note')).toBeVisible();
   });
 });
+
+test('Related sticky cells keep the native inset at origin and during scroll in both themes', async ({
+  page,
+}) => {
+  // Two data columns fit at 980px; keep desktop navigation but narrow the actual table.
+  await page.setViewportSize({ width: 780, height: 800 });
+  await page.goto(comments);
+  const view = new TableViewOptions(page);
+  await view.open();
+  await view.sticky('Start', true);
+  await view.sticky('End', true);
+  await view.close();
+  const scroller = page.getByRole('group', { name: 'Table', exact: true });
+  for (const mode of ['Light', 'Dark'] as const) {
+    await page.getByRole('button', { name: 'Color mode', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: mode, exact: true }).click();
+    await expect
+      .poll(() =>
+        page.locator('table').evaluate((table) =>
+          [
+            table.querySelector('thead tr')!,
+            table.querySelector('tbody tr')!,
+          ].every((row) => {
+            const boxes = Array.from(row.children).map((cell) =>
+              cell.getBoundingClientRect(),
+            );
+            return Math.abs(boxes[1].right - boxes[2].left) < 1;
+          }),
+        ),
+      )
+      .toBe(true);
+    const first = page.locator('tbody tr').first().locator('td').nth(1);
+    const left = (await first.boundingBox())!.x;
+    await page.screenshot({
+      path: `apps/playground/storage/app/023-related-${mode.toLowerCase()}.png`,
+    });
+    const background = await first.evaluate(
+      (cell) => getComputedStyle(cell).backgroundColor,
+    );
+    expect(background).not.toBe('rgba(0, 0, 0, 0)');
+    await scroller.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    expect((await first.boundingBox())!.x).toBeCloseTo(left, 0);
+    await scroller.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+  }
+});

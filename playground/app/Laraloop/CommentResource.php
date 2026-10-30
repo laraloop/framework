@@ -32,6 +32,8 @@ use Laraloop\Tables\Table;
 
 class CommentResource extends Resource
 {
+    protected static ?string $titleAttribute = 'body';
+
     protected static string $key = 'app:resource:comments';
 
     protected static string $slug = 'comments';

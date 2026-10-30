@@ -82,7 +82,7 @@ export function ResourceDetailDialog({
       }
       footer={
         <LayoutFooter hasDivider padding={4}>
-          <HStack gap={2}>
+          <HStack gap={2} hAlign="end">
             {presentation !== 'panel' && (
               <Button
                 label={t('@laraloop.close')}

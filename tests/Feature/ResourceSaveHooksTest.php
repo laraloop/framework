@@ -12,6 +12,7 @@ use Laraloop\Actions\Action;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Notifications\Notification;
 use Laraloop\Tests\Fixtures\LookupComment;
 use Laraloop\Tests\Fixtures\LookupResource;
 use Laraloop\Tests\Fixtures\RelatedProvider;
@@ -38,6 +39,35 @@ class ResourceSaveHooksTest extends TestCase
         });
         $this->actingAs($this->user());
         $this->record(['title' => '0007', 'status' => 'published']);
+    }
+
+    public function test_success_toast_fallback_is_shared_and_preserves_host_after_save(): void
+    {
+        foreach (['/related/comments', $this->related()] as $url) {
+            foreach ([false, true] as $json) {
+                foreach ([false, true] as $custom) {
+                    Inertia::pullFlashed();
+                    RelatedResource::$afterSaving = function (FormContext $context) use ($custom): void {
+                        $this->assertTrue($context->record->exists);
+                        $this->assertArrayNotHasKey('toast', Inertia::getFlashed()['laraloop'] ?? []);
+                        if ($custom) {
+                            Notification::make('Host saved')->success()->toast();
+                        }
+                    };
+                    $data = ['body' => 'Toast test', 'post' => '0007'];
+                    if ($json) {
+                        $this->postJson($url, $data)->assertExactJson(['saved' => true]);
+                    } else {
+                        $this->post($url, $data)->assertRedirect();
+                    }
+                    $this->page($url)->assertJsonPath('flash.laraloop.toast.message', $custom ? 'Host saved' : 'Saved');
+                    $this->page($url)->assertJsonMissingPath('flash.laraloop.toast');
+                }
+            }
+        }
+        Inertia::pullFlashed();
+        $this->postJson($this->related(), ['body' => ''])->assertUnprocessable();
+        $this->page($this->related())->assertJsonMissingPath('flash.laraloop.toast');
     }
 
     private function related(): string

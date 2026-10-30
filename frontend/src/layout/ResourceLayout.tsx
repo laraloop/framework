@@ -8,7 +8,7 @@ import {
   VStack,
   Section,
 } from '@astryxdesign/core';
-import { ResourceTableHeading } from '../tables/ResourceTableHeading';
+import { ResourceHeading } from './ResourceHeading';
 import { Head } from '@inertiajs/react';
 import { Feedback } from '../notifications/Feedback';
 import type { PageProps } from '../pages/types';
@@ -56,7 +56,7 @@ export function ResourceLayout({
             <LayoutHeader hasDivider padding={0}>
               <VStack gap={0}>
                 <VStack gap={4} padding={4}>
-                  <ResourceTableHeading
+                  <ResourceHeading
                     title={title}
                     primary={primary}
                     actions={actions}

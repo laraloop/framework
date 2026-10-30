@@ -5,6 +5,15 @@ export class ResourceFormDialog {
   get root() {
     return this.page.getByRole('dialog').or(this.page.getByRole('alertdialog'));
   }
+  get closeButton() {
+    return this.root.getByRole('button', { name: 'Close', exact: true });
+  }
+  get banner() {
+    return this.root.locator('.astryx-banner');
+  }
+  get sheet() {
+    return this.root.locator('.astryx-bottom-sheet');
+  }
   get saveButton() {
     return this.root.getByRole('button', { name: 'Save', exact: true });
   }

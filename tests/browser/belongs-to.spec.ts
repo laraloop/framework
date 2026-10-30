@@ -42,7 +42,9 @@ test('searches beyond the first candidates and saves the relation in Create and 
   await formPage.chooseRelation('Foundation post 28');
   await formPage.save();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Saved' }),
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
   ).toBeVisible();
   await page.reload();
   await formPage.openTab('Post');
@@ -111,7 +113,9 @@ test('an existing draft remains selected outside the candidate filter until repl
     .fill('Draft relation preserved');
   await formPage.save();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Saved' }),
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
   ).toBeVisible();
   await page.reload();
   await formPage.openTab('Post');
@@ -122,7 +126,9 @@ test('an existing draft remains selected outside the candidate filter until repl
   await formPage.chooseRelation('Foundation post 30');
   await formPage.save();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Saved' }),
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
   ).toBeVisible();
   await page.reload();
   await formPage.openTab('Post');

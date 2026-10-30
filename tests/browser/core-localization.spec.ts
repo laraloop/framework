@@ -120,11 +120,23 @@ test('PHP overrides, local extension count, validation and Calendar share the sa
   await expect(
     page.getByRole('textbox', { name: 'Titolo', exact: true }),
   ).toHaveValue('Prova localizzata');
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifiche' })
+      .getByText('Salvato', { exact: true }),
+  ).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Ignora la notifica', exact: true })
+    .click();
   await title.fill('Prova aggiornata');
   await page
     .getByRole('button', { name: 'Salva modifiche', exact: true })
     .click();
-  await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifiche' })
+      .getByText('Salvato', { exact: true }),
+  ).toHaveCount(1);
   await page.reload();
   await expect(title).toHaveValue('Prova aggiornata');
 });

@@ -315,6 +315,15 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await view.close();
   await page.setViewportSize({ width: 390, height: 844 });
   await view.open();
+  await expect(
+    view.surface.getByRole('heading', { name: 'View options', level: 3 }),
+  ).toBeVisible();
+  await expect(
+    view.surface.getByRole('button', { name: 'Close', exact: true }),
+  ).toHaveCount(1);
+  expect(
+    (await view.surface.locator('.astryx-bottom-sheet').boundingBox())!.height,
+  ).toBeLessThan(844 / 2);
   await view.section('Sticky columns');
   await expect(view.column('Start column')).toBeDisabled();
   await expect(view.column('Start column')).not.toBeChecked();
@@ -325,7 +334,28 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await page.screenshot({
     path: 'apps/playground/storage/app/ui-consolidation-mobile.png',
   });
-  await view.close();
+  await view.surface
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await expect(view.surface).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'View options', exact: true }),
+  ).toBeFocused();
+  await view.open();
+  await view.section('Columns');
+  await expect(view.column('Status')).not.toBeChecked();
+  const handle = view.surface
+    .locator('.astryx-bottom-sheet > div[aria-hidden="true"]')
+    .first();
+  const handleBox = (await handle.boundingBox())!;
+  await page.mouse.move(
+    handleBox.x + handleBox.width / 2,
+    handleBox.y + handleBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2, 835, { steps: 12 });
+  await page.mouse.up();
+  await expect(view.surface).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     page.locator('th[data-column-key="data:published_on"]'),

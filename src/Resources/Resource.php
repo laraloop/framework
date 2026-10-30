@@ -72,6 +72,20 @@ abstract class Resource
         return null;
     }
 
+    protected static ?string $titleAttribute = null;
+
+    public function singularLabel(): string
+    {
+        return $this->label();
+    }
+
+    public function recordTitle(Model $record): string
+    {
+        $title = static::$titleAttribute !== null ? $record->getAttribute(static::$titleAttribute) : null;
+
+        return $title === null || $title === '' ? $this->singularLabel().' #'.$record->getKey() : (string) $title;
+    }
+
     abstract public function label(): string;
 
     abstract public function table(): Table;

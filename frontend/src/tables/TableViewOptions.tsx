@@ -5,6 +5,7 @@ import {
   Button,
   CheckboxInput,
   HStack,
+  Heading,
   Icon,
   IconButton,
   Popover,
@@ -163,16 +164,24 @@ export function TableViewOptions({
         isOpen={open}
         onOpenChange={setOpen}
         finalFocusRef={trigger}
-        height="tall"
+        height="hug"
         padding={4}
       >
         <VStack gap={4} paddingBlockStart={6}>
+          <HStack gap={2} vAlign="center">
+            <StackItem size="fill">
+              <Heading level={3}>{t('@laraloop.table.view_options')}</Heading>
+            </StackItem>
+            <IconButton
+              label={t('@laraloop.close')}
+              tooltip={t('@laraloop.close')}
+              icon={<Icon icon="close" />}
+              variant="ghost"
+              size="sm"
+              onClick={() => setOpen(false)}
+            />
+          </HStack>
           {content}
-          <Button
-            label={t('@laraloop.close')}
-            variant="secondary"
-            onClick={() => setOpen(false)}
-          />
         </VStack>
       </BottomSheet>
     </>

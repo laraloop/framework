@@ -523,7 +523,11 @@ The dedicated **Dialog posts** (`/admin/form-dialog-posts`) and **Dialog comment
 (`/admin/form-dialog-comments`) Resources demonstrate the Table opt-in without changing the
 ordinary Posts/Comments page flows. They reuse those models and Form definitions; Dialog posts
 adds Content/Publication tabs and a longer publication layout for scroll checks. Its Edit action
-also appears in the row overflow. Dialog comments exercises the native Post Typeahead.
+also appears inline on desktop. Dialog comments exercises the native Post Typeahead.
+These examples configure [record titles](../../packages/laraloop/README.md#record-titles)
+from Post title and Comment body, including Related Edit. Panel posts uses the same title
+attribute. The Form header shows Create/Edit with a loaded subtitle on Edit; compact touch
+uses a tall BottomSheet while mouse uses Dialog. Resize preserves the open Form draft.
 
 For an isolated demo use the existing `RelatedTablesSeeder` through the verified browser fixture,
 never the manual database. The 019 delivery leaves this scenario at

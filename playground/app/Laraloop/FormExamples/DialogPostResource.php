@@ -23,6 +23,8 @@ use Laraloop\Tables\Table;
 
 class DialogPostResource extends PostResource
 {
+    protected static ?string $titleAttribute = 'title';
+
     protected static string $key = 'app:resource:form-dialog-posts';
 
     protected static string $slug = 'form-dialog-posts';

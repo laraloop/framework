@@ -92,6 +92,10 @@ test('panel validation, processing and successful save use one write and one rer
     .getByRole('tab', { name: 'Publication', exact: true })
     .click();
   await panel.saveButton.click();
+  await expect(panel.root.locator('.astryx-banner')).toHaveCount(1);
+  await expect(
+    panel.root.getByText('Foundation post 01', { exact: true }),
+  ).toBeVisible();
   await expect(panel.field('Title')).toBeFocused();
   await panel.field('Title').fill('021 Saved');
   let release!: () => void;
@@ -123,6 +127,11 @@ test('panel validation, processing and successful save use one write and one rer
   release();
   await expect(panel.root).toHaveCount(0);
   await expect(index.row('021 Saved')).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
+  ).toHaveCount(1);
   expect(writes).toBe(1);
   expect(rereads).toBe(1);
 });

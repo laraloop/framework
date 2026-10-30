@@ -26,7 +26,7 @@ import type {
 } from '../../actions/types';
 import { ResourceRecordLayout } from '../../layout/ResourceRecordLayout/ResourceRecordLayout';
 import { ResourceTable } from '../../tables/ResourceTable/ResourceTable';
-import { ResourceTableHeading } from '../../tables/ResourceTableHeading';
+import { ResourceHeading } from '../../layout/ResourceHeading';
 import { ResourcePagination } from '../../tables/ResourcePagination';
 import { TableToolbar } from '../../tables/TableToolbar';
 import { BulkActionsToolbar } from '../../tables/BulkActionsToolbar';
@@ -123,37 +123,39 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
     .map((error) => error.message)
     .join(' ');
   const empty = (
-    <EmptyState
-      title={
-        !page.table
-          ? t('@laraloop.table.invalid_criteria')
-          : noResults
-            ? t('@laraloop.table.no_results')
-            : t('@laraloop.relation.empty')
-      }
-      description={
-        !page.table
-          ? listErrors || t('@laraloop.relation.invalid_description')
-          : noResults
-            ? t('@laraloop.table.no_results_description')
-            : t('@laraloop.relation.empty_description')
-      }
-      actions={
-        !page.table ? (
-          <Button
-            label={t('@laraloop.table.reset_criteria')}
-            isDisabled={busy}
-            onClick={() => query.visit({ reset: true })}
-          />
-        ) : filtered && !selectionActive(selection) ? (
-          <Button
-            label={t('@laraloop.table.clear_filters')}
-            isDisabled={busy}
-            onClick={() => query.visit({ filters: [] })}
-          />
-        ) : undefined
-      }
-    />
+    <VStack padding={4}>
+      <EmptyState
+        title={
+          !page.table
+            ? t('@laraloop.table.invalid_criteria')
+            : noResults
+              ? t('@laraloop.table.no_results')
+              : t('@laraloop.relation.empty')
+        }
+        description={
+          !page.table
+            ? listErrors || t('@laraloop.relation.invalid_description')
+            : noResults
+              ? t('@laraloop.table.no_results_description')
+              : t('@laraloop.relation.empty_description')
+        }
+        actions={
+          !page.table ? (
+            <Button
+              label={t('@laraloop.table.reset_criteria')}
+              isDisabled={busy}
+              onClick={() => query.visit({ reset: true })}
+            />
+          ) : filtered && !selectionActive(selection) ? (
+            <Button
+              label={t('@laraloop.table.clear_filters')}
+              isDisabled={busy}
+              onClick={() => query.visit({ filters: [] })}
+            />
+          ) : undefined
+        }
+      />
+    </VStack>
   );
   return (
     <>
@@ -167,7 +169,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                 <LayoutHeader padding={0}>
                   <VStack gap={0}>
                     <Section padding={4} variant="transparent">
-                      <ResourceTableHeading
+                      <ResourceHeading
                         level={2}
                         title={page.relation.label}
                         actionsLabel={page.relation.label}

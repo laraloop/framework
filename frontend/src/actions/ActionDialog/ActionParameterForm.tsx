@@ -107,7 +107,7 @@ export function ActionParameterForm({
       }
       footer={
         <LayoutFooter>
-          <HStack gap={2}>
+          <HStack gap={2} hAlign="end">
             <Button
               label={dialog.cancelLabel}
               onClick={onClose}

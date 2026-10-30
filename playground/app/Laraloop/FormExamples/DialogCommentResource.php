@@ -13,6 +13,8 @@ use Laraloop\Tables\Table;
 /** Reuses Comment's Typeahead and save hooks in an ordinary Dialog. */
 class DialogCommentResource extends CommentResource
 {
+    protected static ?string $titleAttribute = 'body';
+
     protected static string $key = 'app:resource:form-dialog-comments';
 
     protected static string $slug = 'form-dialog-comments';

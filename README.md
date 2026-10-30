@@ -452,6 +452,37 @@ invalid control, and resynchronizes with server-confirmed values after success. 
 registration, operation or record creates a distinct form instance. Astryx owns native DateInput
 draft behavior; there is no general client validator or blur coordinator.
 
+### Record titles
+
+Resource labels and record titles are independent. Set the model attribute explicitly:
+
+```php
+protected static ?string $titleAttribute = 'title';
+
+public function singularLabel(): string
+{
+    return __('Post');
+}
+```
+
+`recordTitle(Model $record): string` reads that attribute. An unconfigured attribute,
+`null`, or an empty string falls back to `singularLabel().' #'.$record->getKey()`.
+Numeric/string zero is a valid title. The fallback uses the primary key, not the route
+key or slug. `singularLabel()` defaults to `label()` with no automatic inflection.
+Override `recordTitle()` for a composed title; its model has already been authorized:
+
+```php
+public function recordTitle(\Illuminate\Database\Eloquent\Model $record): string
+{
+    return $record->code.' — '.$record->title;
+}
+```
+
+CRUD Form JSON returns the translated operation in `title` and the loaded record title
+in required `subtitle` (`null` for Create). The subtitle stays unchanged while editing
+the draft. Full-page titles, Detail JSON and BelongsTo lookup labels keep their own contracts;
+no invisible Form field or implicit title/name lookup is needed.
+
 ### Resource Forms in Dialog
 
 Create and Edit open a page by default. Opt in on the Table action:
@@ -468,7 +499,7 @@ View supports the read-only presentation described below. Detail/Form header act
 actions and arbitrary URL/command actions reject this option. Labels, icons, primary status and permissions keep their existing behavior.
 
 Declare the Form once with `form()`, `createForm()` or `editForm()`. The Dialog reuses its
-fields, layouts, tab error handling and custom renderers, with Save and Cancel only. Actions
+fields, layouts, tab error handling and custom renderers, with Save/Cancel and a header close button. Actions
 configured on the Edit Form remain on the full page. Typeahead and Select keep native popovers;
 there are no nested CRUD dialogs, dirty guards or inline BelongsTo creation.
 
@@ -490,6 +521,17 @@ a session error offers document navigation to sign in again. A save error can fo
 write (for example an `afterSave` exception), so there is no automatic retry. Cancel/Escape
 close without saving; closing during submission is blocked and duplicate submissions are ignored.
 The Dialog uses native Astryx sizing and scrolling, with an internal 800px desktop width.
+Its native DialogHeader displays the operation and loaded record subtitle; tabs remain
+in the Layout header, and footer commands align to the end. At opening, a viewport at most
+1024px wide with a coarse pointer and no hover uses a tall BottomSheet. A narrow mouse
+viewport still uses Dialog. Resizing keeps the chosen surface and the same Form draft/errors;
+closing and reopening reevaluates the media condition. Submission prevents dismissal.
+This adaptation does not apply to Action parameters, confirmations or read-only Detail.
+
+All CRUD save paths (page, Related and JSON) share a translated Saved toast after
+`afterSave()`, unless the host already supplied one. Validation retains field errors and
+shows one Banner summary, using public general errors when available. There is no second
+local success message.
 
 ### Resource Details in Dialog
 

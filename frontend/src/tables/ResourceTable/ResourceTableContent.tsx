@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { Table } from '@astryxdesign/core';
-import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import {
   pixel,
   proportional,
@@ -16,6 +16,9 @@ import type { TableData, RowData } from '../types';
 const styles = stylex.create({
   // Resource tables sit on the page surface; Astryx otherwise assumes a Card.
   surface: {
+    // Match the prototype: the scrollport has no inset; only outer cells own it.
+    '--container-padding-inline-start': spacingVars['--spacing-4'],
+    '--container-padding-inline-end': spacingVars['--spacing-4'],
     '--table-sticky-background': colorVars['--color-background-surface'],
   },
 });

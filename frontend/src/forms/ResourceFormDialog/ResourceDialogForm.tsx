@@ -2,6 +2,8 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { useEffect } from 'react';
 import {
   Banner,
+  DialogHeader,
+  Text,
   Button,
   HStack,
   VStack,
@@ -29,7 +31,7 @@ export function ResourceDialogForm({
 }: {
   loaded: ResourceFormDialogData;
   titleId: string;
-  presentation?: 'dialog' | 'panel';
+  presentation?: 'dialog' | 'panel' | 'sheet';
   onDirty?: (dirty: boolean) => void;
   originUrl: string;
   onClose: () => void;
@@ -68,16 +70,40 @@ export function ResourceDialogForm({
   return (
     <Layout
       height="fill"
+      padding={4}
       header={
-        <LayoutHeader hasDivider padding={4}>
-          <VStack gap={4}>
-            <HStack gap={2} vAlign="center">
-              <StackItem size="fill">
-                <Heading level={2} id={titleId} maxLines={1}>
-                  {loaded.title}
-                </Heading>
-              </StackItem>
-              {presentation === 'panel' && (
+        presentation === 'dialog' ? (
+          <>
+            <DialogHeader
+              title={loaded.title}
+              subtitle={loaded.subtitle}
+              hasDivider={
+                !loaded.form.schema.some((node) => node.kind === 'tabs')
+              }
+              onOpenChange={(open) => {
+                if (!open && !processing) onClose();
+              }}
+            />
+            {loaded.form.schema.some((node) => node.kind === 'tabs') && (
+              <LayoutHeader hasDivider padding={4}>
+                <FormTabs {...fields} />
+              </LayoutHeader>
+            )}
+          </>
+        ) : (
+          <LayoutHeader hasDivider padding={4}>
+            <VStack gap={4}>
+              <HStack gap={2} vAlign="center">
+                <StackItem size="fill">
+                  <VStack gap={1}>
+                    <Heading level={2} id={titleId}>
+                      {loaded.title}
+                    </Heading>
+                    {loaded.subtitle !== null && (
+                      <Text color="secondary">{loaded.subtitle}</Text>
+                    )}
+                  </VStack>
+                </StackItem>
                 <Button
                   label={t('@laraloop.close')}
                   tooltip={t('@laraloop.close')}
@@ -88,26 +114,32 @@ export function ResourceDialogForm({
                   isDisabled={processing}
                   onClick={onClose}
                 />
-              )}
-            </HStack>
-            <FormTabs {...fields} />
-          </VStack>
-        </LayoutHeader>
+              </HStack>
+              <FormTabs {...fields} />
+            </VStack>
+          </LayoutHeader>
+        )
       }
       content={
         <LayoutContent isScrollable padding={4}>
           <VStack width="100%" maxWidth={loaded.form.maxWidth ?? undefined}>
             <form id={layout.id} ref={formRef} noValidate onSubmit={onSubmit}>
               <VStack gap={4}>
-                {error && <Banner status="error" title={error.message} />}
+                {(error || Object.keys(errors).length > 0) && (
+                  <Banner
+                    status="error"
+                    title={
+                      error?.message ||
+                      generalErrors ||
+                      t('@laraloop.form.errors')
+                    }
+                  />
+                )}
                 {error?.session && (
                   <Button
                     label={t('@laraloop.recover_session')}
                     href={originUrl}
                   />
-                )}
-                {generalErrors && (
-                  <Banner status="error" title={generalErrors} />
                 )}
                 <FormSchema {...fields} />
               </VStack>
@@ -117,7 +149,7 @@ export function ResourceDialogForm({
       }
       footer={
         <LayoutFooter hasDivider padding={4}>
-          <HStack gap={2}>
+          <HStack gap={2} hAlign="end">
             <Button
               label={t('@laraloop.cancel')}
               onClick={onClose}

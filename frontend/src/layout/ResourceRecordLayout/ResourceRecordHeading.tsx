@@ -1,5 +1,5 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { ResourceTableHeading } from '../../tables/ResourceTableHeading';
+import { ResourceHeading } from '../../layout/ResourceHeading';
 import { ActionButton } from '../../actions/ActionButton';
 import { HeaderActions } from '../../actions/HeaderActions';
 import type { ActionData } from '../../actions/types';
@@ -20,7 +20,7 @@ export function ResourceRecordHeading({
   const primary = page.actions.header.find((action) => action.primary);
   const secondary = page.actions.header.filter((action) => !action.primary);
   return (
-    <ResourceTableHeading
+    <ResourceHeading
       title={title}
       actionsLabel={t('@laraloop.page_actions')}
       actions={

@@ -41,7 +41,8 @@ class LocalizationTest extends TestCase
         $record = $this->record();
         $headers = ['X-Locale' => 'it'];
         $this->getJson('/admin/posts/create', $headers)->assertOk()
-            ->assertJsonPath('title', 'Crea · Articoli')->assertJsonMissingPath('localization');
+            ->assertJsonPath('title', 'Crea')->assertJsonPath('subtitle', null)->assertJsonMissingPath('localization');
+        $this->getJson('/admin/posts/'.$record->id.'/edit', $headers)->assertOk()->assertJsonPath('title', 'Modifica')->assertJsonPath('subtitle', 'Articoli #'.$record->id);
         $this->getJson('/admin/posts/'.$record->id, $headers)->assertOk()
             ->assertJsonPath('title', 'Articoli · #'.$record->id)->assertJsonMissingPath('localization');
         app('translator')->addLines(['validation.required' => 'Il campo :attribute è obbligatorio.'], 'it');

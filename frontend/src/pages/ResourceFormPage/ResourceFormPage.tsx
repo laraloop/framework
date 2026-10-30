@@ -2,7 +2,13 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
 import { useResourceForm } from './useResourceForm';
-import { Button, HStack, VStack, Text, LayoutHeader } from '@astryxdesign/core';
+import {
+  Button,
+  HStack,
+  VStack,
+  Banner,
+  LayoutHeader,
+} from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ResourceLayout } from '../../layout/ResourceLayout';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
@@ -87,9 +93,15 @@ function FormInstance(page: Props) {
         <form id={layout.id} ref={formRef} noValidate onSubmit={onSubmit}>
           <VStack gap={6}>
             {form.hasErrors && (
-              <div role="alert">
-                <Text>{t('@laraloop.form.errors')}</Text>
-              </div>
+              <Banner
+                status="error"
+                title={
+                  Object.entries(form.errors)
+                    .filter(([name]) => !(name in page.form.values))
+                    .map(([, message]) => message)
+                    .join(' ') || t('@laraloop.form.errors')
+                }
+              />
             )}
             <FormSchema
               schema={page.form.schema}
@@ -101,11 +113,6 @@ function FormInstance(page: Props) {
               onChange={(name, value) => form.setData(name, value)}
               processing={form.processing || actions.processing}
             />
-            {form.recentlySuccessful && (
-              <div role="status">
-                <Text>{t('@laraloop.saved')}</Text>
-              </div>
-            )}
           </VStack>
         </form>
       </VStack>

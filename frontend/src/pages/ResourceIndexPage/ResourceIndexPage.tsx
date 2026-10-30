@@ -1,3 +1,4 @@
+import { VStack } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useState } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
@@ -101,42 +102,44 @@ function IndexInstance(page: Props) {
     .map((error) => error.message)
     .join(' ');
   const emptyState = (
-    <EmptyState
-      title={
-        !page.table
-          ? t('@laraloop.table.invalid_criteria')
-          : noResults
-            ? t('@laraloop.table.no_results')
-            : t('@laraloop.table.empty')
-      }
-      description={
-        !page.table
-          ? listErrors || t('@laraloop.table.invalid_criteria_description')
-          : noResults
-            ? t('@laraloop.table.no_results_description')
-            : t('@laraloop.table.empty_description')
-      }
-      actions={
-        !page.table ? (
-          <Button
-            label={t('@laraloop.table.reset_criteria')}
-            isDisabled={busy}
-            onClick={() => {
-              setSelection({ mode: 'ids', ids: [] });
-              query.visit({ reset: true });
-            }}
-          />
-        ) : hasFilters &&
-          selection.mode === 'ids' &&
-          selection.ids.length === 0 ? (
-          <Button
-            label={t('@laraloop.table.clear_filters')}
-            isDisabled={busy}
-            onClick={() => query.visit({ filters: [] })}
-          />
-        ) : undefined
-      }
-    />
+    <VStack padding={4}>
+      <EmptyState
+        title={
+          !page.table
+            ? t('@laraloop.table.invalid_criteria')
+            : noResults
+              ? t('@laraloop.table.no_results')
+              : t('@laraloop.table.empty')
+        }
+        description={
+          !page.table
+            ? listErrors || t('@laraloop.table.invalid_criteria_description')
+            : noResults
+              ? t('@laraloop.table.no_results_description')
+              : t('@laraloop.table.empty_description')
+        }
+        actions={
+          !page.table ? (
+            <Button
+              label={t('@laraloop.table.reset_criteria')}
+              isDisabled={busy}
+              onClick={() => {
+                setSelection({ mode: 'ids', ids: [] });
+                query.visit({ reset: true });
+              }}
+            />
+          ) : hasFilters &&
+            selection.mode === 'ids' &&
+            selection.ids.length === 0 ? (
+            <Button
+              label={t('@laraloop.table.clear_filters')}
+              isDisabled={busy}
+              onClick={() => query.visit({ filters: [] })}
+            />
+          ) : undefined
+        }
+      />
+    </VStack>
   );
   return (
     <>

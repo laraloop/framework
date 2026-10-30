@@ -71,7 +71,7 @@ export function ActionDialog(props: Props) {
           {error ? (
             <>
               <Banner status="error" title={error.message} />
-              <HStack gap={2}>
+              <HStack gap={2} hAlign="end">
                 {error.retry && (
                   <Button label={t('@laraloop.retry')} onClick={retry} />
                 )}
@@ -91,11 +91,13 @@ export function ActionDialog(props: Props) {
           ) : (
             <>
               <Spinner label={t('@laraloop.processing')} />
-              <Button
-                label={dialog.cancelLabel}
-                onClick={props.onClose}
-                variant="ghost"
-              />
+              <HStack gap={2} hAlign="end">
+                <Button
+                  label={dialog.cancelLabel}
+                  onClick={props.onClose}
+                  variant="ghost"
+                />
+              </HStack>
             </>
           )}
         </VStack>

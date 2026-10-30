@@ -47,6 +47,7 @@ test('create and edit with server errors, focus, false and cleared date', async 
   await expect(
     page.getByText('The Title field is required.', { exact: true }).first(),
   ).toBeVisible();
+  await expect(page.locator('.astryx-banner')).toHaveCount(1);
   await expect(formPage.title).toBeFocused();
   await expect(formPage.featured).toBeChecked();
   await expect(formPage.date).toHaveValue('2026-10-22');
@@ -54,13 +55,23 @@ test('create and edit with server errors, focus, false and cleared date', async 
   await formPage.save();
   await expect(page).toHaveURL(/\/admin\/posts\/\d+\/edit$/);
   await expect(formPage.title).toHaveValue('Browser post');
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
+  ).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Dismiss notification', exact: true })
+    .click();
   await formPage.fillTitle('  Updated browser post  ');
   await formPage.setFeatured(false);
   await formPage.clearDate();
   await formPage.save();
   await expect(
-    page.getByRole('status').filter({ hasText: /^Saved$/ }),
-  ).toHaveText('Saved');
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
+  ).toHaveCount(1);
   await expect(formPage.title).toHaveValue('Updated browser post');
   await page.reload();
   await expect(formPage.featured).not.toBeChecked();

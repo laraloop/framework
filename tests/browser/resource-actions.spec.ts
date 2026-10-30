@@ -1,3 +1,4 @@
+import { expectFooterAtEnd } from './pages/dialogFooter';
 import { test, expect } from './fixtures';
 import { ActionDialog } from './pages/ActionDialog';
 test.use({ seeder: 'ResourceActionsSeeder' });
@@ -11,6 +12,7 @@ test('record parameters, independent Edit state, standalone and destructive navi
   const dialog = new ActionDialog(page);
   await indexPage.action('Publish', 'Action post 01');
   await expect(dialog.date).toHaveValue('');
+  await expectFooterAtEnd(dialog.surface);
   await expect(dialog.surface.locator('.astryx-card')).toHaveCount(0);
   await expect(
     dialog.surface.locator('.astryx-form-layout > .astryx-form-layout'),

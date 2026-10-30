@@ -83,6 +83,7 @@ export type ResourceFormDialogData = {
   formKey: string;
   operation: 'create' | 'edit';
   title: string;
+  subtitle: string | null;
   form: FormData;
   submit: { method: 'post' | 'patch'; url: string };
 };

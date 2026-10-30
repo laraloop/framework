@@ -1,3 +1,4 @@
+import { expectFooterAtEnd } from './pages/dialogFooter';
 import { test, expect } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
@@ -38,7 +39,10 @@ test('Create and Edit retain list criteria and use one write, reload and feedbac
       reloads++;
   });
   await index.create();
-  await expect(dialogForm.root).toHaveAccessibleName('Create · Dialog posts');
+  await expect(dialogForm.root).toHaveAccessibleName('Create');
+  await expect(dialogForm.closeButton).toHaveCount(1);
+  await expectFooterAtEnd(dialogForm.root);
+  await expect(dialogForm.sheet).toHaveCount(0);
   await dialogForm.fill('Title', '019 Dialog created');
   await dialogForm.save();
   await expect(dialogForm.root).toHaveCount(0);
@@ -55,9 +59,16 @@ test('Create and Edit retain list criteria and use one write, reload and feedbac
     index.row(title).getByRole('button', { name: 'Edit', exact: true }),
   ).toBeVisible();
   await index.action('Edit', title);
+  await expect(dialogForm.root).toHaveAccessibleName('Edit');
+  await expect(dialogForm.root.getByText(title, { exact: true })).toBeVisible();
   await expect(dialogForm.field('Title')).toHaveValue(title);
+  await page.screenshot({
+    path: 'apps/playground/storage/app/023-dialog-edit.png',
+    animations: 'disabled',
+  });
   const updated = `${title} edited`;
   await dialogForm.fill('Title', updated);
+  await expect(dialogForm.root.getByText(title, { exact: true })).toBeVisible();
   await dialogForm.save();
   await expect(index.row(updated)).toHaveCount(1);
   expect(page.url()).toBe(origin);
@@ -84,6 +95,10 @@ test('422 reveals the inactive tab, preserves values and uses the native Typeahe
   await index.create();
   await dialogForm.fill('Comment', '019 Kept after validation');
   await dialogForm.save();
+  await expect(dialogForm.banner).toHaveCount(1);
+  await expect(dialogForm.banner).toContainText(
+    'Please check the highlighted fields.',
+  );
   await expect(dialogForm.tab('Post')).toHaveAttribute('aria-selected', 'true');
   await expect(formPage.relationInput('Post')).toBeFocused();
   await expect(formPage.relationInput('Post')).toHaveAttribute(
@@ -137,7 +152,7 @@ test('Related Create and Edit keep parent, tab and query while clearing selectio
     .nth(1)
     .innerText();
   await relation.create();
-  await expect(dialogForm.root).toHaveAccessibleName('Create · Comments');
+  await expect(dialogForm.root).toHaveAccessibleName('Create');
   await dialogForm.openTab('Post');
   await expect(formPage.relationInput('Post')).toBeDisabled();
   await expect(
@@ -160,7 +175,7 @@ test('Related Create and Edit keep parent, tab and query while clearing selectio
   await dialogForm.cancel();
   await expect(relation.row(firstTitle).getByRole('checkbox')).toBeChecked();
   await relation.rowAction('ZZ 019 Related created', 'Edit');
-  await expect(dialogForm.root).toHaveAccessibleName('Edit · Comments');
+  await expect(dialogForm.root).toHaveAccessibleName('Edit');
   await dialogForm.fill('Comment', 'ZZ 019 Related edited');
   await dialogForm.save();
   await expect(relation.row('ZZ 019 Related edited')).toHaveCount(1);
@@ -234,6 +249,8 @@ test('pending submit blocks closing and repeat writes, with no resend after relo
   await started;
   await expect(dialogForm.saveButton).toBeDisabled();
   await expect(dialogForm.cancelButton).toBeDisabled();
+  await dialogForm.closeButton.click();
+  await expect(dialogForm.root).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialogForm.root).toBeVisible();
   await page.keyboard.press('Enter');
@@ -305,6 +322,7 @@ test('mobile long content scrolls natively with a reachable footer and nested po
   const index = new ResourceIndexPage(page, posts);
   await index.goto();
   await index.create();
+  await expect(dialogForm.sheet).toHaveCount(0);
   await dialogForm.openTab('Publication');
   await formPage.selectStatus('Published');
   await expect(formPage.status).toHaveText('Published');
@@ -366,4 +384,100 @@ test('general validation and session errors stay readable without retrying or ac
   await expect(page.getByText('Technical CSRF details')).toHaveCount(0);
   expect(writes).toBe(3);
   await dialogForm.cancel();
+});
+
+test.describe('adaptive CRUD Form', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test('touch preserves one draft and its errors through resize, then reevaluates on reopening', async ({
+    page,
+    dialogForm,
+  }) => {
+    const index = new ResourceIndexPage(page, posts);
+    await index.goto();
+    expect(
+      await page.evaluate(
+        () =>
+          matchMedia(
+            '(max-width: 1024px) and (pointer: coarse) and (hover: none)',
+          ).matches,
+      ),
+    ).toBe(true);
+    const title = await index.rows.first().getByRole('cell').nth(1).innerText();
+    await index.action('Edit', title);
+    await expect(dialogForm.sheet).toBeVisible();
+    await expect(dialogForm.root).toHaveAccessibleName('Edit');
+    await expect(dialogForm.closeButton).toHaveCount(1);
+    const form = await dialogForm.root.locator('form').elementHandle();
+    await dialogForm.fill('Title', '');
+    await dialogForm.openTab('Publication');
+    await dialogForm.save();
+    await expect(dialogForm.field('Title')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(dialogForm.banner).toHaveCount(1);
+    await page.screenshot({
+      path: 'apps/playground/storage/app/023-touch-validation.png',
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(dialogForm.sheet).toBeVisible();
+    expect(await form!.evaluate((node) => node.isConnected)).toBe(true);
+    await expect(dialogForm.field('Title')).toHaveValue('');
+    await expect(dialogForm.field('Title')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(dialogForm.banner).toHaveCount(1);
+    await dialogForm.fill('Title', '023 Touch draft saved');
+    await expect(
+      dialogForm.root.getByText(title, { exact: true }),
+    ).toBeVisible();
+    let release!: () => void;
+    let received!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      received = resolve;
+    });
+    await page.route('**/form-dialog-posts/*', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        received();
+        await gate;
+      }
+      await route.continue();
+    });
+    await dialogForm.save();
+    await started;
+    await expect(dialogForm.closeButton).toBeDisabled();
+    await expect(dialogForm.cancelButton).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialogForm.sheet).toBeVisible();
+    release();
+    await expect(dialogForm.root).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('region', { name: 'Notifications' })
+        .getByText('Saved', { exact: true }),
+    ).toHaveCount(1);
+    await index.create();
+    await expect(dialogForm.sheet).toHaveCount(0);
+    await dialogForm.closeButton.click();
+    await expect(dialogForm.root).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await index.create();
+    await expect(dialogForm.sheet).toBeVisible();
+    await dialogForm.openTab('Publication');
+    await expect(dialogForm.saveButton).toBeInViewport();
+    await expect(dialogForm.cancelButton).toBeInViewport();
+    await dialogForm.closeButton.click();
+    await expect(dialogForm.root).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: 'Dialog posts', exact: true }),
+    ).toBeFocused();
+  });
 });

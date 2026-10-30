@@ -1,3 +1,5 @@
+import type { Request } from '@playwright/test';
+import { expectFooterAtEnd } from './pages/dialogFooter';
 import { test, expect } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
@@ -50,6 +52,7 @@ test('View preserves the mounted list, criteria, selection and scroll without wr
     dialogDetail.root.getByText('Published', { exact: true }),
   ).toBeVisible();
   await expect(dialogDetail.root.getByRole('navigation')).toHaveCount(0);
+  await expectFooterAtEnd(dialogDetail.root);
   await expect(
     dialogDetail.root.getByRole('button', { name: 'Edit', exact: true }),
   ).toHaveCount(0);
@@ -156,13 +159,31 @@ test('closing a pending read cannot replace the next record', async ({
   const started = new Promise<void>((resolve) => {
     received = resolve;
   });
+  let completed!: () => void;
+  const delivered = new Promise<void>((resolve) => {
+    completed = resolve;
+  });
+  let settleRead!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    settleRead = resolve;
+  });
+  const onSettled = (request: Request) => {
+    if (request.url().endsWith('/detail-dialog-posts/Foundation%20post%2001'))
+      settleRead();
+  };
+  // Observe the actual browser request, including an abort on close, before releasing it.
+  page.on('requestfinished', onSettled);
+  page.on('requestfailed', onSettled);
   await page.route(
     '**/detail-dialog-posts/Foundation%20post%2001',
     async (route) => {
       const response = await route.fetch();
       received();
       await gate;
-      await route.fulfill({ response }).catch(() => {});
+      await route
+        .fulfill({ response })
+        .catch(() => {})
+        .finally(completed);
     },
   );
   await index.rowAction('Foundation post 01', 'View');
@@ -174,6 +195,13 @@ test('closing a pending read cannot replace the next record', async ({
     'Detail dialog posts · #Foundation post 02',
   );
   release();
+  await delivered;
+  await finished;
+  page.off('requestfinished', onSettled);
+  page.off('requestfailed', onSettled);
+  await expect(dialogDetail.root).toHaveAccessibleName(
+    'Detail dialog posts · #Foundation post 02',
+  );
   await expect(
     dialogDetail.root.getByText('Foundation post 01', { exact: true }),
   ).toHaveCount(0);

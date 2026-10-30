@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Heading, HStack, StackItem } from '@astryxdesign/core';
 import { stackItem } from '@astryxdesign/core/Layout';
-export function ResourceTableHeading({
+export function ResourceHeading({
   title,
   primary,
   actions,
