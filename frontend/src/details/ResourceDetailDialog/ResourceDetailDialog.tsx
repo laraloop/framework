@@ -60,8 +60,9 @@ export function ResourceDetailDialog({
         </LayoutHeader>
       }
       content={
-        <LayoutContent isScrollable padding={4}>
-          <VStack gap={4}>
+        <LayoutContent isScrollable padding={0}>
+          {/* Stack padding does not publish bleed insets to schema Sections. */}
+          <VStack gap={4} padding={4}>
             {error ? (
               <>
                 <Banner status="error" title={error.message} />

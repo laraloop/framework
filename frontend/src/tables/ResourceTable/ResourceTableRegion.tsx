@@ -33,7 +33,7 @@ export function ResourceTableRegion({
       height="fill"
       content={
         isMobile && actions.isPanel ? undefined : (
-          <LayoutContent padding={0} isScrollable scroll-region="">
+          <LayoutContent padding={4} isScrollable scroll-region="">
             {children}
           </LayoutContent>
         )

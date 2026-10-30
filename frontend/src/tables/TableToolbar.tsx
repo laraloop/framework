@@ -19,7 +19,7 @@ export function TableToolbar({
       aria-label={ui.tableActions}
     >
       <StackItem size="fill">{search}</StackItem>
-      <StackItem size="static">{viewOptions}</StackItem>
+      <HStack vAlign="center">{viewOptions}</HStack>
     </HStack>
   );
 }

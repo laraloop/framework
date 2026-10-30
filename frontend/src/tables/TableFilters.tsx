@@ -193,23 +193,21 @@ export function TableFilters({
                 </StackItem>
               )}
               {filters.length > 0 && (
-                <StackItem size="static">
-                  <Button
-                    label={ui.clearFilters}
-                    tooltip={ui.clearFilters}
-                    icon={<Icon icon="close" />}
-                    isIconOnly
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={disabled}
-                    onClick={() => onChange([])}
-                  />
-                </StackItem>
+                <Button
+                  label={ui.clearFilters}
+                  tooltip={ui.clearFilters}
+                  icon={<Icon icon="close" />}
+                  isIconOnly
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={disabled}
+                  onClick={() => onChange([])}
+                />
               )}
             </HStack>
           )}
         </StackItem>
-        <StackItem size="static">
+        <HStack vAlign="center">
           {count > 0 ? (
             <Button
               label={ui.advanced}
@@ -232,7 +230,7 @@ export function TableFilters({
               onPressedChange={onAdvancedChange}
             />
           )}
-        </StackItem>
+        </HStack>
       </HStack>
       {!advanced && errors.length > 0 && (
         <Banner

@@ -1,5 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { BottomSheet, Button, Icon, Popover, VStack } from '@astryxdesign/core';
+import {
+  BottomSheet,
+  Button,
+  Heading,
+  Icon,
+  Popover,
+  VStack,
+} from '@astryxdesign/core';
 import type { PageProps } from '../pages/types';
 export function FilterOverflow({
   items,
@@ -39,12 +46,14 @@ export function FilterOverflow({
       {button}
       <BottomSheet
         label={ui.filters}
+        height="tall"
         isOpen={open}
         onOpenChange={setOpen}
         finalFocusRef={trigger}
         padding={4}
       >
-        <VStack gap={4} paddingBlockStart={6}>
+        <VStack gap={4}>
+          <Heading level={3}>{ui.filters}</Heading>
           {content}
           <Button label={ui.close} onClick={() => setOpen(false)} />
         </VStack>
