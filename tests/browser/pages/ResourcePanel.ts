@@ -14,7 +14,10 @@ export class ResourcePanel {
     return this.root.getByRole('button', { name: 'Cancel', exact: true });
   }
   async close() {
-    await this.root.getByRole('button', { name: /^(Close|Cancel)$/ }).click();
+    await this.root
+      .getByRole('button', { name: /^(Close|Cancel)$/ })
+      .first()
+      .click();
   }
   async continueEditing() {
     await this.page

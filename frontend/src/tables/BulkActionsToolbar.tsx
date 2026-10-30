@@ -1,7 +1,14 @@
-import { Button, HStack, Icon, Text, Toolbar } from '@astryxdesign/core';
-import { stackItem } from '@astryxdesign/core/Layout';
-import { ActionList } from '../actions/ActionList';
-import { selectionSummary } from '../actions/selection';
+import {
+  Button,
+  HStack,
+  Icon,
+  StackItem,
+  Text,
+  Toolbar,
+} from '@astryxdesign/core';
+import { splitActions } from '../actions/actionPlacement';
+import { ActionMenu } from '../actions/ActionMenu';
+import { ActionButton } from '../actions/ActionButton';
 import type { ActionData, BulkSelection } from '../actions/types';
 import type { PageProps } from '../pages/types';
 export function BulkActionsToolbar({
@@ -23,15 +30,7 @@ export function BulkActionsToolbar({
   disabled: boolean;
   ui: PageProps['ui'];
 }) {
-  const actionList = (
-    <ActionList
-      actions={actions}
-      onAction={onAction}
-      disabled={disabled}
-      moreLabel={ui.more}
-      overflowTrigger="label"
-    />
-  );
+  const { inline, menu } = splitActions(actions, compact);
   return (
     <Toolbar
       label={ui.tableActions}
@@ -40,53 +39,62 @@ export function BulkActionsToolbar({
       dividers={['bottom']}
       startContent={
         <HStack
-          gap={2}
-          vAlign="center"
           width="100%"
-          xstyle={stackItem({ size: 'fill' })}
+          wrap="wrap"
+          gap={2}
+          hAlign="between"
+          vAlign="center"
         >
-          <HStack
-            width={0}
-            vAlign="center"
-            xstyle={stackItem({ size: 'fill' })}
-          >
-            {actionList}
-          </HStack>
-          <HStack
-            hAlign="end"
-            width={compact ? 0 : undefined}
-            xstyle={stackItem({ size: compact ? 'fill' : 'static' })}
-          >
-            <Text type="supporting" color="secondary" maxLines={1}>
-              {selectionSummary(selection, ui)}
-            </Text>
-          </HStack>
-          <HStack
-            gap={1}
-            vAlign="center"
-            xstyle={stackItem({ size: 'static' })}
-          >
-            <Button
-              label={ui.selectAll}
-              size="sm"
-              variant="ghost"
-              isDisabled={
-                disabled ||
-                (selection.mode === 'all' && selection.excluded.length === 0)
-              }
-              onClick={onSelectAll}
-            />
-            <Button
-              label={ui.unselectAll}
-              tooltip={ui.unselectAll}
-              icon={<Icon icon="close" />}
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              isDisabled={disabled}
-              onClick={onClear}
-            />
-          </HStack>
+          <StackItem size="fill">
+            <HStack width="100%" gap={1} vAlign="center" wrap="wrap">
+              {inline.map((action) => (
+                <ActionButton
+                  key={action.key}
+                  action={action}
+                  onAction={onAction}
+                  disabled={disabled}
+                />
+              ))}
+              <ActionMenu
+                actions={menu}
+                onAction={onAction}
+                disabled={disabled}
+                label={ui.bulkActions}
+                icon={<Icon icon="laraloop:bulk" />}
+                variant="ghost"
+              />
+            </HStack>
+          </StackItem>
+          <StackItem size="fill">
+            <HStack gap={2} hAlign="end" vAlign="center">
+              <Text color="secondary" role="status" aria-live="polite">
+                {selection.mode === 'all'
+                  ? `${ui.allSelected} · ${ui.excluded.replace(':count', String(selection.excluded.length))}`
+                  : ui.selected.replace(':count', String(selection.ids.length))}
+              </Text>
+              {selection.mode !== 'all' && (
+                <Button
+                  label={ui.selectAll}
+                  tooltip={ui.selectAllMatching}
+                  icon={<Icon icon="laraloop:list-checks" />}
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={disabled}
+                  onClick={onSelectAll}
+                />
+              )}
+              <Button
+                label={ui.clearSelection}
+                tooltip={ui.clearSelection}
+                icon={<Icon icon="close" />}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                isDisabled={disabled}
+                onClick={onClear}
+              />
+            </HStack>
+          </StackItem>
         </HStack>
       }
     />

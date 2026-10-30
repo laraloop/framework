@@ -1,3 +1,4 @@
+import { clickAction } from './actionTrigger';
 import { ResourceTableControls } from './ResourceTableControls';
 import type { Page } from '@playwright/test';
 export class ResourceIndexPage extends ResourceTableControls {
@@ -33,21 +34,12 @@ export class ResourceIndexPage extends ResourceTableControls {
   async action(label: string, title?: string) {
     if (!title) await this.page.waitForURL((url) => url.pathname === this.path);
     const scope = title ? this.row(title) : this.headerActions.or(this.toolbar);
-    const trigger = scope
-      .getByRole('button', { name: label, exact: true })
-      .or(scope.getByRole('link', { name: label, exact: true }));
-    if (await trigger.isVisible()) await trigger.click();
-    else {
-      await scope
-        .getByRole('button', {
-          name: title ? 'More actions' : 'More',
-          exact: true,
-        })
-        .click();
-      await this.page
-        .getByRole('menuitem', { name: label, exact: true })
-        .click();
-    }
+    await clickAction(
+      this.page,
+      scope,
+      label,
+      title ? 'More actions' : 'Actions',
+    );
   }
   async goto() {
     await this.page.goto(this.path);

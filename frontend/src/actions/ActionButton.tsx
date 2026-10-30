@@ -14,6 +14,7 @@ export function ActionButton({
   primary?: boolean;
 }) {
   const link = action.behavior.kind === 'link' ? action.behavior : null;
+  const iconOnly = action.iconOnly;
   const props = {
     label: action.label,
     icon: action.icon ? <Icon icon={action.icon} /> : undefined,
@@ -26,14 +27,14 @@ export function ActionButton({
     size: 'sm' as const,
     tooltip: action.disabled
       ? (action.denial ?? undefined)
-      : action.iconOnly
+      : iconOnly
         ? action.label
         : undefined,
     href: link?.url,
     as: link?.visit === 'inertia' ? Link : undefined,
     onClick: link ? undefined : () => dispatchAction(action, onAction),
   };
-  return action.iconOnly ? <IconButton {...props} /> : <Button {...props} />;
+  return iconOnly ? <IconButton {...props} /> : <Button {...props} />;
 }
 
 export function dispatchAction(

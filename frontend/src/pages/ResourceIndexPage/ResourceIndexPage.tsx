@@ -15,7 +15,7 @@ import { TableViewOptions } from '../../tables/TableViewOptions';
 import { hasRowActions } from '../../tables/columnIdentity';
 import { useTableView } from '../../tables/useTableView';
 import { Button, EmptyState } from '@astryxdesign/core';
-import { ActionList } from '../../actions/ActionList';
+import { HeaderActions } from '../../actions/HeaderActions';
 import { useActions } from '../../actions/useActions';
 import type { ActionOrigin, BulkSelection } from '../../actions/types';
 import { ResourceLayout } from '../../layout/ResourceLayout';
@@ -143,25 +143,8 @@ function IndexInstance(page: Props) {
           <>
             <Feedback />
             <ActionError message={actions.error} />
-            {selectionActive(selection) ? (
-              <BulkActionsToolbar
-                selection={selection}
-                actions={page.actions.bulk}
-                compact={compact}
-                onAction={actions.open}
-                onSelectAll={() =>
-                  changeSelection({ mode: 'all', excluded: [] })
-                }
-                onClear={() => changeSelection({ mode: 'ids', ids: [] })}
-                disabled={busy || !page.tableQuery.valid}
-                ui={page.ui}
-              />
-            ) : (
+            {!selectionActive(selection) && (
               <TableToolbar
-                standalone={standalone}
-                compact={compact}
-                onAction={actions.open}
-                disabled={busy || !page.tableQuery.valid}
                 ui={page.ui}
                 search={
                   page.tableQuery.config.fields.length > 0 && (
@@ -177,11 +160,31 @@ function IndexInstance(page: Props) {
                   )
                 }
                 viewOptions={
-                  page.table && <TableViewOptions view={view} ui={page.ui} />
+                  page.table && (
+                    <TableViewOptions
+                      view={view}
+                      ui={page.ui}
+                      panelOpen={actions.isPanel}
+                    />
+                  )
                 }
               />
             )}
           </>
+        }
+        toolbar={
+          selectionActive(selection) && (
+            <BulkActionsToolbar
+              selection={selection}
+              actions={page.actions.bulk}
+              compact={compact}
+              onAction={actions.open}
+              onSelectAll={() => changeSelection({ mode: 'all', excluded: [] })}
+              onClear={() => changeSelection({ mode: 'ids', ids: [] })}
+              disabled={busy || !page.tableQuery.valid}
+              ui={page.ui}
+            />
+          )
         }
         content={
           <ResourceTableRegion
@@ -191,6 +194,7 @@ function IndexInstance(page: Props) {
           >
             {page.table ? (
               <ResourceTable
+                panelOpen={actions.isPanel}
                 table={page.table}
                 emptyState={emptyState}
                 view={view}
@@ -211,14 +215,14 @@ function IndexInstance(page: Props) {
           </ResourceTableRegion>
         }
         page={page}
-        height={compact ? 'auto' : 'fill'}
+        height="fill"
         footer={
           page.table && (
             <ResourcePagination
               pagination={page.table.pagination}
               compact={compact}
               disabled={busy}
-              label={page.ui.pageSize}
+              ui={page.ui}
               onPage={(number) => query.visit({ page: number })}
               onPageSize={(perPage) => query.visit({ perPage })}
             />
@@ -236,16 +240,12 @@ function IndexInstance(page: Props) {
           ) : null
         }
         actions={
-          !compact && (
-            <ActionList
-              actions={standalone}
-              onAction={actions.open}
-              disabled={busy || !page.tableQuery.valid}
-              moreLabel={page.ui.more}
-              align="end"
-              overflowTrigger="label"
-            />
-          )
+          <HeaderActions
+            actions={standalone}
+            onAction={actions.open}
+            disabled={busy || !page.tableQuery.valid}
+            label={page.ui.actions}
+          />
         }
       ></ResourceLayout>
       <ActionSurface actions={actions} ui={page.ui} originUrl={originUrl} />

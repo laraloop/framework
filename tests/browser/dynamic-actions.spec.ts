@@ -257,14 +257,18 @@ test.describe('Related dynamic actions', () => {
     await expect(
       page
         .getByRole('group', { name: 'Page actions', exact: true })
-        .getByRole('link', { name: 'View', exact: true }),
+        .getByRole('button', { name: 'Actions', exact: true }),
     ).toBeVisible();
     await formPage.view();
     await expect(detailPage.value('Approved')).toHaveText('Yes');
-    await detailPage.back('Comments');
+    await page.goto(url);
     await expect(page).toHaveURL(url);
     await detailPage.relation('Awaiting review');
-    await expect(table.rows.first().getByRole('button')).toHaveCount(0);
+    await expect(
+      table.rows
+        .first()
+        .getByRole('button', { name: 'More actions', exact: true }),
+    ).toBeVisible();
     await table.view('A Review comment 03');
     await expect(detailPage.value('Approved')).toHaveText('No');
   });

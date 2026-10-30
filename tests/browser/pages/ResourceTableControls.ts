@@ -1,3 +1,4 @@
+import { clickAction } from './actionTrigger';
 import type { Page } from '@playwright/test';
 export class ResourceTableControls {
   constructor(readonly page: Page) {}
@@ -16,7 +17,7 @@ export class ResourceTableControls {
       .or(this.page.getByRole('group', { name: 'Table actions', exact: true }));
   }
   get selectionSummary() {
-    return this.toolbar.getByText(/^(\d+ selected|All results selected)/);
+    return this.toolbar.getByText(/^(\d+ selected|All selected)/);
   }
   get selectAll() {
     return this.toolbar.getByRole('button', {
@@ -26,7 +27,7 @@ export class ResourceTableControls {
   }
   get unselectAll() {
     return this.toolbar.getByRole('button', {
-      name: 'Unselect all',
+      name: 'Clear selection',
       exact: true,
     });
   }
@@ -123,30 +124,10 @@ export class ResourceTableControls {
     await checkbox.setChecked(selected);
   }
   async rowAction(title: string, label: string) {
-    const row = this.row(title);
-    const trigger = row
-      .getByRole('button', { name: label, exact: true })
-      .or(row.getByRole('link', { name: label, exact: true }));
-    if (await trigger.isVisible()) await trigger.click();
-    else {
-      await row
-        .getByRole('button', { name: 'More actions', exact: true })
-        .click();
-      await this.page
-        .getByRole('menuitem', { name: label, exact: true })
-        .click();
-    }
+    await clickAction(this.page, this.row(title), label, 'More actions');
   }
   async bulkAction(label: string) {
-    const toolbar = this.toolbar;
-    const trigger = toolbar.getByRole('button', { name: label, exact: true });
-    if (await trigger.isVisible()) await trigger.click();
-    else {
-      await toolbar.getByRole('button', { name: 'More', exact: true }).click();
-      await this.page
-        .getByRole('menuitem', { name: label, exact: true })
-        .click();
-    }
+    await clickAction(this.page, this.toolbar, label, 'Bulk actions');
   }
   get pageSize() {
     return this.page.getByRole('button', {
@@ -164,19 +145,18 @@ export class ResourceTableControls {
     );
   }
   async next() {
+    const previous = this.page.url();
     await this.page
       .getByRole('button', { name: 'Go to next page', exact: true })
       .click();
+    await this.page.waitForURL((url) => url.href !== previous);
   }
   async view(title: string) {
-    const link = this.rows
-      .filter({ hasText: title })
-      .getByRole('link', { name: 'View', exact: true });
-    const destination = await link.getAttribute('href');
-    if (!destination) throw new Error('Missing record URL.');
-    await link.click();
-    await this.page.waitForURL(destination);
+    const row = this.rows.filter({ hasText: title });
+    await row.waitFor({ state: 'visible' });
+    await clickAction(this.page, row, 'View', 'More actions', true);
   }
+
   async sort(column: string) {
     await this.page
       .getByRole('button', { name: new RegExp(`^Sort by ${column}(,|$)`) })

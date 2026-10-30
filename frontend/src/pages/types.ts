@@ -20,6 +20,12 @@ export type PageProps = {
     lightMode: string;
     darkMode: string;
     systemMode: string;
+    bulkActions: string;
+    selectAllMatching: string;
+    clearSelection: string;
+    advanced: string;
+    viewingResults: string;
+    stickyUnavailable: string;
     pageSize: string;
     yes: string;
     no: string;

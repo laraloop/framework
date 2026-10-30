@@ -30,10 +30,10 @@ export function ResourceTableRegion({
   }, [active, isPanel, panelRef]);
   return (
     <Layout
-      height={isMobile ? 'auto' : 'fill'}
+      height="fill"
       content={
         isMobile && actions.isPanel ? undefined : (
-          <LayoutContent padding={0} isScrollable={!isMobile} scroll-region="">
+          <LayoutContent padding={0} isScrollable scroll-region="">
             {children}
           </LayoutContent>
         )

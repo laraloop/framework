@@ -5,6 +5,8 @@ import {
   Button,
   Dialog,
   Heading,
+  Icon,
+  StackItem,
   HStack,
   Layout,
   LayoutHeader,
@@ -13,7 +15,6 @@ import {
   Spinner,
   VStack,
 } from '@astryxdesign/core';
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { DetailSchema } from '../DetailSchema';
 import { useResourceDetailPreparation } from './useResourceDetailPreparation';
 import type { PageProps } from '../../pages/types';
@@ -32,21 +33,34 @@ export function ResourceDetailDialog({
   presentation?: 'dialog' | 'panel';
 }) {
   const { loaded, error } = useResourceDetailPreparation(detailUrl, ui);
-  const { isMobile } = useAppShellMobile();
-  const scrollContent = presentation === 'dialog' || !isMobile;
   const id = useId();
   const content = (
     <Layout
-      height={scrollContent ? 'fill' : 'auto'}
+      height="fill"
       header={
-        <LayoutHeader hasDivider>
-          <Heading level={2} id={id}>
-            {loaded?.title ?? ui.processing}
-          </Heading>
+        <LayoutHeader hasDivider padding={4}>
+          <HStack gap={2} vAlign="center">
+            <StackItem size="fill">
+              <Heading level={2} id={id} maxLines={1}>
+                {loaded?.title ?? ui.processing}
+              </Heading>
+            </StackItem>
+            {presentation === 'panel' && (
+              <Button
+                label={ui.close}
+                tooltip={ui.close}
+                icon={<Icon icon="close" />}
+                isIconOnly
+                variant="ghost"
+                size="sm"
+                onClick={onClose}
+              />
+            )}
+          </HStack>
         </LayoutHeader>
       }
       content={
-        <LayoutContent isScrollable={scrollContent}>
+        <LayoutContent isScrollable padding={4}>
           <VStack gap={4}>
             {error ? (
               <>
@@ -64,9 +78,11 @@ export function ResourceDetailDialog({
         </LayoutContent>
       }
       footer={
-        <LayoutFooter hasDivider>
+        <LayoutFooter hasDivider padding={4}>
           <HStack gap={2}>
-            <Button label={ui.close} variant="secondary" onClick={onClose} />
+            {presentation !== 'panel' && (
+              <Button label={ui.close} variant="secondary" onClick={onClose} />
+            )}
             {loaded && (
               <Link as={Button} href={detailUrl} onStart={onClose}>
                 {ui.openFullPage}

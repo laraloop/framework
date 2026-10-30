@@ -20,9 +20,9 @@ export function stickyEdges(
   compact: boolean,
   actions: boolean,
 ) {
-  if (compact || keys.length === 0) return { startKeys: [], endKeys: [] };
+  if (keys.length === 0) return { startKeys: [], endKeys: [] };
   return {
-    startKeys: start ? [keys[0]] : [],
+    startKeys: start && !compact ? [keys[0]] : [],
     endKeys: end && actions ? [ACTION_COLUMN_KEY] : [],
   };
 }

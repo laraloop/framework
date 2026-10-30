@@ -1,14 +1,11 @@
+import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
   constructor(readonly page: Page) {}
-  async back(label: string) {
-    const link = this.page
-      .getByRole('group', { name: 'Page actions', exact: true })
-      .getByRole('link', { name: label, exact: true });
-    const url = await link.getAttribute('href');
-    await link.click();
-    if (url) await this.page.waitForURL(url);
+  async cancel() {
+    await this.page.getByRole('link', { name: 'Cancel', exact: true }).click();
   }
+
   tab(label: string) {
     return this.page.getByRole('tab', { name: new RegExp(`^${label}(?::|$)`) });
   }
@@ -101,15 +98,6 @@ export class ResourceFormPage {
       name: 'Page actions',
       exact: true,
     });
-    const link = header.getByRole('link', { name: 'View', exact: true });
-    if (await link.isVisible()) await link.click();
-    else {
-      await header
-        .getByRole('button', { name: 'Actions', exact: true })
-        .click();
-      await this.page
-        .getByRole('menuitem', { name: 'View', exact: true })
-        .click();
-    }
+    await clickAction(this.page, header, 'View', 'Actions', true);
   }
 }

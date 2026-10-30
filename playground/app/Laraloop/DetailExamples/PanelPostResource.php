@@ -6,6 +6,7 @@ namespace App\Laraloop\DetailExamples;
 
 use App\Laraloop\CommentResource;
 use App\Laraloop\FormExamples\DialogPostResource;
+use App\Laraloop\PostResource;
 use Laraloop\Actions\CreateAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
@@ -33,8 +34,16 @@ class PanelPostResource extends DialogPostResource
 
     public function table(): Table
     {
-        return parent::table()->standaloneActions([CreateAction::make()->panel()->icon('laraloop:create')])
-            ->rowActions([ViewAction::make()->panel()->icon('laraloop:view')->iconButton(), EditAction::make()->panel()->icon('laraloop:edit')])->rowAction('view');
+        $table = parent::table();
+        // Reuse the ordinary commands to demonstrate placement without another execution path.
+        $standalone = (new PostResource)->table()->getStandaloneActions();
+        $standalone['new-draft']->placement('inline', 'menu');
+        $bulk = $table->getBulkActions();
+        $bulk['feature-selected']->placement('menu', 'inline');
+
+        return $table->standaloneActions([CreateAction::make()->panel()->icon('laraloop:create'), $standalone['new-draft'], $standalone['open-host']])
+            ->bulkActions(array_values($bulk))
+            ->rowActions([ViewAction::make('inspect')->panel()->icon('laraloop:view')->iconButton(), EditAction::make()->panel()->icon('laraloop:edit')->placement('menu', 'inline')])->rowAction('inspect');
     }
 
     protected function statusFilter(): SelectFilter

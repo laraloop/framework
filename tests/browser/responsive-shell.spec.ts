@@ -75,8 +75,8 @@ test('native scroll owner, footer and Inertia history agree at both sides of the
     await page.goto('/admin/posts?per_page=50');
     await expect(indexPage.rows).toHaveCount(50);
     const mobile = width < 768;
-    const scroller = mobile ? indexPage.main : indexPage.content;
-    const inactive = mobile ? indexPage.content : indexPage.main;
+    const scroller = indexPage.content;
+    const inactive = indexPage.main;
     const heading = page.getByRole('heading', { level: 1 });
     const before = (await heading.boundingBox())!.y;
     await scroller.hover();
@@ -86,15 +86,16 @@ test('native scroll owner, footer and Inertia history agree at both sides of the
       .toBeGreaterThan(100);
     expect(await inactive.evaluate((el) => el.scrollTop)).toBe(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    if (mobile)
-      expect((await heading.boundingBox())!.y).toBeLessThan(before - 100);
-    else {
+    {
       expect((await heading.boundingBox())!.y).toBe(before);
       await expect(indexPage.pageSize).toBeInViewport();
     }
     const view = indexPage
       .row('Action post 18')
-      .getByRole('link', { name: 'View', exact: true });
+      .getByRole(mobile ? 'button' : 'link', {
+        name: mobile ? 'More actions' : 'View',
+        exact: true,
+      });
     await view.scrollIntoViewIfNeeded();
     const scroll = await scroller.evaluate((el) => el.scrollTop);
     await indexPage.view('Action post 18');
@@ -122,7 +123,7 @@ test('native scroll owner, footer and Inertia history agree at both sides of the
     if (mobile) {
       await expect(
         page.getByRole('navigation', { name: 'Pagination' }),
-      ).toContainText('1–50');
+      ).toContainText('Page 1 of 3');
       await expect(
         page.getByRole('button', { name: 'Go to page 2', exact: true }),
       ).toHaveCount(0);

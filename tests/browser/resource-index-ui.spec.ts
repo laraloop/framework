@@ -58,8 +58,8 @@ test('Index keeps primary, overflow and view settings usable in all four respons
       exact: true,
     });
     await expect(primary).toBeVisible();
-    const scope = width >= 768 ? indexPage.headerActions : indexPage.toolbar;
-    const more = scope.getByRole('button', { name: 'More', exact: true });
+    const scope = indexPage.headerActions;
+    const more = scope.getByRole('button', { name: 'Actions', exact: true });
     await expect(more).toBeVisible();
     await expect
       .poll(async () => {
@@ -200,12 +200,14 @@ test('global selection filters the dataset, retains exclusions across pages and 
   await expect(indexPage.rows).toHaveCount(25);
   await indexPage.select('Action post 01');
   await indexPage.selectAllResults();
-  await expect(indexPage.selectAll).toBeDisabled();
-  await expect(indexPage.selectionSummary).toHaveText('All results selected');
-  await indexPage.select('Action post 01', false);
-  await expect(indexPage.selectAll).toBeEnabled();
+  await expect(indexPage.selectAll).toHaveCount(0);
   await expect(indexPage.selectionSummary).toHaveText(
-    'All results selected · 1 excluded',
+    'All selected · 0 excluded',
+  );
+  await indexPage.select('Action post 01', false);
+  await expect(indexPage.selectAll).toHaveCount(0);
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All selected · 1 excluded',
   );
   const header = page.getByRole('checkbox', {
     name: 'Select all rows',
@@ -214,18 +216,22 @@ test('global selection filters the dataset, retains exclusions across pages and 
   await header.check();
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveText(
-    'All results selected · 25 excluded',
+    'All selected · 25 excluded',
   );
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(4);
   await expect(header).toBeChecked();
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveText(
-    'All results selected · 29 excluded',
+    'All selected · 29 excluded',
   );
   await expect(indexPage.unselectAll).toBeEnabled();
+  await indexPage.clearSelection();
+  await header.check();
   await indexPage.selectAllResults();
-  await expect(indexPage.selectionSummary).toHaveText('All results selected');
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All selected · 0 excluded',
+  );
   await page
     .getByRole('button', { name: 'Go to previous page', exact: true })
     .click();
@@ -290,7 +296,9 @@ test('deselecting all loaded results closes bulk mode with page size 100', async
   await expect(indexPage.searchField).toBeVisible();
   await header.check();
   await indexPage.selectAllResults();
-  await expect(indexPage.selectionSummary).toHaveText('All results selected');
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All selected · 0 excluded',
+  );
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveCount(0);
   await expect(indexPage.searchField).toBeVisible();
@@ -365,7 +373,7 @@ test('denial banners stay separate from the single-row toolbar and restored sear
     }
     await indexPage.unselectAll.hover();
     await expect(
-      page.getByRole('tooltip', { name: 'Unselect all', exact: true }),
+      page.getByRole('tooltip', { name: 'Clear selection', exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: `apps/playground/storage/app/selection-banner-${width}.png`,

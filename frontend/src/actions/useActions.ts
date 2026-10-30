@@ -21,6 +21,7 @@ export function useActions({
 }) {
   const [active, setActive] = useState<ActiveInteraction | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [interactionId, setInteractionId] = useState(0);
   const [pending, setPending] = useState<{
     action: ActionData | null;
     trigger: HTMLElement | null;
@@ -90,6 +91,8 @@ export function useActions({
     if (!prepared.dialog) submit(next);
   };
   const activate = (action: ActionData, opener: HTMLElement | null) => {
+    // Reopening the same resource after Discard must mount a fresh form.
+    setInteractionId((id) => id + 1);
     trigger.current =
       action.behavior.kind !== 'link' &&
       action.behavior.kind !== 'command' &&
@@ -159,6 +162,7 @@ export function useActions({
   };
   return {
     active,
+    interactionId,
     isPanel,
     pending,
     setDirty,

@@ -192,9 +192,11 @@ test('record parameters keep their Related group, origin and unsaved CRUD values
   await expect(detailPage.value('Comment')).toHaveText(
     'Edit Detail Row A Review comment 01',
   );
-  await detailPage.back('Comments');
+  await page.goto(comments);
   await detailPage.relation('Awaiting review');
-  await expect(table.rows.first().getByRole('button')).toHaveCount(0);
+  await expect(
+    table.rows.first().getByRole('link', { name: 'View', exact: true }),
+  ).toBeVisible();
   await expect(
     table.rows.first().getByRole('link', { name: 'Edit', exact: true }),
   ).toHaveCount(0);
@@ -206,7 +208,7 @@ test('record parameters keep their Related group, origin and unsaved CRUD values
     'Override A Review comment 03',
   );
   expect(new URL(page.url()).pathname).toContain('/unreviewedComments/');
-  await detailPage.back('Awaiting review');
+  await page.goto(`${parent}/unreviewedComments`);
   await dialog.openFromHeader('Feature');
   await expect(page).toHaveURL(parent);
   await expect(detailPage.value('Featured')).toHaveText('Yes');
@@ -276,7 +278,7 @@ test('Related Note Detail and bulk presets preserve context and show a single re
   await table.selectValue('Deleted');
   await table.view('A Related note 02');
   await expect(detailPage.editLink).toHaveCount(0);
-  await detailPage.back('Notes');
+  await page.goto(`${parent}/notes`);
   await table.addFilter('Deletion status');
   await table.selectValue('All');
   await table.select('A Related note 01');
@@ -317,7 +319,7 @@ test('Related Note Detail and bulk presets preserve context and show a single re
   await expect(table.rows).toHaveCount(10);
 });
 
-test('nested desktop scroll keeps both headings and footer; mobile uses AppShell and history restores scroll', async ({
+test('nested scroll keeps both headings and footer on desktop/mobile and history restores scroll', async ({
   page,
   detailPage,
 }) => {
@@ -328,7 +330,7 @@ test('nested desktop scroll keeps both headings and footer; mobile uses AppShell
     await expect(table.rows).toHaveCount(32);
     const mobile = width < 768;
     const main = page.getByRole('main');
-    const scroller = mobile ? main : table.content;
+    const scroller = table.content;
     const parentHeading = page.getByRole('heading', { level: 1 });
     const heading = page.getByRole('heading', {
       level: 2,
@@ -344,22 +346,17 @@ test('nested desktop scroll keeps both headings and footer; mobile uses AppShell
     await expect
       .poll(() => scroller.evaluate((el) => el.scrollTop))
       .toBeGreaterThan(100);
-    expect(
-      await (mobile ? table.content : main).evaluate((el) => el.scrollTop),
-    ).toBe(0);
+    expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    if (mobile)
-      expect((await parentHeading.boundingBox())!.y).toBeLessThan(
-        before[0] - 100,
-      );
-    else {
-      expect((await parentHeading.boundingBox())!.y).toBe(before[0]);
-      expect((await heading.boundingBox())!.y).toBe(before[1]);
-      await expect(table.pageSize).toBeInViewport();
-    }
+    expect((await parentHeading.boundingBox())!.y).toBe(before[0]);
+    expect((await heading.boundingBox())!.y).toBe(before[1]);
+    await expect(table.pageSize).toBeInViewport();
     const link = table
       .row('A Review comment 18')
-      .getByRole('link', { name: 'View', exact: true });
+      .getByRole(mobile ? 'button' : 'link', {
+        name: mobile ? 'More actions' : 'View',
+        exact: true,
+      });
     await link.scrollIntoViewIfNeeded();
     const scroll = await scroller.evaluate((el) => el.scrollTop);
     await table.view('A Review comment 18');

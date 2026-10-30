@@ -24,7 +24,7 @@ describe('table view state', () => {
     });
     expect(stickyEdges(moved, true, true, true, true)).toEqual({
       startKeys: [],
-      endKeys: [],
+      endKeys: [ACTION_COLUMN_KEY],
     });
   });
 });

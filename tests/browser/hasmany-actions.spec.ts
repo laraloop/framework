@@ -72,7 +72,8 @@ test('Create pins the parent, reveals validation and returns to the relation def
   await expect(detailPage.editLink).toHaveAttribute('data-variant', 'primary');
   await detailPage.edit();
   await formPage.view();
-  await detailPage.back('Comments awaiting review');
+  await page.goto(origin.pathname);
+  await detailPage.relation('Comments awaiting review');
   await expect(relation.rows).toContainText(['Created through HasMany']);
 });
 
@@ -95,7 +96,7 @@ test('View and Edit preserve the relation through refresh, cancel, validation an
   await expect(
     page.getByRole('button', { name: parentTitle, exact: true }),
   ).toBeVisible();
-  await formPage.back('Comments');
+  await formPage.cancel();
   await expect(page).toHaveURL(
     (url) => url.pathname === origin.pathname && url.search === '',
   );

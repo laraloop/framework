@@ -21,7 +21,14 @@ test('real index, pagination and detail', async ({
     '22 October 2026',
     'Yes',
   ]);
-  await expect(detailPage.editLink).toBeVisible();
+  await page
+    .getByRole('group', { name: 'Page actions', exact: true })
+    .getByRole('button', { name: 'Actions', exact: true })
+    .click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Edit', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(
     page.locator('script[src*="/build/assets/"]').first(),
   ).toBeAttached();

@@ -36,6 +36,35 @@ class ResourceActionsTest extends TestCase
         return $this->getJson('/admin/actions/_actions/'.$action.'/form?'.http_build_query($invocation));
     }
 
+    public function test_placement_is_serialized_as_presentation_for_each_local_group(): void
+    {
+        $this->actingAs($this->user());
+        $record = $this->record();
+        $command = fn (string $key) => Action::make($key)->authorize('update')->action(fn () => null);
+        ActionResource::$standalone = [CreateAction::make(), Action::make('host')->authorize('viewAny')->url('/host')->placement('inline', 'menu')];
+        ActionResource::$rows = [ViewAction::make('inspect'), EditAction::make()->panel()->placement('menu', 'inline'), $command('view')];
+        ActionResource::$bulk = [$command('bulk')];
+        ActionResource::$detail = [EditAction::make()->primary(), $command('detail')];
+        ActionResource::$edit = [ViewAction::make()->placement('inline')];
+        $index = $this->page('/admin/actions')->assertOk();
+        foreach ([
+            'actions.header.0' => ['inline', 'inline'],
+            'actions.header.1' => ['inline', 'menu'],
+            'actions.bulk.0' => ['inline', 'menu'],
+            'table.rows.0.actions.0' => ['inline', 'menu'],
+            'table.rows.0.actions.1' => ['menu', 'inline'],
+            'table.rows.0.actions.2' => ['menu', 'menu'],
+        ] as $path => [$desktop, $mobile]) {
+            $index->assertJsonPath("props.$path.placement", compact('desktop', 'mobile'))
+                ->assertJsonMissingPath("props.$path.behavior.placement");
+        }
+        $this->page('/admin/actions/'.$record->id)->assertOk()
+            ->assertJsonPath('props.actions.header.0.placement', ['desktop' => 'inline', 'mobile' => 'inline'])
+            ->assertJsonPath('props.actions.header.1.placement', ['desktop' => 'menu', 'mobile' => 'menu']);
+        $this->page('/admin/actions/'.$record->id.'/edit')->assertOk()
+            ->assertJsonPath('props.actions.header.0.placement', ['desktop' => 'inline', 'mobile' => 'inline']);
+    }
+
     public function test_same_name_resolves_each_group_and_missing_groups_never_fall_back(): void
     {
         $this->actingAs($this->user());

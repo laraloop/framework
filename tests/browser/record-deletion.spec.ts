@@ -79,7 +79,7 @@ test('global mixed selection excludes one active row across pages and rejects a 
   await notes.selectAllResults();
   await notes.select('Review note 01', false);
   await notes.bulkAction('Delete');
-  await expect(dialog.surface).toContainText('All results selected');
+  await expect(dialog.surface).toContainText('All selected');
   await dialog.submit('Delete');
   await expect(notes.selectionSummary).toHaveCount(0);
   await notes.editFilter('Deletion status: is');

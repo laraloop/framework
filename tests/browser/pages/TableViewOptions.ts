@@ -38,6 +38,12 @@ export class TableViewOptions {
     await this.column(`${edge} column`).setChecked(value);
   }
   async close() {
+    // Astryx gives an open tooltip the first Escape before the containing popover.
+    const tooltip = this.page.getByRole('tooltip');
+    if (await tooltip.isVisible()) {
+      await this.page.keyboard.press('Escape');
+      await expect(tooltip).toBeHidden();
+    }
     await this.page.keyboard.press('Escape');
     await expect(this.surface).toBeHidden();
   }

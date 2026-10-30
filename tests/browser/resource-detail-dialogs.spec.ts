@@ -111,7 +111,7 @@ test('Related comments and trashed notes use the same Dialog and keep the parent
   await relation.rowAction(title, 'View');
   await dialogDetail.fullPage();
   await expect(detailPage.value('Comment')).toHaveText(title);
-  await detailPage.back('Comments');
+  await page.goto(parent + '/comments');
   await detailPage.relation('Notes');
   const notes = page.url().split('?')[0];
   const filters = JSON.stringify([
@@ -133,8 +133,12 @@ test('Related comments and trashed notes use the same Dialog and keep the parent
   ).toHaveCount(0);
   await dialogDetail.fullPage();
   expect(page.url()).toContain(parent + '/notes/');
+  await page
+    .getByRole('group', { name: 'Page actions', exact: true })
+    .getByRole('button', { name: 'Actions', exact: true })
+    .click();
   await expect(
-    page.getByRole('button', { name: 'Restore', exact: true }),
+    page.getByRole('menuitem', { name: 'Restore', exact: true }),
   ).toBeVisible();
 });
 

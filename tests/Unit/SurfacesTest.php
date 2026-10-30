@@ -58,6 +58,12 @@ class SurfacesTest extends TestCase
         $this->assertSame('record', $table->getRowActions()['run']->target());
         $this->assertSame('record', $detail->getActions()['run']->target());
         $this->assertSame('record', $form->getActions($context)['run']->target());
+        $this->assertSame(['desktop' => 'inline', 'mobile' => 'menu'], $bulk->presentation()['placement']);
+        foreach ([$standalone, $table->getRowActions()['run'], $detail->getActions()['run'], $form->getActions($context)['run']] as $action) {
+            $this->assertSame(['desktop' => 'menu', 'mobile' => 'menu'], $action->presentation()['placement']);
+        }
+        $bulk->placement('menu', 'inline');
+        $this->assertSame(['desktop' => 'inline', 'mobile' => 'menu'], $table->getBulkActions()['run']->presentation()['placement']);
         $this->assertNotSame($shared, $bulk);
         $bulk->label('Only this copy');
         $this->assertSame('run', $table->getBulkActions()['run']->labelText());

@@ -272,8 +272,7 @@ State applicability precedes policy and is rechecked on submission. Native model
 are preserved. A disabled unauthorized action never becomes visible in an inapplicable state.
 
 The native nested Layout keeps the parent header/tabs above the Related heading, feedback and
-toolbar, with an inner pagination footer. Only the inner content scrolls on desktop; mobile uses
-the AppShell main flow. Quick/advanced presentation is local; confirmed criteria survive bulk toolbar changes.
+toolbar, with an inner pagination footer. Only the inner content scrolls on desktop and mobile. Quick/advanced presentation is local; confirmed criteria survive bulk toolbar changes.
 View options and selection are isolated by Panel, parent registration/key, relation and child
 registration. No bulk actions means no selection checkboxes or selection toolbar.
 
@@ -297,9 +296,8 @@ The default is `null`. Register `app:posts` in `createLaraloopApp({ theme: { ico
 the same catalog as action icons. Authorized navigation retains its label in the collapsed sidebar.
 The shared shell persists across Inertia visits within a Panel. Use document links between
 Panels; the middleware also reloads the document for an Inertia visit across that boundary,
-combining Panel identity with the native asset version. The destination runs its own bootstrap. On desktop the Index header/footer stay visible
-while Resource content scrolls; below 768px the entire Index scrolls in AppShell's main. Inertia
-restores the native scroll regions through history. Detail and relation pages use the same responsive scroll ownership; Form uses the same responsive scroll ownership.
+combining Panel identity with the native asset version. The destination runs its own bootstrap. Index, Detail, Related and Form keep header/footer visible
+while their content scrolls, including mobile. Inertia restores native scroll regions through history.
 Sidebar width (260px initially, 220–420px range) and collapse persist through Astryx per Panel.
 The TopNav offers Light/Dark/System, stored locally per Panel; System follows OS changes live.
 These are browser preferences, not account settings. Selected rows retain checkboxes and accessible
@@ -313,13 +311,28 @@ PHP column names such as `_actions` remain valid and retain their public cell/so
 
 View settings stay local to the current Index across filters, sorting, pagination and commands.
 Changing Resource or leaving the Index resets them; reload does too. No URL, database or storage
-preference is added. On compact surfaces, sticky controls are disabled and sticky presentation is
-suspended, retaining the choice for wider viewports. Selection replaces the ordinary toolbar with
-a muted bulk band attached to the table: commands on the left, selection controls on the right.
-Both the page header and bulk band remain on one row; native OverflowList collects commands
-that do not fit. Index header/bulk menus use **More** with a chevron; row menus keep their
-ellipsis and **More actions** tooltip. Below 768px, secondary standalone commands
-move to the toolbar; the primary stays in the header. The filter toggle remains available.
+preference is added. On mobile, start sticky is suspended; the compact action column can
+remain sticky. End sticky is suspended while the record panel is open. Preferences are retained.
+Selection replaces the ordinary toolbar with a muted bulk band: commands on the left and
+selection controls on the right, wrapping as space requires. PHP resolves each Action's
+position independently of `iconButton()`. By default, the primary header Action stays inline;
+secondary header Actions use **Actions**; bulk Actions are inline on desktop and in **Bulk actions**
+on mobile; row View/Edit presets are inline on desktop, with other row Actions in **More actions**.
+All row Actions default to the adaptive menu on mobile. Inline buttons preserve their configured
+label/icon appearance; menu items always show a label.
+
+Use `placement('inline' | 'menu', ?string $mobile = null)` on any Action to override position.
+Omitting the mobile argument, or passing null, uses the desktop value; a subsequent call replaces
+both values. For example, `->placement('inline', 'menu')` exposes a secondary header Action on
+desktop, and `->placement('menu')` puts a row Action in the menu at either width. Primary header
+Actions cannot use menu placement. Invalid values and primary/menu conflicts fail when the final
+Action group is validated, regardless of setter order. Renaming View/Edit does not change their
+defaults; a generic Action named `view` does not acquire navigation capabilities.
+
+The desktop/mobile choice comes from AppShell. Order within each position and the primary's
+header position are preserved. Many inline header/row Actions can exceed the available space;
+choose menu placement for those configurations. There is no automatic overflow regrouping,
+measurement or extra sticky-column correction. Bulk groups support native wrapping.
 Selection hides all search controls; clearing selection restores them with the same applied criteria. View options remain local.
 
 ## Form composition
@@ -934,7 +947,8 @@ sort and page-size visits; changed filters, invalid criteria or Resource/Panel c
 them. Native history remounts also clear local selection. **Select all** selects the current
 matching dataset minus exclusions; it discards prior explicit keys. No matching ID list is
 downloaded. Search and its toggle are hidden during selection, then return to their prior
-open/closed state after the **Unselect all** X button. Actions and commands stay on one row.
+open/closed state after the **Clear selection** X button. Desktop actions wrap when needed;
+mobile defaults to the Bulk actions menu, subject to Action placement. Global selection hides Select all and shows the exclusion count.
 There is no selected-only view, selection menu or selection parameter in Index URLs/origins.
 
 Both explicit and global bulk commands start from the originating list query and current validated filters.

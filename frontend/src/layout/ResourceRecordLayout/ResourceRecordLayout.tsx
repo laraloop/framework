@@ -1,6 +1,5 @@
 import { useRef, type ReactNode } from 'react';
 import { LayoutHeader, Tab, TabList, VStack } from '@astryxdesign/core';
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Link, usePage } from '@inertiajs/react';
 import { Feedback } from '../../notifications/Feedback';
 import { ResourceLayout } from '../ResourceLayout';
@@ -20,7 +19,6 @@ export function ResourceRecordLayout({
   content?: (feedback: ReactNode) => ReactNode;
   footer?: ReactNode;
 }) {
-  const { isMobile } = useAppShellMobile();
   const originUrl = usePage().url;
   const actions = useActions({ origin: { page: 'detail' } });
   const navigation = useRef<HTMLElement>(null);
@@ -30,7 +28,7 @@ export function ResourceRecordLayout({
       <ResourceLayout
         page={page}
         title={title}
-        height={isMobile ? 'auto' : 'fill'}
+        height="fill"
         footer={footer}
         content={content?.(
           <>

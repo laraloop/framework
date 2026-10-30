@@ -1,7 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import stylex from '@stylexjs/unplugin';
+export { stylex };
 export default defineConfig({
-  plugins: [react()],
+  // Compile only core sources. Astryx/Neutral already distribute their CSS in layers.
+  // Unlayered core overrides follow those layers through the existing public CSS import.
+  plugins: [stylex.vite({ useCSSLayers: false }), react()],
   build: {
     lib: {
       entry: 'src/index.ts',

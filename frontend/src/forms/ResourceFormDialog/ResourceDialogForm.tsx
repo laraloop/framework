@@ -1,4 +1,3 @@
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { useEffect } from 'react';
 import {
   Banner,
@@ -10,6 +9,8 @@ import {
   LayoutContent,
   LayoutFooter,
   Heading,
+  Icon,
+  StackItem,
 } from '@astryxdesign/core';
 import { FormSchema, FormTabs } from '../FormSchema';
 import { useResourceFormSubmission } from './useResourceFormSubmission';
@@ -37,9 +38,6 @@ export function ResourceDialogForm({
   onSuccess: () => void;
   onProcessing: (value: boolean) => void;
 }) {
-  const { isMobile } = useAppShellMobile();
-  // Dialog owns a bounded viewport even on mobile; a mobile panel uses the page flow.
-  const scrollContent = presentation === 'dialog' || !isMobile;
   const {
     isDirty,
     values,
@@ -70,19 +68,35 @@ export function ResourceDialogForm({
   };
   return (
     <Layout
-      height={scrollContent ? 'fill' : 'auto'}
+      height="fill"
       header={
-        <LayoutHeader hasDivider>
+        <LayoutHeader hasDivider padding={4}>
           <VStack gap={4}>
-            <Heading level={2} id={titleId}>
-              {loaded.title}
-            </Heading>
+            <HStack gap={2} vAlign="center">
+              <StackItem size="fill">
+                <Heading level={2} id={titleId} maxLines={1}>
+                  {loaded.title}
+                </Heading>
+              </StackItem>
+              {presentation === 'panel' && (
+                <Button
+                  label={ui.close}
+                  tooltip={ui.close}
+                  icon={<Icon icon="close" />}
+                  isIconOnly
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={processing}
+                  onClick={onClose}
+                />
+              )}
+            </HStack>
             <FormTabs {...fields} />
           </VStack>
         </LayoutHeader>
       }
       content={
-        <LayoutContent isScrollable={scrollContent}>
+        <LayoutContent isScrollable padding={4}>
           <VStack width="100%" maxWidth={loaded.form.maxWidth ?? undefined}>
             <form id={layout.id} ref={formRef} noValidate onSubmit={onSubmit}>
               <VStack gap={4}>
@@ -100,7 +114,7 @@ export function ResourceDialogForm({
         </LayoutContent>
       }
       footer={
-        <LayoutFooter hasDivider>
+        <LayoutFooter hasDivider padding={4}>
           <HStack gap={2}>
             <Button
               label={ui.cancel}

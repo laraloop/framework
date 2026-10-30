@@ -21,6 +21,7 @@ export function ResourceLayout({
   footer,
   header,
   subheader,
+  toolbar,
   height = 'fill',
   content,
 }: {
@@ -32,6 +33,7 @@ export function ResourceLayout({
   footer?: ReactNode;
   header?: ReactNode;
   subheader?: ReactNode;
+  toolbar?: ReactNode;
   height?: 'fill' | 'auto';
   content?: ReactNode;
 }) {
@@ -40,18 +42,27 @@ export function ResourceLayout({
       <Head title={`${title} · ${page.panel.label}`} />
       <Layout
         height={height}
-        footer={footer && <LayoutFooter hasDivider>{footer}</LayoutFooter>}
+        footer={
+          footer && (
+            <LayoutFooter hasDivider padding={4}>
+              {footer}
+            </LayoutFooter>
+          )
+        }
         header={
           header ?? (
-            <LayoutHeader hasDivider padding={4}>
-              <VStack gap={4}>
-                <ResourceTableHeading
-                  title={title}
-                  primary={primary}
-                  actions={actions}
-                  actionsLabel={page.ui.pageActions}
-                />
-                {subheader}
+            <LayoutHeader hasDivider padding={0}>
+              <VStack gap={0}>
+                <VStack gap={4} padding={4}>
+                  <ResourceTableHeading
+                    title={title}
+                    primary={primary}
+                    actions={actions}
+                    actionsLabel={page.ui.pageActions}
+                  />
+                  {subheader}
+                </VStack>
+                {toolbar}
               </VStack>
             </LayoutHeader>
           )
@@ -64,12 +75,7 @@ export function ResourceLayout({
               scroll-region=""
               label={title}
             >
-              <Section
-                variant="transparent"
-                padding={primary === undefined ? 4 : undefined}
-                paddingInline={primary === undefined ? undefined : 6}
-                paddingBlock={primary === undefined ? undefined : 6}
-              >
+              <Section variant="transparent" padding={4}>
                 <VStack gap={4}>
                   <Feedback />
                   {children}

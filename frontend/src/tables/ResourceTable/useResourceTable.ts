@@ -19,6 +19,7 @@ export function useResourceTable({
   selection,
   disabled,
   showActions,
+  panelOpen,
 }: {
   rows: RowData[];
   view: TableView;
@@ -30,6 +31,7 @@ export function useResourceTable({
   };
   disabled: boolean;
   showActions: boolean;
+  panelOpen: boolean;
 }) {
   const checked = (item: RowData) =>
     selection ? isSelected(selection.value, item.key) : false;
@@ -63,7 +65,10 @@ export function useResourceTable({
       ...(showActions ? [ACTION_COLUMN_KEY] : []),
     ],
   });
-  const sticky = useTableStickyColumns<RowData>(view.edges);
+  const sticky = useTableStickyColumns<RowData>({
+    ...view.edges,
+    endKeys: panelOpen ? [] : view.edges.endKeys,
+  });
   return {
     columnSettings,
     ...(selection ? { selection: selectionPlugin } : {}),

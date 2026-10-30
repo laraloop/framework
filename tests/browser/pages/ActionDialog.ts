@@ -1,3 +1,4 @@
+import { clickAction } from './actionTrigger';
 import type { Page } from '@playwright/test';
 export class ActionDialog {
   constructor(readonly page: Page) {}
@@ -30,16 +31,7 @@ export class ActionDialog {
       name: 'Page actions',
       exact: true,
     });
-    const trigger = header.getByRole('button', { name: label, exact: true });
-    if (await trigger.isVisible()) await trigger.click();
-    else {
-      await header
-        .getByRole('button', { name: 'Actions', exact: true })
-        .click();
-      await this.page
-        .getByRole('menuitem', { name: label, exact: true })
-        .click();
-    }
+    await clickAction(this.page, header, label, 'Actions');
   }
   async cancel() {
     await this.surface

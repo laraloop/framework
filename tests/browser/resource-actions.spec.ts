@@ -135,7 +135,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   await indexPage.selectAllResults();
   await indexPage.select('Action post 31', false);
   await expect(
-    indexPage.toolbar.getByText('All results selected · 1 excluded', {
+    indexPage.toolbar.getByText('All selected · 1 excluded', {
       exact: true,
     }),
   ).toBeVisible();
@@ -144,7 +144,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   await expect(dialog.surface).toHaveCount(0);
   await expect(page.getByText('Not allowed', { exact: true })).toBeVisible();
   await expect(
-    indexPage.toolbar.getByText('All results selected · 1 excluded', {
+    indexPage.toolbar.getByText('All selected · 1 excluded', {
       exact: true,
     }),
   ).toBeVisible();

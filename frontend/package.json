@@ -32,6 +32,7 @@
     "@astryxdesign/theme-neutral": "0.7.4",
     "@inertiajs/react": "^3.9.1",
     "@stylexjs/stylex": "^0.19.1",
+    "@stylexjs/unplugin": "0.19.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

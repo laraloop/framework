@@ -5,7 +5,8 @@ import { hasRowActions } from '../columnIdentity';
 import type { TableView } from '../useTableView';
 import type { ReactNode } from 'react';
 import type { TableQueryData } from '../../filters/types';
-import { ActionList } from '../../actions/ActionList';
+import { RowActions } from '../RowActions';
+import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import type { ActionData, BulkSelection } from '../../actions/types';
 import type { TableData } from '../types';
 import type { PageProps } from '../../pages/types';
@@ -19,6 +20,7 @@ export function ResourceTable({
   selection,
   onAction,
   disabled,
+  panelOpen = false,
 }: {
   table: TableData;
   emptyState: ReactNode;
@@ -32,7 +34,9 @@ export function ResourceTable({
   };
   onAction?: (action: ActionData) => void;
   disabled: boolean;
+  panelOpen?: boolean;
 }) {
+  const { isMobile } = useAppShellMobile();
   const rowAction = useRowAction(table.rowAction, disabled, onAction);
   const showActions = hasRowActions(table.rows);
   const plugins = useResourceTable({
@@ -43,22 +47,23 @@ export function ResourceTable({
     selection,
     disabled,
     showActions,
+    panelOpen,
   });
   return (
     <ResourceTableContent
       table={table}
+      actionWidth={isMobile ? 56 : 210}
       emptyState={emptyState}
       density={view.density}
       plugins={{ ...plugins, rowAction }}
       rowActions={
         showActions
           ? (item) => (
-              <ActionList
+              <RowActions
                 actions={item.actions}
                 onAction={onAction}
                 disabled={disabled}
                 moreLabel={ui.moreActions}
-                align="end"
               />
             )
           : undefined

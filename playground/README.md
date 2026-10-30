@@ -177,14 +177,15 @@ Edit commands in Form. Each surface is explicit; the host PostActions factory sh
 - **Remove** on Detail is a custom destructive command with native confirmation and an Index redirect.
 - **Create** is the Index primary. **Publish** is the explicit Detail/Edit primary, outside
   secondary overflow; its label and icon follow the persisted publication state. Comment/Note Detail
-  use Edit as their primary. Secondary standalone commands move from the header into
-  the toolbar below 768px. Index header/bulk overflow uses **More**; row overflow
-  keeps its ellipsis and **More actions** tooltip.
+  use Edit as their primary. Secondary standalone commands use **Actions** in the header
+  at every viewport. Bulk uses visible buttons on desktop and **Bulk actions** on mobile;
+  row View/Edit use icons on desktop and all row commands use **More actions** on mobile.
 - Select visible rows, move between pages or change sort/page size: choices stay local to the
   current search. Changing filters resets them. **Select all** selects every matching result
-  across pages; unchecking adds exclusions. The X with **Unselect all** tooltip clears selection.
+  across pages; unchecking adds exclusions. The X with **Clear selection** tooltip clears selection. Select all hides in global mode,
+  while the summary shows **All selected · N excluded**.
   With page size 100, deselecting all rows closes bulk mode when the page contains all results.
-- The toolbar stays on one row. Search and its toggle are hidden during selection and return to
+- The bulk toolbar wraps when space is insufficient. Search and its toggle are hidden during selection and return to
   their prior open/closed state afterward. View settings are retained. There is no Show selected
   view or selection in Index URLs. Native history remounts clear local selection.
 - **Publish all selected** blocks on any applicable denial; **Publish selected** skips
@@ -229,8 +230,8 @@ Use existing manual data on port 8000; these presentation checks need no reseedi
    and selection checkbox; End pins only the action column and is unavailable without row commands.
 4. Search, sort and change page. View settings remain; switching Resource resets them. Selecting rows
    reveals the existing bulk toolbar; clearing selection restores View options.
-5. At a narrow viewport, use native navigation and the View options bottom sheet. Sticky is temporarily
-   disabled. Returning to a wide viewport restores the chosen edges.
+5. At a narrow viewport, use native navigation and the View options bottom sheet. Start sticky is temporarily
+   disabled; the compact actions column can remain sticky. End sticky is suspended while a panel is open. Returning to a wide viewport restores the chosen edges.
 
 The UI journeys reuse ResourceActionsSeeder on the isolated browser database. A DTO-only response
 fixture covers colliding column names and absent row commands without adding a test-only Resource,
@@ -242,8 +243,7 @@ preview state and UI items awaiting Human review.
 
 The Index defaults to 25 rows. Use **Rows per page** in its footer to select 10/25/50/100;
 changing size returns to the first page while preserving criteria and selection. On desktop the
-footer stays visible; below 768px the Index header, table and footer scroll together inside the
-shell. The size menu opens above the footer in both modes. Use Back/Forward after viewing a
+header and footer stay visible; the table content scrolls independently on desktop and mobile. The size menu opens above the footer in both modes. Use Back/Forward after viewing a
 record to check restoration in the corresponding region.
 
 Resize the sidebar by dragging its separator or using arrow keys, collapse it, navigate and
@@ -512,9 +512,10 @@ confirmation. Bulk Restore/Delete/Delete permanently remain available. In Relate
 empty, Create stays available and Save returns to the canonical Comments tab. Bulk queries never
 inherit the child Index-only query, and cannot reach another parent.
 
-Desktop keeps parent tabs, Related header and pagination visible while the table body scrolls;
-mobile scrolls the whole page below the AppShell topnav. Qualification and review status are in the
-[016 report](../../specs/016-related-record-actions/review.md). UI Human approval remains separate.
+Parent tabs, Related header and pagination remain visible while the table body scrolls on
+both desktop and mobile. The 021 layout uses fill height within AppShell. Current qualification
+and review status are in the [021 report](../../specs/021-resource-ui-integration/review.md).
+UI Human approval remains separate.
 
 ## Resource Forms in Dialog
 
@@ -590,3 +591,21 @@ viewport continuity, delayed/denied reads, validation/processing/success, Relate
 and quick/advanced filter equivalence. Existing Form and Dialog journeys cover the shared
 renderers. Actual qualification and environment limits are recorded in the
 [021 delivery report](../../specs/021-resource-ui-integration/review.md).
+
+### Action placement and compiled core styles
+
+`panel-posts` reuses the ordinary New draft command as a secondary inline desktop Action
+(menu on mobile). Its View preset is named `inspect` to demonstrate capability-based defaults;
+Edit explicitly uses the desktop menu and an inline mobile button. Feature selected overrides
+bulk placement to menu/inline. The related Comments keep ordinary View/Edit without icons:
+their labels must remain visible on desktop. Other examples retain the standard defaults.
+
+Use ordinary Posts with its sidebar open at 800/900px and select a row to check native bulk
+wrapping. At 390px the default bulk menu remains adaptive. Header/row configurations with many
+inline Actions have an accepted space limit; choose menu placement rather than relying on
+measurement or automatic regrouping. `iconButton()` controls inline appearance, not placement.
+
+The core's own StyleX declarations are compiled by its build/watch. Playground imports the
+prepared `@laraloop/core/style.css` and does not compile core/Astryx/Neutral sources. Active
+quick filters keep their input border and use token background/weight; sticky cells use the
+page surface in Light/Dark. `pnpm test:consumer` verifies the same styles in an isolated host.

@@ -5,71 +5,97 @@ import {
   HStack,
   Pagination,
   StackItem,
+  Text,
 } from '@astryxdesign/core';
+import type { PageProps } from '../pages/types';
 import type { TableData } from './types';
 
 export function ResourcePagination({
   pagination,
   compact,
   disabled,
-  label,
+  ui,
   onPage,
   onPageSize,
 }: {
   pagination: TableData['pagination'];
   compact: boolean;
   disabled: boolean;
-  label: string;
+  ui: PageProps['ui'];
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
 }) {
-  return (
-    <HStack gap={3} vAlign="center" hAlign="between" width="100%">
-      <StackItem size="static">
-        <DropdownMenu
-          button={{
-            label: String(pagination.perPage),
-            'aria-label': label,
-            variant: 'secondary',
-            size: 'sm',
-            isDisabled: disabled,
+  const sizeMenu = (
+    <StackItem size="static" key="size">
+      <DropdownMenu
+        button={{
+          label: String(pagination.perPage),
+          'aria-label': ui.pageSize,
+          variant: 'secondary',
+          size: 'sm',
+          isDisabled: disabled,
+        }}
+        presentation="popover"
+        placement="above"
+        alignment="end"
+        hasChevron
+      >
+        <DropdownMenuRadioGroup
+          label={ui.pageSize}
+          value={String(pagination.perPage)}
+          onChange={(value) => {
+            if (!disabled) onPageSize(Number(value));
           }}
-          presentation="popover"
-          placement="above"
-          alignment="end"
-          hasChevron
         >
-          <DropdownMenuRadioGroup
-            label={label}
-            value={String(pagination.perPage)}
-            onChange={(value) => {
-              if (!disabled) onPageSize(Number(value));
-            }}
-          >
-            {pagination.pageSizeOptions.map((size) => (
-              <DropdownMenuRadioItem
-                key={size}
-                value={String(size)}
-                label={String(size)}
-                isDisabled={disabled}
-              />
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenu>
-      </StackItem>
-      <StackItem size="static">
-        <Pagination
-          page={pagination.page}
-          pageSize={pagination.perPage}
-          totalItems={pagination.total}
-          onChange={onPage}
-          variant={compact ? 'count' : 'pages'}
-          size={compact ? 'sm' : 'md'}
-          siblingCount={1}
-          hasFirstLast={false}
-          isDisabled={disabled}
-        />
-      </StackItem>
+          {pagination.pageSizeOptions.map((size) => (
+            <DropdownMenuRadioItem
+              key={size}
+              value={String(size)}
+              label={String(size)}
+              isDisabled={disabled}
+            />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenu>
+    </StackItem>
+  );
+  const pager = (
+    <StackItem size="static" key="pages">
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.perPage}
+        totalItems={pagination.total}
+        onChange={onPage}
+        variant={compact ? 'compact' : 'pages'}
+        size={compact ? 'sm' : 'md'}
+        siblingCount={1}
+        hasFirstLast
+        isDisabled={disabled}
+      />
+    </StackItem>
+  );
+  const from = pagination.total
+    ? (pagination.page - 1) * pagination.perPage + 1
+    : 0;
+  const to = Math.min(pagination.page * pagination.perPage, pagination.total);
+  return (
+    <HStack
+      gap={3}
+      vAlign="center"
+      hAlign={compact ? 'between' : 'end'}
+      width="100%"
+    >
+      {!compact && (
+        <StackItem size="fill">
+          <Text color="secondary">
+            {ui.viewingResults
+              .replace(':from', String(from))
+              .replace(':to', String(to))
+              .replace(':total', String(pagination.total))}
+          </Text>
+        </StackItem>
+      )}
+      {compact ? [sizeMenu, pager] : [pager, sizeMenu]}
     </HStack>
   );
 }

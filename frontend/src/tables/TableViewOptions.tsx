@@ -20,9 +20,11 @@ import type { TableView, TableDensity } from './useTableView';
 export function TableViewOptions({
   view,
   ui,
+  panelOpen = false,
 }: {
   view: TableView;
   ui: PageProps['ui'];
+  panelOpen?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState('columns');
@@ -109,12 +111,14 @@ export function TableViewOptions({
               label={ui.startColumn}
               value={view.edges.startKeys.length > 0}
               isDisabled={view.compact}
+              disabledMessage={ui.stickyUnavailable}
               onChange={view.setStart}
             />
             <CheckboxInput
               label={ui.endColumn}
-              value={view.edges.endKeys.length > 0}
-              isDisabled={view.compact || !view.actions}
+              value={!panelOpen && view.edges.endKeys.length > 0}
+              isDisabled={panelOpen || !view.actions}
+              disabledMessage={ui.stickyUnavailable}
               onChange={view.setEnd}
             />
           </>
@@ -127,7 +131,7 @@ export function TableViewOptions({
       ref={trigger}
       label={ui.viewOptions}
       variant="ghost"
-      icon={<Icon icon="viewColumns" />}
+      icon={<Icon icon="laraloop:view-options" />}
       isIconOnly
       tooltip={ui.viewOptions}
       size="sm"

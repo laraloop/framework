@@ -38,7 +38,7 @@ export function ActionSurface({
   if (actions.active?.kind === 'resource-form')
     return (
       <ResourceFormDialog
-        key={actions.active.action.behavior.formUrl}
+        key={actions.interactionId}
         formUrl={actions.active.action.behavior.formUrl}
         presentation={actions.active.action.behavior.presentation}
         onDirty={actions.setDirty}
@@ -52,7 +52,7 @@ export function ActionSurface({
   if (actions.active?.kind === 'resource-detail')
     return (
       <ResourceDetailDialog
-        key={actions.active.action.behavior.detailUrl}
+        key={actions.interactionId}
         detailUrl={actions.active.action.behavior.detailUrl}
         presentation={actions.active.action.behavior.presentation}
         ui={ui}

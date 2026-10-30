@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourcePanel } from './pages/ResourcePanel';
+import { TableViewOptions } from './pages/TableViewOptions';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
 test.use({ seeder: 'RelatedTablesSeeder' });
 const posts = '/admin/panel-posts';
@@ -199,7 +200,7 @@ test('single and boolean quick filters share advanced criteria, search drafts an
 }) => {
   const index = new ResourceIndexPage(page);
   await index.goto();
-  await index.quickValue('Status is', 'Draft');
+  await index.quickValue('Status', 'Draft');
   await expect
     .poll(() => index.criteria())
     .toEqual([
@@ -209,7 +210,7 @@ test('single and boolean quick filters share advanced criteria, search drafts an
         value: { type: 'enum', value: 'draft' },
       },
     ]);
-  await index.quickValue('Featured is', 'No');
+  await index.quickValue('Featured', 'No');
   await expect.poll(() => index.criteria().length).toBe(2);
   await index.simpleSearch.fill('Foundation post 03');
   expect(index.criteria()).toHaveLength(2);
@@ -255,16 +256,14 @@ test('multi-value filters replace duplicate advanced conditions without changing
   await page.goto(
     posts + '?' + new URLSearchParams({ filters: JSON.stringify(filters) }),
   );
-  await expect(index.quickFilter('Status is one of')).toHaveText(
-    'Status is one of',
-  );
+  await expect(index.quickFilter('Status')).toHaveText('Status');
   await expect(
     page.getByRole('button', {
       name: 'Advanced search, 2 advanced filters',
       exact: true,
     }),
   ).toBeVisible();
-  await index.quickValue('Status is one of', 'Draft');
+  await index.quickValue('Status', 'Draft');
   await page.keyboard.press('Escape');
   await expect
     .poll(() => index.criteria())
@@ -284,7 +283,7 @@ test('Trashed quick filter and Related boolean use their native values', async (
 }) => {
   const index = new ResourceIndexPage(page, '/admin/notes');
   await index.goto();
-  await index.quickValue('Deletion status is', 'All');
+  await index.quickValue('Deletion status', 'All');
   await expect
     .poll(() => index.criteria())
     .toEqual([
@@ -303,7 +302,7 @@ test('Trashed quick filter and Related boolean use their native values', async (
     .getByRole('link', { name: 'Open full page', exact: true })
     .click();
   await detailPage.relation('Comments');
-  await index.quickValue('approved is', 'Yes');
+  await index.quickValue('approved', 'Yes');
   await expect
     .poll(() => index.criteria())
     .toEqual([
@@ -313,4 +312,272 @@ test('Trashed quick filter and Related boolean use their native values', async (
         value: { type: 'enum', value: '1' },
       },
     ]);
+});
+
+for (const kind of ['Edit', 'Create'] as const) {
+  test(`discard and reopen the same ${kind} starts a clean interaction`, async ({
+    page,
+  }) => {
+    const index = new ResourceIndexPage(page, posts);
+    const panel = new ResourcePanel(page);
+    await index.goto();
+    const open = () =>
+      index.action(kind, kind === 'Edit' ? 'Foundation post 01' : undefined);
+    await open();
+    const initial = kind === 'Edit' ? 'Foundation post 01' : '';
+    await expect(panel.field('Title')).toHaveValue(initial);
+    await panel.field('Title').fill('Draft to discard');
+    await open();
+    await panel.continueEditing();
+    await expect(panel.field('Title')).toHaveValue('Draft to discard');
+    await open();
+    await panel.discard();
+    await expect(panel.field('Title')).toHaveValue(initial);
+    await panel.field('Title').fill('Second dirty draft');
+    await panel.close();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await panel.discard();
+    await expect(panel.root).toHaveCount(0);
+    await open();
+    await expect(panel.field('Title')).toHaveValue(initial);
+  });
+}
+
+test('sticky actions suspend with the panel and resume with the stored preference', async ({
+  page,
+}) => {
+  const index = new ResourceIndexPage(page, posts);
+  const panel = new ResourcePanel(page);
+  const options = new TableViewOptions(page);
+  await index.goto();
+  await options.open();
+  await options.sticky('End', true);
+  await options.close();
+  const end = page.locator('th[data-column-key="laraloop:actions"]');
+  await expect(end).toHaveCSS('position', 'sticky');
+  await index.row('Foundation post 01').press('Enter');
+  await expect(panel.root).toBeVisible();
+  await expect(end).not.toHaveCSS('position', 'sticky');
+  await expect(panel.root.locator('dd').first()).toHaveText(
+    'Foundation post 01',
+  );
+  await options.open();
+  await options.section('Sticky columns');
+  await expect(options.column('End column')).toBeDisabled();
+  await options.close();
+  await panel.close();
+  await expect(end).toHaveCSS('position', 'sticky');
+});
+
+test.describe('touch presentation', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test('row menu dismisses without opening the record and panel keeps its footer in the viewport', async ({
+    page,
+  }) => {
+    const index = new ResourceIndexPage(page, posts);
+    const panel = new ResourcePanel(page);
+    await index.goto();
+    const origin = page.url();
+    const row = index.row('Foundation post 01');
+    await expect(
+      row.getByRole('button', { name: 'View', exact: true }),
+    ).toHaveCount(0);
+    const more = row.getByRole('button', { name: 'More actions', exact: true });
+    await more.tap();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(
+      sheet.getByRole('button', { name: 'View', exact: true }),
+    ).toBeVisible();
+    // Tap the scrim above the short menu, independently of its opening animation.
+    await page.touchscreen.tap(150, 100);
+    await expect(sheet).toHaveCount(0);
+    await expect(panel.root).toHaveCount(0);
+    expect(page.url()).toBe(origin);
+    await expect(
+      row.getByRole('button', { name: 'Edit', exact: true }),
+    ).toHaveText('Edit');
+    await index.action('Edit', 'Foundation post 01');
+    await expect(panel.field('Title')).toHaveValue('Foundation post 01');
+    await expect(panel.saveButton).toBeInViewport();
+    await expect(
+      panel.root.getByRole('button', { name: 'Close', exact: true }),
+    ).toBeInViewport();
+    await panel.close();
+    await expect(panel.root).toHaveCount(0);
+    await index.select('Foundation post 01');
+    await index.toolbar
+      .getByRole('button', { name: 'Bulk actions', exact: true })
+      .tap();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(index.selectionSummary).toHaveText('1 selected');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+});
+
+test('PHP placement preserves renamed navigation, explicit positions and visible Related labels', async ({
+  page,
+  detailPage,
+}) => {
+  const index = new ResourceIndexPage(page, posts);
+  const panel = new ResourcePanel(page);
+  await index.goto();
+  await expect(
+    index.headerActions.getByRole('button', { name: 'New draft', exact: true }),
+  ).toHaveText('New draft');
+  await index.headerActions
+    .getByRole('button', { name: 'Actions', exact: true })
+    .click();
+  await expect(
+    page.getByRole('menuitem', { name: 'New draft', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('menuitem', { name: 'Open host', exact: true }),
+  ).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  const row = index.row('Foundation post 01');
+  // PHP's renamed View preset remains inline and icon-only; Edit explicitly moves to the menu.
+  await expect(
+    row.getByRole('button', { name: 'View', exact: true }),
+  ).toHaveText('');
+  await expect(
+    row.getByRole('button', { name: 'View', exact: true }).locator('svg'),
+  ).toHaveCount(1);
+  await expect(
+    row.getByRole('button', { name: 'Edit', exact: true }),
+  ).toHaveCount(0);
+  await row.getByRole('button', { name: 'More actions', exact: true }).click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Edit', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('menuitem', { name: 'View', exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await index.select('Foundation post 01');
+  await expect(
+    index.toolbar.getByRole('button', {
+      name: 'Feature selected',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await index.toolbar
+    .getByRole('button', { name: 'Bulk actions', exact: true })
+    .click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Feature selected', exact: true }),
+  ).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await index.clearSelection();
+  await page.goto(posts + '?sort=-title');
+  await index.row('Related review A').press('Enter');
+  await panel.root
+    .getByRole('link', { name: 'Open full page', exact: true })
+    .click();
+  await detailPage.relation('Comments');
+  const relation = new ResourceRelationPage(page);
+  for (const label of ['View', 'Edit']) {
+    const command = relation.rows
+      .first()
+      .getByRole('button', { name: label, exact: true });
+    await expect(command).toHaveText(label);
+    await expect(command.locator('svg')).toHaveCount(0);
+    expect(
+      await command.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await expect(
+    relation.rows
+      .first()
+      .getByRole('button', { name: 'More actions', exact: true }),
+  ).toHaveCount(0);
+  await relation.rows
+    .first()
+    .getByRole('button', { name: 'Edit', exact: true })
+    .click();
+  await expect(panel.field('Comment')).toHaveValue('A Review comment 01');
+});
+
+test.describe('placement on touch', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test('explicit inline overrides and labelled menu commands dispatch once', async ({
+    page,
+  }) => {
+    const index = new ResourceIndexPage(page, posts);
+    const panel = new ResourcePanel(page);
+    await index.goto();
+    await expect(
+      index.headerActions.getByRole('button', {
+        name: 'New draft',
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(
+      index.headerActions.getByRole('button', { name: 'Create', exact: true }),
+    ).toHaveCount(1);
+    await index.action('New draft');
+    const dialog = page.getByRole('dialog', { name: 'New draft', exact: true });
+    await expect(
+      dialog.getByRole('textbox', { name: 'Title', exact: true }),
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    const row = index.row('Foundation post 01');
+    await expect(
+      row.getByRole('button', { name: 'Edit', exact: true }),
+    ).toHaveText('Edit');
+    await expect(
+      row.getByRole('button', { name: 'View', exact: true }),
+    ).toHaveCount(0);
+    await index.action('View', 'Foundation post 01');
+    await expect(panel.root.locator('dd').first()).toHaveText(
+      'Foundation post 01',
+    );
+    await panel.close();
+    await index.select('Foundation post 01');
+    await expect(
+      index.toolbar.getByRole('button', {
+        name: 'Feature selected',
+        exact: true,
+      }),
+    ).toHaveText('Feature selected');
+    await index.toolbar
+      .getByRole('button', { name: 'Bulk actions', exact: true })
+      .click();
+    const sheet = page.getByRole('dialog');
+    await expect(
+      sheet.getByRole('button', { name: 'Feature selected', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      sheet.getByRole('button', { name: 'Publish selected', exact: true }),
+    ).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    let writes = 0;
+    page.on('request', (request) => {
+      if (
+        request.method() === 'POST' &&
+        request.url().includes('/_actions/feature-selected')
+      )
+        writes++;
+    });
+    await index.bulkAction('Feature selected');
+    await expect(
+      index
+        .row('Foundation post 01')
+        .getByRole('cell', { name: 'Yes', exact: true }),
+    ).toBeVisible();
+    expect(writes).toBe(1);
+  });
 });

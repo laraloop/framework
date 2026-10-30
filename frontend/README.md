@@ -12,7 +12,11 @@ void createLaraloopApp();
 
 The runtime targets Astryx core and Neutral **0.7.4 stable**. The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
 dependencies from `package.json`. Vite compiles the host entry; a StyleX transformation plugin
-is not required. The runtime renders the three generic pages and an Astryx AppShell.
+is not required. The core build uses `@stylexjs/unplugin` before React to compile its own styles;
+Astryx/Neutral remain precompiled dependencies. Core overrides are appended to the public
+`style.css` after the existing reset/base/theme layers. Hosts import that file once.
+An extension author using `stylex.create()` in host sources still needs their own compiler.
+The runtime renders the generic Resource pages and an Astryx AppShell.
 
 ## Local renderers
 
@@ -73,7 +77,8 @@ See the [Table query API and segmented example](../README.md#table-search-sortin
 
 From the monorepo root, `pnpm build:core` emits `dist/index.js`, declarations and `dist/style.css`.
 `pnpm test:consumer` builds and packs the package, then installs that tarball in a new temporary
-consumer with its peers. It runs TypeScript and Vite without a workspace or source aliases.
+consumer with its peers. It runs TypeScript and Vite without a workspace, source aliases or host
+StyleX compiler, then checks actual filter/sticky styles in Light/Dark with Chromium.
 This is a development archive, not a published release. Commercial distribution remains separate.
 
 For development, follow the [Playground guide](../../../apps/playground/README.md).
@@ -148,9 +153,8 @@ Resource navigation resolves its optional PHP `icon()` through the same `theme.i
 When no icon is declared, a label initial keeps the native collapsed item reachable, with its full accessible name.
 The Inertia layout keeps Astryx AppShell and the native collapsible SideNav mounted across pages;
 Resource pages own their heading, commands and LayoutContent. The shell fills the viewport.
-Index uses a fixed header/footer with scrollable content on desktop; on mobile its auto-height
-layout scrolls in the AppShell main. Both regions stay marked for Inertia history restoration.
-Detail/Relation share that responsive scroll ownership. Form keeps its fill layout. No manual scroll restoration or parallel media query is added.
+Index, Detail, Related and Form use fill layouts with fixed headers/footers and scrollable
+content on both desktop and mobile. Scroll regions remain marked for Inertia history restoration. No manual scroll restoration or parallel media query is added.
 
 One Theme and LayerProvider live in the persistent layout, using the theme created once at
 bootstrap. Native SideNav persists resize/collapse under the per-Panel autoSaveId
@@ -180,8 +184,15 @@ See [presentation behavior](../README.md#resource-icons-and-table-presentation) 
 ## Index selection and presentation
 
 `ActionData.primary` identifies the primary for Index, Detail and Edit without inspecting its name. The core
-shares `ActionButton` rendering between the primary slot and overflow lists. Compact Index
-composition uses AppShell mobile context below 768px; touch detection remains independent for native surfaces.
+shares action dispatch between buttons and native adaptive menus. `ActionData.placement` carries
+resolved `desktop` and `mobile` positions (`inline` or `menu`) from PHP. HeaderActions, RowActions
+and BulkActionsToolbar select the current position using AppShell; they do not infer defaults
+from Action keys or iconOnly. Inline buttons preserve label/icon configuration; menu items show
+labels even for iconOnly Actions. Empty menus are omitted and order within each group is stable.
+See the PHP package's presentation documentation for defaults and override examples.
+Compact composition uses AppShell mobile context below 768px; touch detection remains independent
+for native surfaces. Many inline header/row commands remain an explicit host configuration with
+limited space; only the bulk group wraps, using native shrinkable Stack items.
 
 `BulkSelection` is `{ mode: 'ids', ids: string[] }` or
 `{ mode: 'all', excluded: string[] }`. Keys are model route keys. Selection belongs to the
@@ -191,11 +202,12 @@ remounts the page and clears this local state; no persistence or restoration is 
 There is no selection parameter in Index URLs or Action origins. Bulk preparation/submission
 still carries `target.selection`.
 
-While selected, the single-row toolbar shows bulk Actions, a secondary summary, **Select all**
-and an X icon button with **Unselect all** tooltip. Search and its toggle are absent; clearing
-selection restores the prior open/closed state. View settings remain independent. The global
-summary describes the current search and exclusions without requesting a matching count; on
-compact screens native Text truncation and tooltip preserve access to the full description.
+While selected, the muted toolbar shows bulk actions, a secondary summary, **Select all**
+and an X icon button with **Clear selection** tooltip. Actions wrap on desktop and use an
+adaptive Bulk actions menu on mobile by default; explicit placement can change either position. The controls remain ordered summary, Select all, Clear.
+Global selection hides Select all and shows All selected with the exclusion count; it does
+not request a matching count. Search and its toggle are absent while selected; clearing
+selection restores the prior open/closed state. View settings remain independent.
 When a deselection excludes every loaded key and the loaded page contains the complete nonempty
 result, selection clears. Partial pages cannot establish that fact from the exclusion count alone.
 
@@ -211,10 +223,10 @@ a registered renderer. A layout registry or host page file is not needed.
 
 ResourceDetailPage and ResourceRelationPage share ResourceRecordLayout: parent identity,
 header actions, feedback and native navigation TabList with Inertia links. Server props select
-the active link. On mobile the heading and commands occupy separate rows; long titles are
-clamped to two lines and retain their full accessible name. Native tab overflow keeps links
+the active link. Heading and commands share one row at every viewport; long titles truncate
+to one line and retain their full accessible name. Native tab overflow keeps links
 reachable. Record pages are keyed by Panel, registration and route key. Detail and Edit share the small
-ResourceRecordHeading composition: structural back link, secondary overflow and explicit primary.
+ResourceRecordHeading composition: placement-aware secondary actions and explicit primary, without a back button.
 Edit uses ResourceLayout's header slot to preserve Form content padding. CRUD and Action processing
 remain mutually blocked; no extra provider, state machine or public presentation API is introduced.
 
@@ -231,3 +243,13 @@ uses the parent's ordinary commands and origin.
 See the [PHP guide](../README.md#structured-detail-and-read-only-relations) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through
 `registerEntry`, using the same typed Entry contract as core renderers.
+
+## Core style development
+
+The two core overrides use native `controlXstyle`/`xstyle` slots: active filters keep the input
+border/focus and add token background/weight; sticky Table cells use the page surface token.
+Astryx's precompiled layout helpers remain unchanged. `pnpm --filter @laraloop/core dev` rebuilds
+JS/CSS in watch mode. Vitest uses the same official compiler's Rollup transform without browser
+CSS/HMR transport; a server-rendered table regression exercises that transform. The root's
+`test:consumer` builds a tarball, installs it in an isolated Vite host without a StyleX compiler,
+and checks actual active-filter and sticky-cell styles in Light/Dark in Chromium.

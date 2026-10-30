@@ -6,6 +6,7 @@ export type ActionData = {
   icon: IconName | `${string}:${string}` | null;
   iconOnly: boolean;
   primary: boolean;
+  placement: { desktop: 'inline' | 'menu'; mobile: 'inline' | 'menu' };
   destructive: boolean;
   disabled: boolean;
   denial: string | null;

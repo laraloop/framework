@@ -80,6 +80,9 @@ class Action
 
     protected bool $primary = false;
 
+    /** @var array{desktop:string, mobile:string}|null */
+    private ?array $placement = null;
+
     protected bool $confirmation = false;
 
     private string $presentation = 'page';
@@ -150,6 +153,13 @@ class Action
     public function primary(bool $condition = true): static
     {
         $this->primary = $condition;
+
+        return $this;
+    }
+
+    public function placement(string $desktop, ?string $mobile = null): static
+    {
+        $this->placement = ['desktop' => $desktop, 'mobile' => $mobile ?? $desktop];
 
         return $this;
     }
@@ -343,6 +353,16 @@ class Action
         if (is_string($this->ability) && trim($this->ability) === '') {
             $this->invalid('The authorization ability cannot be empty.');
         }
+        if ($this->placement !== null) {
+            foreach ($this->placement as $position) {
+                if (! in_array($position, ['inline', 'menu'], true)) {
+                    $this->invalid('placement() accepts only inline or menu.');
+                }
+                if ($this->primary && $position === 'menu') {
+                    $this->invalid('primary() cannot use menu placement.');
+                }
+            }
+        }
         if ($this->primary && ! $allowsPrimary) {
             $this->invalid('primary() is only supported in header groups.');
         }
@@ -482,10 +502,22 @@ class Action
         return $icon;
     }
 
-    /** @return array{key:string, label:string, icon:?string, iconOnly:bool, primary:bool, destructive:bool, target:string} */
+    /** @return array{key:string, label:string, icon:?string, iconOnly:bool, primary:bool, destructive:bool, target:string, placement:array{desktop:string, mobile:string}} */
     public function presentation(?Model $record = null): array
     {
-        return ['key' => $this->name, 'label' => $this->labelText($record), 'icon' => $this->iconName($record), 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target];
+        return ['key' => $this->name, 'label' => $this->labelText($record), 'icon' => $this->iconName($record), 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target, 'placement' => $this->resolvedPlacement()];
+    }
+
+    /** @return array{desktop:string, mobile:string} */
+    private function resolvedPlacement(): array
+    {
+        if ($this->placement !== null) {
+            return $this->placement;
+        }
+        $inline = $this->primary || $this->group === 'Table.bulkActions'
+            || ($this->group === 'Table.rowActions' && in_array($this->navigation, ['show', 'edit'], true));
+
+        return ['desktop' => $inline ? 'inline' : 'menu', 'mobile' => $this->primary ? 'inline' : 'menu'];
     }
 
     /** @return array{title:string, description:string, confirmLabel:string, cancelLabel:string}|null */

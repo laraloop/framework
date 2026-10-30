@@ -53,7 +53,7 @@ test('Create and Edit retain list criteria and use one write, reload and feedbac
   const title = await index.rows.first().getByRole('cell').nth(1).innerText();
   await expect(
     index.row(title).getByRole('button', { name: 'Edit', exact: true }),
-  ).not.toBeVisible();
+  ).toBeVisible();
   await index.action('Edit', title);
   await expect(dialogForm.field('Title')).toHaveValue(title);
   const updated = `${title} edited`;

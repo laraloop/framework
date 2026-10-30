@@ -1,12 +1,19 @@
+import * as stylex from '@stylexjs/stylex';
+import {
+  colorVars,
+  fontWeightVars,
+} from '@astryxdesign/core/theme/tokens.stylex';
+import { FilterOverflow } from './FilterOverflow';
 import { useMemo, useState } from 'react';
 import {
   Banner,
+  Badge,
+  ToggleButton,
   Button,
   HStack,
   Icon,
   MultiSelector,
   OverflowList,
-  Popover,
   PowerSearch,
   Selector,
   StackItem,
@@ -27,6 +34,13 @@ import {
 import type { TableQueryData } from '../filters/types';
 import type { PageProps } from '../pages/types';
 
+// Keep the input variant's native border/focus; only mark an active filter.
+const styles = stylex.create({
+  active: {
+    backgroundColor: colorVars['--color-neutral'],
+    fontWeight: fontWeightVars['--font-weight-semibold'],
+  },
+});
 export function TableFilters({
   query,
   filters,
@@ -61,7 +75,7 @@ export function TableFilters({
     )
       return [];
     const value = quickValue(field, filters);
-    const label = `${field.label} ${operator.label}`;
+    const label = field.label;
     const props = {
       label,
       placeholder: label,
@@ -70,7 +84,8 @@ export function TableFilters({
       hasClear: true as const,
       isDisabled: disabled,
       options: operator.value.values,
-      variant: value ? ('secondary' as const) : ('input' as const),
+      variant: 'input' as const,
+      controlXstyle: value ? styles.active : undefined,
     };
     const replace = (value: PowerSearchFilter['value'] | null) =>
       onChange(
@@ -96,6 +111,11 @@ export function TableFilters({
           {...props}
           value={value?.type === 'enum_list' ? [...value.value] : []}
           triggerDisplay="labels"
+          formatValue={(items) =>
+            items.length > 1
+              ? `${items[0].label}, +${items.length - 1}`
+              : (items[0]?.label ?? field.label)
+          }
           onChange={(next) =>
             replace(next.length ? { type: 'enum_list', value: next } : null)
           }
@@ -160,28 +180,12 @@ export function TableFilters({
                     minVisibleItems={0}
                     maxVisibleItems={isMobile ? 0 : undefined}
                     overflowRenderer={(items) => (
-                      <Popover
-                        label={ui.filters}
-                        placement="below"
-                        alignment="end"
-                        width={280}
-                        content={
-                          <VStack gap={3}>
-                            {items.map((item) => (
-                              <VStack key={item.index}>{item.child}</VStack>
-                            ))}
-                          </VStack>
-                        }
-                      >
-                        <Button
-                          label={ui.showFilters}
-                          tooltip={ui.showFilters}
-                          icon={<Icon icon="funnel" />}
-                          isIconOnly
-                          variant="ghost"
-                          size="sm"
-                        />
-                      </Popover>
+                      <FilterOverflow
+                        items={items}
+                        total={controls.length}
+                        ui={ui}
+                        isMobile={isMobile}
+                      />
                     )}
                   >
                     {controls}
@@ -206,21 +210,28 @@ export function TableFilters({
           )}
         </StackItem>
         <StackItem size="static">
-          <Button
-            label={count ? String(count) : ui.advancedSearch}
-            aria-label={
-              count
-                ? `${ui.advancedSearch}, ${ui.advancedFilters.replace(':count', String(count))}`
-                : ui.advancedSearch
-            }
-            tooltip={ui.advancedSearch}
-            icon={<Icon icon="funnel" />}
-            isIconOnly={!count}
-            size="sm"
-            variant={advanced ? 'secondary' : 'ghost'}
-            aria-pressed={advanced}
-            onClick={() => onAdvancedChange(!advanced)}
-          />
+          {count > 0 ? (
+            <Button
+              label={ui.advanced}
+              aria-label={`${ui.advancedSearch}, ${ui.advancedFilters.replace(':count', String(count))}`}
+              tooltip={ui.advancedSearch}
+              endContent={<Badge label={count} />}
+              size="sm"
+              variant={advanced ? 'secondary' : 'ghost'}
+              aria-pressed={advanced}
+              onClick={() => onAdvancedChange(!advanced)}
+            />
+          ) : (
+            <ToggleButton
+              label={ui.advancedSearch}
+              tooltip={advanced ? ui.showFilters : ui.advancedSearch}
+              icon={<Icon icon="laraloop:advanced-search" />}
+              isIconOnly
+              size="sm"
+              isPressed={advanced}
+              onPressedChange={onAdvancedChange}
+            />
+          )}
         </StackItem>
       </HStack>
       {!advanced && errors.length > 0 && (
@@ -254,6 +265,7 @@ function SearchDraft({
       label={label}
       isLabelHidden
       placeholder={label}
+      startIcon="search"
       size="sm"
       width={width}
       value={current}

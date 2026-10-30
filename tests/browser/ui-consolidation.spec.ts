@@ -100,7 +100,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   await indexPage.selectAllResults();
   await indexPage.select('Action post 01', false);
   await indexPage.toolbar
-    .getByRole('button', { name: 'More', exact: true })
+    .getByRole('button', { name: 'Bulk actions', exact: true })
     .click();
   await expect(
     page.getByRole('menuitem', { name: 'Feature selected', exact: true }),
@@ -226,7 +226,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     '22 October 2026',
     'Action post 02',
     'No',
-    /Edit/,
+    'Edit',
   ]);
   await expect(
     page.locator('th[data-column-key="data:published_on"]'),
@@ -318,7 +318,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await view.section('Sticky columns');
   await expect(view.column('Start column')).toBeDisabled();
   await expect(view.column('Start column')).not.toBeChecked();
-  await expect(view.column('End column')).toBeDisabled();
+  await expect(view.column('End column')).toBeEnabled();
   await expect(
     page.locator('th[data-column-key="data:published_on"]'),
   ).not.toHaveCSS('position', 'sticky');
@@ -429,27 +429,30 @@ test('frontend column adapter renders colliding public names and omits absent ro
   ).toBeVisible();
 });
 
-test('action overflow preserves whole commands with mixed, labelled and icon-only buttons', async ({
+test('row action placement stays consistent with mixed, labelled and icon-only configuration', async ({
   page,
   indexPage,
 }) => {
-  await expect
-    .poll(() =>
-      indexPage.headerActions.evaluate((element) => {
-        const commands = Array.from(
-          element.querySelectorAll('a, button'),
-        ).filter((button) => !button.closest('[inert]'));
-        const centers = commands.map((button) => {
-          const box = button.getBoundingClientRect();
-          return box.top + box.height / 2;
-        });
-        return (
-          centers.length === 3 &&
-          Math.max(...centers) - Math.min(...centers) < 1
-        );
-      }),
-    )
-    .toBe(true);
+  const primary = indexPage.headerActions.getByRole('link', {
+    name: 'Create',
+    exact: true,
+  });
+  const secondary = indexPage.headerActions.getByRole('button', {
+    name: 'Actions',
+    exact: true,
+  });
+  await expect(primary).toBeVisible();
+  await expect(secondary).toBeVisible();
+  const primaryBox = (await primary.boundingBox())!;
+  const secondaryBox = (await secondary.boundingBox())!;
+  expect(
+    Math.abs(
+      primaryBox.y +
+        primaryBox.height / 2 -
+        secondaryBox.y -
+        secondaryBox.height / 2,
+    ),
+  ).toBeLessThan(2);
   let presentation: 'mixed' | 'label' | 'icon' = 'mixed';
   // Only presentation changes: the real server still supplies records, commands and denials.
   await page.route('**/admin/posts?**', async (route) => {
@@ -484,8 +487,7 @@ test('action overflow preserves whole commands with mixed, labelled and icon-onl
       name: 'More actions',
       exact: true,
     });
-    if (mode === 'icon') await expect(more).toHaveCount(0);
-    else await expect(more).toBeVisible();
+    await expect(more).toBeVisible();
     await expect
       .poll(() =>
         cell.evaluate((element) => {
@@ -531,8 +533,7 @@ test('action overflow preserves whole commands with mixed, labelled and icon-onl
         .or(cell.getByRole('link', { name: label, exact: true }));
       if (!(await command.isVisible())) hidden.push(label);
     }
-    if (mode === 'icon') expect(hidden).toEqual([]);
-    else {
+    {
       expect(hidden.length).toBeGreaterThan(0);
       await more.click();
       const menu = page.getByRole('menu');
@@ -545,3 +546,65 @@ test('action overflow preserves whole commands with mixed, labelled and icon-onl
     }
   }
 });
+
+for (const width of [800, 900, 390]) {
+  test(`bulk commands wrap within the available width at ${width}px`, async ({
+    page,
+    indexPage,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    if (width > 768)
+      await expect(
+        page.getByRole('button', { name: 'Collapse sidebar', exact: true }),
+      ).toBeVisible();
+    await indexPage.select('Action post 01');
+    const toolbar = indexPage.toolbar;
+    if (width > 768) {
+      await expect(
+        toolbar.getByRole('button', { name: 'Bulk actions', exact: true }),
+      ).toHaveCount(0);
+      for (const label of [
+        'Publish selected',
+        'Publish all selected',
+        'Unpublish selected',
+        'Feature selected',
+      ]) {
+        await expect(
+          toolbar.getByRole('button', { name: label, exact: true }),
+        ).toHaveText(label);
+      }
+      const top = (await toolbar
+        .getByRole('button', { name: 'Publish selected', exact: true })
+        .boundingBox())!.y;
+      const bottom = (await toolbar
+        .getByRole('button', { name: 'Feature selected', exact: true })
+        .boundingBox())!.y;
+      expect(bottom).toBeGreaterThanOrEqual(top);
+      if (width === 800) expect(bottom).toBeGreaterThan(top);
+    } else {
+      await expect(
+        toolbar.getByRole('button', { name: 'Bulk actions', exact: true }),
+      ).toBeVisible();
+      await expect(
+        toolbar.getByRole('button', { name: 'Feature selected', exact: true }),
+      ).toHaveCount(0);
+    }
+    await expect
+      .poll(() =>
+        toolbar.evaluate((el) => {
+          const bounds = el.getBoundingClientRect();
+          return (
+            [...el.querySelectorAll('button')].every((button) => {
+              const box = button.getBoundingClientRect();
+              return (
+                box.left >= bounds.left &&
+                box.right <= bounds.right + 1 &&
+                box.bottom <= bounds.bottom + 1
+              );
+            }) && el.scrollWidth <= el.clientWidth + 1
+          );
+        }),
+      )
+      .toBe(true);
+  });
+}

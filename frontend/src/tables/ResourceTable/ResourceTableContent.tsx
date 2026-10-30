@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import type { ReactNode } from 'react';
 import { Table } from '@astryxdesign/core';
 import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
 import {
@@ -11,6 +12,13 @@ import {
 import { ACTION_COLUMN_KEY, columnIdentity } from '../columnIdentity';
 import { useRuntime } from '../../bootstrap/context';
 import type { TableData, RowData } from '../types';
+
+const styles = stylex.create({
+  // Resource tables sit on the page surface; Astryx otherwise assumes a Card.
+  surface: {
+    '--table-sticky-background': colorVars['--color-background-surface'],
+  },
+});
 
 export function ResourceTableContent({
   table,
@@ -46,12 +54,8 @@ export function ResourceTableContent({
     });
   return (
     <Table
-      // Resource tables sit on the page surface; Astryx otherwise assumes a Card.
-      style={
-        {
-          '--table-sticky-background': colorVars['--color-background-surface'],
-        } as CSSProperties
-      }
+      // Astryx's slot type lists CSS properties, but accepts compiled custom properties too.
+      xstyle={styles.surface as stylex.StyleXStyles}
       density={density}
       plugins={plugins}
       data={table.rows}

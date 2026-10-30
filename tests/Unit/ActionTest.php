@@ -17,6 +17,45 @@ use Laraloop\Tests\TestCase;
 
 class ActionTest extends TestCase
 {
+    public function test_placement_defaults_and_overrides_use_capabilities_and_do_not_mutate_declarations(): void
+    {
+        foreach (['Table.standaloneActions', 'Table.rowActions', 'Table.bulkActions', 'Detail.actions', 'Form.actions'] as $group) {
+            $action = Action::make('view')->authorize('update')->action(fn () => null);
+            $resolved = Action::definitions([$action], $group)['view'];
+            $this->assertSame(['desktop' => $group === 'Table.bulkActions' ? 'inline' : 'menu', 'mobile' => 'menu'], $resolved->presentation()['placement']);
+            foreach ([['inline', null], ['menu', null], ['menu', 'inline'], ['inline', 'menu']] as [$desktop, $mobile]) {
+                $action->placement($desktop, $mobile);
+                $this->assertSame(['desktop' => $desktop, 'mobile' => $mobile ?? $desktop], Action::definitions([$action], $group)['view']->presentation()['placement']);
+            }
+            $this->assertSame($group === 'Table.bulkActions' ? 'inline' : 'menu', $resolved->presentation()['placement']['desktop']);
+        }
+        foreach ([ViewAction::make('inspect'), EditAction::make('modify')] as $action) {
+            $this->assertSame(['desktop' => 'inline', 'mobile' => 'menu'], Action::definitions([$action], 'Table.rowActions')[$action->name]->presentation()['placement']);
+        }
+        foreach (['Table.standaloneActions', 'Detail.actions', 'Form.actions'] as $group) {
+            $action = Action::make('run')->authorize('update')->action(fn () => null)->primary();
+            $this->assertSame(['desktop' => 'inline', 'mobile' => 'inline'], Action::definitions([$action], $group)['run']->presentation()['placement']);
+        }
+    }
+
+    public function test_placement_final_validation_is_independent_of_setter_order(): void
+    {
+        foreach ([['invalid', null], ['inline', 'invalid'], ['menu', null], ['inline', 'menu'], ['menu', 'inline']] as [$desktop, $mobile]) {
+            foreach ([true, false] as $primaryFirst) {
+                $action = Action::make('run')->authorize('update')->action(fn () => null);
+                $primaryFirst ? $action->primary()->placement($desktop, $mobile) : $action->placement($desktop, $mobile)->primary();
+                try {
+                    Action::definitions([$action], 'Detail.actions');
+                    $this->fail('Invalid placement accepted');
+                } catch (InvalidArgumentException $error) {
+                    $this->assertStringContainsString('Detail.actions: run', $error->getMessage());
+                }
+            }
+        }
+        $action = Action::make('run')->action(fn () => null)->placement('invalid')->placement('menu', 'inline')->placement('inline');
+        $this->assertSame(['desktop' => 'inline', 'mobile' => 'inline'], Action::definitions([$action], 'Detail.actions')['run']->presentation()['placement']);
+    }
+
     public function test_resource_presentation_is_single_last_call_wins_and_groups_are_validated(): void
     {
         $view = ViewAction::make();

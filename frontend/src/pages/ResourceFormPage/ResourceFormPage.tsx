@@ -1,9 +1,8 @@
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
 import { useResourceForm } from './useResourceForm';
-import { Button, VStack, Text, LayoutHeader } from '@astryxdesign/core';
-import { useAppShellMobile } from '@astryxdesign/core/AppShell';
-import { usePage } from '@inertiajs/react';
+import { Button, HStack, VStack, Text, LayoutHeader } from '@astryxdesign/core';
+import { Link, usePage } from '@inertiajs/react';
 import { ResourceLayout } from '../../layout/ResourceLayout';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
 import { ResourceRecordHeading } from '../../layout/ResourceRecordLayout/ResourceRecordHeading';
@@ -21,7 +20,6 @@ export function ResourceFormPage(page: Props) {
 }
 function FormInstance(page: Props) {
   const originUrl = usePage().url;
-  const { isMobile } = useAppShellMobile();
   const actions = useActions({
     origin: page.operation === 'edit' ? { page: 'edit' } : null,
   });
@@ -48,7 +46,7 @@ function FormInstance(page: Props) {
     <ResourceLayout
       page={page}
       title={title}
-      height={isMobile ? 'auto' : 'fill'}
+      height="fill"
       header={
         <LayoutHeader hasDivider padding={4}>
           <VStack gap={4}>
@@ -63,22 +61,27 @@ function FormInstance(page: Props) {
         </LayoutHeader>
       }
       footer={
-        <Button
-          label={page.ui.save}
-          type="submit"
-          form={layout.id}
-          isDisabled={form.processing || actions.processing}
-          isLoading={form.processing}
-        />
+        <HStack gap={2} hAlign="end">
+          <Button
+            label={page.ui.cancel}
+            href={page.links.back?.url ?? page.links.index}
+            as={Link}
+            variant="secondary"
+            isDisabled={form.processing || actions.processing}
+          />
+          <Button
+            variant="primary"
+            label={page.ui.save}
+            type="submit"
+            form={layout.id}
+            isDisabled={form.processing || actions.processing}
+            isLoading={form.processing}
+          />
+        </HStack>
       }
     >
       <ActionError message={actions.error} />
-      <VStack
-        width="100%"
-        maxWidth={page.form.maxWidth ?? undefined}
-        paddingBlockStart={2}
-        paddingBlockEnd={8}
-      >
+      <VStack width="100%" maxWidth={page.form.maxWidth ?? undefined}>
         <form id={layout.id} ref={formRef} noValidate onSubmit={onSubmit}>
           <VStack gap={6}>
             {form.hasErrors && (

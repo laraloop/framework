@@ -12,7 +12,7 @@ import {
 } from '@astryxdesign/core';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { usePage } from '@inertiajs/react';
-import { ActionList } from '../../actions/ActionList';
+import { HeaderActions } from '../../actions/HeaderActions';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
@@ -160,7 +160,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
         content={(feedback) => (
           <LayoutContent padding={0}>
             <Layout
-              height={compact ? 'auto' : 'fill'}
+              height="fill"
               header={
                 <LayoutHeader padding={0}>
                   <VStack gap={0}>
@@ -180,16 +180,12 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                           ) : null
                         }
                         actions={
-                          !compact && (
-                            <ActionList
-                              actions={standalone}
-                              onAction={actions.open}
-                              disabled={busy || !page.tableQuery.valid}
-                              moreLabel={page.ui.more}
-                              align="end"
-                              overflowTrigger="label"
-                            />
-                          )
+                          <HeaderActions
+                            actions={standalone}
+                            onAction={actions.open}
+                            disabled={busy || !page.tableQuery.valid}
+                            label={page.ui.actions}
+                          />
                         }
                       />
                     </Section>
@@ -212,16 +208,12 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                       />
                     ) : (
                       <Section
-                        paddingInline={6}
+                        paddingInline={4}
                         paddingBlock={4}
                         variant="transparent"
                       >
                         <VStack gap={2}>
                           <TableToolbar
-                            standalone={standalone}
-                            onAction={actions.open}
-                            compact={compact}
-                            disabled={busy || !page.tableQuery.valid}
                             ui={page.ui}
                             search={
                               page.tableQuery.config.fields.length > 0 && (
@@ -240,7 +232,11 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                             }
                             viewOptions={
                               page.table && (
-                                <TableViewOptions view={view} ui={page.ui} />
+                                <TableViewOptions
+                                  view={view}
+                                  ui={page.ui}
+                                  panelOpen={actions.isPanel}
+                                />
                               )
                             }
                           />
@@ -259,6 +255,7 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
                   {' '}
                   {page.table ? (
                     <ResourceTable
+                      panelOpen={actions.isPanel}
                       table={page.table}
                       emptyState={empty}
                       view={view}
@@ -280,12 +277,12 @@ function RelationInstance(page: Props & { contextKey: string[] }) {
               }
               footer={
                 page.table && (
-                  <LayoutFooter hasDivider>
+                  <LayoutFooter hasDivider padding={4}>
                     <ResourcePagination
                       pagination={page.table.pagination}
                       compact={compact}
                       disabled={busy}
-                      label={page.ui.pageSize}
+                      ui={page.ui}
                       onPage={(number) => query.visit({ page: number })}
                       onPageSize={(perPage) => query.visit({ perPage })}
                     />
