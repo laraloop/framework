@@ -10,6 +10,7 @@ import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string | null;
   seeder:
+    | 'AccountSettingsSeeder'
     | 'AuthenticationSeeder'
     | 'FoundationSeeder'
     | 'TableQuerySeeder'

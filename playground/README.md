@@ -103,6 +103,36 @@ spec report; process restart alone must not reset it. No new migration or manual
 needed for the authentication feature. The app User now uses Laravel Notifiable, and the Italian
 validation catalog includes the fixed authentication forms' rules.
 
+## Account Settings demo
+
+Two Panels reuse the host login and the existing PostResource:
+
+- `/account-demo/account`: default Profile and Password, no language preference.
+- `/account-custom/account`: profile with Company, local profile Tabs and horizontal labels,
+  plus EN/IT Language. Its Post list confirms the shared shell and effective language.
+
+See [AccountPanel](app/Laraloop/AccountPanel.php),
+[CustomAccountPanel](app/Laraloop/CustomAccountPanel.php) and
+[AppAccount](app/Laraloop/Accounts/AppAccount.php). The additional migration adds nullable
+`company` and `locale` to the host users table; it does not belong to the PHP package.
+Do not migrate an existing manual database without authorization.
+
+`AccountSettingsSeeder` composes the common users/posts and sets the editor's company to
+`Example Studio`, leaving locale null. Prepare it only in the verified disposable browser
+SQLite using `foundation:database --reset --seeder=AccountSettingsSeeder`, after the same CLI/HTTP
+checks in [isolated qualification](#isolated-qualification). Preserve an in-use preview until its
+reuse is agreed. This reset replaces test data, including changes made during UI review.
+
+The delivered preview is [Account Settings](http://127.0.0.1:8011/account-custom/account).
+Sign in as `editor@example.test` / `password` (synthetic fixture credentials). Try the default
+Panel too; a preference saved in Custom Account does not change the monolingual Panel.
+Saving each form leaves the other forms' drafts untouched. Password changes affect subsequent
+sign-ins in this shared fixture; restoring the seeder restores the fixture password.
+
+Email verification is qualified in package tests with a compatible model and Notification fake;
+Playground User is not made MustVerifyEmail just for this demo. Runtime details and review status
+are in the [026 report](../../specs/026-account-settings/review.md).
+
 ## Primitive posts: multiline text and numbers
 
 `PrimitivePostResource` extends PostResource and is registered in the English and Italian

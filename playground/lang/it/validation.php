@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'current_password' => 'La password attuale non è corretta.',
+    'unique' => 'Il valore del campo :attribute è già in uso.',
     'email' => 'Il campo :attribute deve essere un indirizzo email valido.',
     'confirmed' => 'La conferma del campo :attribute non corrisponde.',
     'required' => 'Il campo :attribute è obbligatorio.',

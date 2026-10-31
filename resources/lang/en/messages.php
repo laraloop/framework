@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'account_name' => 'Name',
+    'account_email' => 'Email',
+    'account_current_password' => 'Current password',
+    'account_new_password' => 'New password',
+    'account_password_confirmation' => 'Confirm password',
+    'account_language' => 'Language',
+    'account_profile_saved' => 'Profile saved',
+    'account_password_saved' => 'Password changed',
+    'account_language_saved' => 'Language saved',
+
     'auth_link_sent' => 'If an eligible account exists, a password reset link has been sent.',
     'auth_invalid_token' => 'This password reset link is invalid or expired. Request a new link.',
     'auth_password_reset' => 'Your password has been reset. You can now sign in.',

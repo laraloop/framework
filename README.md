@@ -139,8 +139,108 @@ Auth pages use the compiled Inertia/Astryx bootstrap, with no Resource schema or
 Auth/protected/Panel boundaries restart the document through Inertia's version protocol. JSON
 Dialog/lookup requests still receive 401/419 and never replay a write. Password fields use native
 autocomplete, have no Inertia remember key and clear after submission; Laravel's standard secret
-field exclusions prevent password flash. Account settings, registration, MFA, email verification,
-remember-me and inline account creation are outside this API.
+field exclusions prevent password flash. Registration, MFA, remember-me and inline account
+creation are outside this API. Personal settings use the separate Account opt-in below.
+
+## Account Settings
+
+Account is opt-in and independent of package login. Return an Account definition from the Panel:
+
+```php
+use Laraloop\Accounts\Account;
+
+public function account(): ?Account
+{
+    return Account::make();
+}
+```
+
+This adds a translated Account link to the TopNav and a protected `/account` page in the Panel.
+The default profile contains required Name and Email (max 255, email unique except the current
+user); Password is a separate form. All reads and writes use the Panel guard's authenticated
+Eloquent user and the Panel Gate, never a submitted user ID. The `account` Resource slug is
+reserved only when Account is enabled. No User Resource is required, even in a Panel without
+Resources. The package adds no user table or migration.
+
+Extend `Account` to replace one form while keeping the other defaults:
+
+```php
+use Illuminate\Validation\Rule;
+use Laraloop\Accounts\Account;
+use Laraloop\Forms\{Form, FormContext};
+use Laraloop\Forms\Fields\Text;
+
+final class AppAccount extends Account
+{
+    public function profileForm(FormContext $context): Form
+    {
+        $user = $context->record ?? throw new \LogicException('Account requires a user.');
+
+        return Form::make()->maxWidth(640)->schema([
+            Text::make('name')->label(__('Name'))->rules(['required', 'max:255']),
+            Text::make('email')->label(__('Email'))->rules([
+                'required', 'email', 'max:255',
+                Rule::unique($user::class, 'email')->ignore($user),
+            ]),
+            Text::make('company')->label(__('Company'))->rules(['nullable', 'max:255']),
+        ]);
+    }
+
+    public function locales(): array
+    {
+        return ['en' => 'English', 'it' => 'Italiano'];
+    }
+}
+```
+
+Return `AppAccount::make()` from the Panel. The host owns `company` and nullable `locale` columns
+or equivalent model attributes. Form definitions receive an edit FormContext with user, Request
+and Panel; Resource and Relation are absent. Existing Fields, compatible extensions and layouts
+are reused. This does not enable Resource-dependent BelongsTo lookups or CRUD `Form::actions()`
+inside Account. There are no Account save hooks or a section registry.
+
+`profileForm(FormContext): Form`, `passwordForm(FormContext): Form` and
+`languageForm(FormContext): ?Form` are independent overrides. `locales(): array` defaults to `[]`:
+Language is absent and no locale attribute is read or written. A nonempty map enables the default
+required Select; an override must still provide its `locale` field. Inconsistent definitions fail
+as configuration errors. Only offered codes can be saved, even with a customized schema.
+The effective locale is an allowed user preference, otherwise `Panel::locale()`; invalid stored
+preferences are not rewritten on reads. The initial Select uses an allowed preference or offered
+Panel fallback, otherwise stays unselected. Other Panels apply the preference only if they offer it.
+
+Each form has its own PATCH endpoint (`/account/profile`, `/account/password`, `/account/language`),
+validation, Save button and success feedback. Layout and `maxWidth` remain configurable per Form;
+root Tabs belong to that Form's header. Saving Password or Language preserves unsaved Profile data
+and its errors. Language updates the shared catalog without remounting the forms.
+
+Profile validates and fills only declared participating Fields. For `MustVerifyEmail` users,
+changing `getEmailForVerification()` calls `markEmailAsUnverified()` as the save operation, then
+sends the native verification notification only after success. Unchanged email or users without
+that contract do not trigger verification. The host must supply its verification routes and mail
+services. Failed saves never produce success or dependent notification/token effects; later
+transport/broker errors follow Laravel, with no distributed rollback or automatic retry.
+
+Password always requires the current credential on the Panel guard, a new string satisfying
+Laravel `Password::defaults()`, and matching confirmation, even if its schema is replaced.
+Additional schema rules also apply. It saves only `Hash::make()` of the new password at the model's
+`getAuthPasswordName()` attribute; extra schema Fields are not filled into the model. After save,
+`CanResetPassword` users have their token deleted through the Panel's configured native Laravel
+password broker. Configure a broker matching the user provider even if package recovery is off.
+This is not a token reset and emits no `PasswordReset` event or additional device/session revocation.
+
+The ordinary Field catalog now includes `Laraloop\Forms\Fields\Password`:
+
+```php
+Password::make('current_password')->autocomplete('current-password');
+Password::make('password'); // new-password autocomplete by default
+```
+
+Password uses native Astryx TextInput, shared label/description/labelTooltip/validation metadata,
+and a structural string rule. It never reads the model attribute for presentation and always
+serializes an empty initial string, including explicit initial values. It does not hash on fill;
+a Resource use needs appropriate host persistence. Account's three standard password inputs start
+empty, clear after each submission (including validation failure), and are not flashed or remembered
+in frontend history/storage. Arbitrary custom secret fields are outside this guarantee.
 
 ## Multiline text and numbers
 

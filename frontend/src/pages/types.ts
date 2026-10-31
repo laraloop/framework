@@ -1,8 +1,9 @@
 import type { ActionData } from '../actions/types';
-export type PageProps = {
+export type PanelPageProps = {
   panel: {
     key: string;
     label: string;
+    account: { url: string } | null;
     logout: { url: string; csrfToken: string } | null;
     navigation: {
       key: string;
@@ -11,8 +12,11 @@ export type PageProps = {
       url: string;
     }[];
   };
-  resource: { key: string; label: string };
   localization: { locale: string; messages: Record<string, string> };
+};
+
+export type PageProps = PanelPageProps & {
+  resource: { key: string; label: string };
   links: { index: string; back?: { label: string; url: string } };
   actions: { header: ActionData[]; bulk: ActionData[] };
 };

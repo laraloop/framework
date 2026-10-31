@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Http;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laraloop\Panels\PanelRegistry;
@@ -22,7 +23,16 @@ final class ResolvePanel
         $locale = app()->getLocale();
         try {
             Auth::shouldUse($panel->guard());
-            app()->setLocale($panel->locale());
+            $effectiveLocale = $panel->locale();
+            $locales = $panel->account()?->locales() ?? [];
+            if ($locales !== []) {
+                $user = Auth::user();
+                $preferred = $user instanceof Model ? $user->getAttribute('locale') : null;
+                if (is_string($preferred) && array_key_exists($preferred, $locales)) {
+                    $effectiveLocale = $preferred;
+                }
+            }
+            app()->setLocale($effectiveLocale);
 
             return $next($request);
         } finally {

@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'account_panel' => 'Demo Account',
+    'custom_account_panel' => 'Demo Account personalizzato',
+    'account_personal' => 'Dati personali',
+    'account_work' => 'Lavoro',
+    'account_name' => 'Nome',
+    'account_email' => 'Email',
+    'account_company' => 'Azienda',
+    'account_company_description' => 'La tua organizzazione.',
+
     'authentication_panel' => 'Playground autenticazione',
     'primitive_posts' => 'Articoli · Campi base',
     'description' => 'Descrizione',

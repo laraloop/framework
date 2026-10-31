@@ -1,5 +1,6 @@
 import { LocalizationProvider } from '../localization/LocalizationProvider';
 import type { ReactNode } from 'react';
+import { AccountPage } from '../pages/AccountPage/AccountPage';
 import { AuthLayout } from '../layout/AuthLayout';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
@@ -24,6 +25,7 @@ export function createLaraloopApp(
   const runtime = createRuntime(options.configure);
   const theme = createTheme(options.theme);
   const pages = {
+    Account: AccountPage,
     'Auth/Login': LoginPage,
     'Auth/ForgotPassword': ForgotPasswordPage,
     'Auth/ResetPassword': ResetPasswordPage,

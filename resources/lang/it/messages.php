@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'account_name' => 'Nome',
+    'account_email' => 'Email',
+    'account_current_password' => 'Password attuale',
+    'account_new_password' => 'Nuova password',
+    'account_password_confirmation' => 'Conferma password',
+    'account_language' => 'Lingua',
+    'account_profile_saved' => 'Profilo salvato',
+    'account_password_saved' => 'Password cambiata',
+    'account_language_saved' => 'Lingua salvata',
+
     'auth_link_sent' => 'Se esiste un account idoneo, è stato inviato un link per reimpostare la password.',
     'auth_invalid_token' => 'Questo link di recupero non è valido o è scaduto. Richiedi un nuovo link.',
     'auth_password_reset' => 'La password è stata reimpostata. Ora puoi accedere.',

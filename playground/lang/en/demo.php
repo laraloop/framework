@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'account_panel' => 'Account demo',
+    'custom_account_panel' => 'Custom account demo',
+    'account_personal' => 'Personal details',
+    'account_work' => 'Work',
+    'account_name' => 'Name',
+    'account_email' => 'Email',
+    'account_company' => 'Company',
+    'account_company_description' => 'The organization you work with.',
+
     'authentication_panel' => 'Authentication Playground',
     'primitive_posts' => 'Primitive posts',
     'description' => 'Description',

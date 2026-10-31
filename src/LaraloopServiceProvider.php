@@ -12,6 +12,7 @@ use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laraloop\Http\AccountController;
 use Laraloop\Http\ActionExecuteController;
 use Laraloop\Http\ActionFormController;
 use Laraloop\Http\Auth\ForgotPasswordController;
@@ -98,6 +99,14 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_panel', $panel->key())
                             ->defaults('_laraloop_auth', true)
                             ->name("laraloop.{$panel->key()}.auth.{$operation}");
+                    }
+                }
+                if ($panel->account() !== null) {
+                    foreach ([['GET', '', 'show', 'show'], ['PATCH', '/profile', 'updateProfile', 'profile.update'], ['PATCH', '/password', 'updatePassword', 'password.update'], ['PATCH', '/language', 'updateLanguage', 'language.update']] as [$verb, $suffix, $action, $operation]) {
+                        Route::match([$verb], '/'.$panel->path().'/account'.$suffix, [AccountController::class, $action])
+                            ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
+                            ->defaults('_laraloop_panel', $panel->key())
+                            ->name("laraloop.{$panel->key()}.account.{$operation}");
                     }
                 }
                 foreach ($panels->resources($panel->key()) as $resource) {

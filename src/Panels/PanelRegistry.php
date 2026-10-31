@@ -32,6 +32,9 @@ final class PanelRegistry
             ...($panel->hasPasswordReset() ? ['forgot-password', 'reset-password'] : []),
         ];
         foreach ($panel->resources() as $resource) {
+            if ($panel->account() !== null && $resource->slug() === 'account') {
+                throw new InvalidArgumentException('Reserved Account path: account');
+            }
             if (in_array($resource->slug(), $reserved, true)) {
                 throw new InvalidArgumentException("Reserved authentication path: {$resource->slug()}");
             }

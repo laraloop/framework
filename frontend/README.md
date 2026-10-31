@@ -16,7 +16,9 @@ is not required. The core build uses `@stylexjs/unplugin` before React to compil
 Astryx/Neutral remain precompiled dependencies. Core overrides are appended to the public
 `style.css` after the existing reset/base/theme layers. Hosts import that file once.
 An extension author using `stylex.create()` in host sources still needs their own compiler.
-The runtime renders the generic Resource pages and an Astryx AppShell.
+The runtime renders the generic Resource pages and Account Settings in an Astryx AppShell.
+Account uses the shared Field registry (including Password) and three independent Inertia forms;
+its payload has Panel data without synthetic Resource properties.
 
 ## Local renderers
 

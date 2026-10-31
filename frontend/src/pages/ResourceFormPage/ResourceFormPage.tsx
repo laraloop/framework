@@ -14,7 +14,7 @@ import { ResourceLayout } from '../../layout/ResourceLayout';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
 import { ResourceRecordHeading } from '../../layout/ResourceRecordLayout/ResourceRecordHeading';
 import { useActions } from '../../actions/useActions';
-import type { FormData } from '../../forms/types';
+import type { FormData, FieldValue } from '../../forms/types';
 import type { PageProps } from '../types';
 type Props = PageProps & {
   form: FormData;
@@ -45,8 +45,7 @@ function FormInstance(page: Props) {
     tabsLabel: t('@laraloop.form.sections'),
     values: form.data,
     errors: form.errors,
-    onChange: (name: string, value: import('../../forms/types').FieldValue) =>
-      form.setData(name, value),
+    onChange: (name: string, value: FieldValue) => form.setData(name, value),
     processing: form.processing || actions.processing,
   };
   const title = `${page.operation === 'create' ? t('@laraloop.create') : t('@laraloop.edit')} · ${page.resource.label}`;

@@ -14,12 +14,13 @@ import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
 import { ColorModeMenu } from './ColorModeMenu';
 import { Link, usePage } from '@inertiajs/react';
-import type { PageProps } from '../../pages/types';
+import type { PageProps, PanelPageProps } from '../../pages/types';
 
 type Props = { children: ReactNode; theme: DefinedTheme };
 export function AppLayout({ children, theme }: Props) {
   const t = useTranslator();
-  const page = usePage<PageProps>().props;
+  const page = usePage<PanelPageProps & Partial<Pick<PageProps, 'resource'>>>()
+    .props;
   const { panel, resource } = page;
   const { mode, setMode } = usePanelColorMode(panel.key);
   const markScrollRegion = useCallback((root: HTMLDivElement | null) => {
@@ -39,6 +40,15 @@ export function AppLayout({ children, theme }: Props) {
             <TopNav
               endContent={
                 <HStack gap={2} vAlign="center">
+                  {panel.account && (
+                    <Button
+                      as={Link}
+                      href={panel.account.url}
+                      label={t('@laraloop.account.title')}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  )}
                   <ColorModeMenu mode={mode} onChange={setMode} />
                   {panel.logout && (
                     <form method="post" action={panel.logout.url}>
@@ -84,7 +94,7 @@ export function AppLayout({ children, theme }: Props) {
                   }
                   href={item.url}
                   as={Link}
-                  isSelected={item.key === resource.key}
+                  isSelected={item.key === resource?.key}
                 />
               ))}
             </SideNav>

@@ -5,6 +5,7 @@ import { TextareaField } from '../forms/fields/TextareaField';
 import { createRegistries } from './registry';
 import type { RegistryConfigurator } from './registry';
 import { BelongsToField } from '../forms/fields/BelongsToField';
+import { PasswordField } from '../forms/fields/PasswordField';
 import { TextField } from '../forms/fields/TextField';
 import { SelectField } from '../forms/fields/SelectField';
 import { DateField } from '../forms/fields/DateField';
@@ -21,6 +22,7 @@ export function createRuntime(
   const registry = createRegistries();
   registry.registerField('belongs-to', { form: BelongsToField });
   registry.registerField('text', { form: TextField });
+  registry.registerField('password', { form: PasswordField });
   registry.registerField('select', { form: SelectField });
   registry.registerField('date', { form: DateField });
   registry.registerField('checkbox', { form: CheckboxField });

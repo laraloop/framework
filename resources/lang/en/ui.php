@@ -1,6 +1,11 @@
 <?php
 
 return [
+    '@laraloop.account.title' => 'Account',
+    '@laraloop.account.profile' => 'Profile',
+    '@laraloop.account.password' => 'Password',
+    '@laraloop.account.language' => 'Language',
+
     '@laraloop.auth.login' => 'Sign in',
     '@laraloop.auth.login_description' => 'Sign in to your account.',
     '@laraloop.auth.email' => 'Email',
