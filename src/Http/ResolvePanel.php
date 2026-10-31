@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Laraloop\Http;
 
 use Closure;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Laraloop\Panels\PanelRegistry;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,17 +18,15 @@ final class ResolvePanel
     public function handle(Request $request, Closure $next): Response
     {
         $panel = $this->panels->get((string) $request->route('_laraloop_panel'));
-        Auth::shouldUse($panel->guard());
-        if (Auth::guard($panel->guard())->guest()) {
-            throw new AuthenticationException('Unauthenticated.', [$panel->guard()]);
-        }
+        $guard = Auth::getDefaultDriver();
         $locale = app()->getLocale();
-        app()->setLocale($panel->locale());
         try {
-            Gate::authorize('accessLaraloopPanel', $panel);
+            Auth::shouldUse($panel->guard());
+            app()->setLocale($panel->locale());
 
             return $next($request);
         } finally {
+            Auth::shouldUse($guard);
             app()->setLocale($locale);
         }
     }

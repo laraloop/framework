@@ -3,6 +3,7 @@ export type PageProps = {
   panel: {
     key: string;
     label: string;
+    logout: { url: string; csrfToken: string } | null;
     navigation: {
       key: string;
       label: string;

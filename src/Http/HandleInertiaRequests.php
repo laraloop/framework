@@ -14,7 +14,7 @@ final class HandleInertiaRequests extends Middleware
     public function version(Request $request): string
     {
         // A Panel change restarts the document/bootstrap through Inertia's version protocol.
-        return (string) $request->route('_laraloop_panel').':'.parent::version($request);
+        return (string) $request->route('_laraloop_panel').':'.($request->route('_laraloop_auth') ? 'auth' : 'resource').':'.parent::version($request);
     }
 
     /** @return array<string, mixed> */

@@ -8,8 +8,9 @@ import { ResourceFormDialog } from './pages/ResourceFormDialog';
 import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { app, database, environment } from './environment.mjs';
 type Fixtures = {
-  account: string;
+  account: string | null;
   seeder:
+    | 'AuthenticationSeeder'
     | 'FoundationSeeder'
     | 'TableQuerySeeder'
     | 'ResourceActionsSeeder'
@@ -69,6 +70,10 @@ export const test = base.extend<Fixtures>({
   ],
   page: async ({ page, account, seeded }, use) => {
     void seeded;
+    if (account === null) {
+      await use(page);
+      return;
+    }
     await page.goto('/login');
     await page
       .getByLabel('Email', { exact: true })

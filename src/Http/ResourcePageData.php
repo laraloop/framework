@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraloop\Http;
 
+use Laraloop\Auth\AuthUrls;
 use Laraloop\Localization\UiCatalog;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
@@ -17,6 +18,7 @@ final class ResourcePageData
         private readonly UiCatalog $catalog,
         private readonly ResourceAccess $access,
         private readonly ResourceContext $context,
+        private readonly AuthUrls $authUrls,
     ) {}
 
     /** @return array<string, mixed> */
@@ -34,8 +36,10 @@ final class ResourcePageData
             }
         }
 
+        $logout = $this->authUrls->logout($panel);
+
         return [
-            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'navigation' => $navigation],
+            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'navigation' => $navigation, 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
             'resource' => ['key' => $config->key(), 'label' => $config->resource->label()],
             'localization' => $this->catalog->data(),
         ];

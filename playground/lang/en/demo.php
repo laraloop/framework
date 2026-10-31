@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'authentication_panel' => 'Authentication Playground',
     'primitive_posts' => 'Primitive posts',
     'description' => 'Description',
     'quantity' => 'Quantity',

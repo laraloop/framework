@@ -4,7 +4,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from '@astryxdesign/core';
-import type { PanelColorMode } from './usePanelColorMode';
+import type { PanelColorMode } from '../usePanelColorMode';
 
 export function ColorModeMenu({
   mode,

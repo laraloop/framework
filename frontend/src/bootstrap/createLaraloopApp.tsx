@@ -1,5 +1,9 @@
 import { LocalizationProvider } from '../localization/LocalizationProvider';
 import type { ReactNode } from 'react';
+import { AuthLayout } from '../layout/AuthLayout';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { AppLayout } from '../layout/AppLayout/AppLayout';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
@@ -20,6 +24,9 @@ export function createLaraloopApp(
   const runtime = createRuntime(options.configure);
   const theme = createTheme(options.theme);
   const pages = {
+    'Auth/Login': LoginPage,
+    'Auth/ForgotPassword': ForgotPasswordPage,
+    'Auth/ResetPassword': ResetPasswordPage,
     ResourceIndex: ResourceIndexPage,
     ResourceForm: ResourceFormPage,
     ResourceDetail: ResourceDetailPage,
@@ -28,10 +35,11 @@ export function createLaraloopApp(
   return createInertiaApp({
     resolve(name) {
       if (!(name in pages)) throw new Error(`Unknown Laraloop page: ${name}`);
+      const Layout = name.startsWith('Auth/') ? AuthLayout : AppLayout;
       return Object.assign(pages[name as keyof typeof pages], {
         layout: (page: ReactNode) => (
           <LocalizationProvider>
-            <AppLayout theme={theme}>{page}</AppLayout>
+            <Layout theme={theme}>{page}</Layout>
           </LocalizationProvider>
         ),
       });

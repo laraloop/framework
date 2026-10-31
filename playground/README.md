@@ -74,6 +74,35 @@ All seeded accounts below use the synthetic password `password`:
 
 The manual preview uses compiled assets with Vite stopped. Rebuild with `pnpm build` after changes.
 
+## Panel authentication demo
+
+The package login examples are `/auth/login` (English) and `/auth-it/login` (Italian), with
+`/auth/posts` and `/auth-it/posts` as their explicit homes. They share the existing `web`
+guard and Laravel password broker, reuse PostResource with its owner query, and retain
+`/admin` and `/localization` on the host login. The shell's Sign out / Esci button submits
+an ordinary POST; the host login also displays the standard recovery `status` flash.
+See the [package authentication guide](../../packages/laraloop/README.md#panel-authentication).
+
+For qualification, use the isolated environment from `tests/browser/environment.mjs`, whose
+mailer is `array`: no external mail is sent. With ports checked and after the CLI/HTTP isolation
+checks below, `foundation:database --reset --seeder=AuthenticationSeeder` prepares the shared
+Foundation data plus one hashed reset token for `editor@example.test`. This seeder refuses to
+run outside the verified browser database. Do not use it on the manual database.
+
+Start the isolated server from the repository root with `node tests/browser/server.mjs`.
+The login URLs then use `http://127.0.0.1:8011`. The fixture reset URL is
+`/auth-it/reset-password/authentication-demo-token?email=editor%40example.test` (also available
+under `/auth`). It is subject to the broker's normal expiry and single use; a real link request
+for that account can replace it. It exists only for UI exploration. Tests with Notification fake
+qualify real broker issuance and links; the browser fixture does not demonstrate email delivery.
+
+The ordinary seeded password is `password`. Recovery/reset does not automatically sign in.
+After editing credentials or consuming the token in the isolated demo, prepare the fixture again
+only when the database is not being used for a review. The live review state is recorded in the
+spec report; process restart alone must not reset it. No new migration or manual seeding is
+needed for the authentication feature. The app User now uses Laravel Notifiable, and the Italian
+validation catalog includes the fixed authentication forms' rules.
+
 ## Primitive posts: multiline text and numbers
 
 `PrimitivePostResource` extends PostResource and is registered in the English and Italian

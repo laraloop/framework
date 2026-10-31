@@ -1,6 +1,21 @@
 <?php
 
 return [
+    '@laraloop.auth.login' => 'Sign in',
+    '@laraloop.auth.login_description' => 'Sign in to your account.',
+    '@laraloop.auth.email' => 'Email',
+    '@laraloop.auth.password' => 'Password',
+    '@laraloop.auth.forgot_password' => 'Forgot password?',
+    '@laraloop.auth.forgot_description' => 'Enter your email to request a password reset link.',
+    '@laraloop.auth.send_link' => 'Send reset link',
+    '@laraloop.auth.back_login' => 'Back to sign in',
+    '@laraloop.auth.reset_password' => 'Reset password',
+    '@laraloop.auth.reset_description' => 'Choose a new password for your account.',
+    '@laraloop.auth.new_password' => 'New password',
+    '@laraloop.auth.confirm_password' => 'Confirm password',
+    '@laraloop.auth.request_new_link' => 'Request a new link',
+    '@laraloop.auth.logout' => 'Sign out',
+
     '@laraloop.record_navigation' => 'Record navigation',
     '@laraloop.relation.empty' => 'No related records',
     '@laraloop.relation.empty_description' => 'There are no records in this relation.',

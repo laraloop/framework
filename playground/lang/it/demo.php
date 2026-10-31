@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'authentication_panel' => 'Playground autenticazione',
     'primitive_posts' => 'Articoli · Campi base',
     'description' => 'Descrizione',
     'quantity' => 'Quantità',

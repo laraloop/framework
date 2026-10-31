@@ -25,6 +25,11 @@ class AdminPanel extends Panel
 
     protected static string $path = 'admin';
 
+    public function logoutUrl(): ?string
+    {
+        return route('logout');
+    }
+
     public function label(): string
     {
         return 'Laraloop Playground';

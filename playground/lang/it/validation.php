@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'email' => 'Il campo :attribute deve essere un indirizzo email valido.',
+    'confirmed' => 'La conferma del campo :attribute non corrisponde.',
     'required' => 'Il campo :attribute è obbligatorio.',
     'string' => 'Il campo :attribute deve essere una stringa.',
     'boolean' => 'Il campo :attribute deve essere vero o falso.',
@@ -9,7 +11,7 @@ return [
     'in' => 'Il valore selezionato per :attribute non è valido.',
     'numeric' => 'Il campo :attribute deve essere un numero.',
     'integer' => 'Il campo :attribute deve essere un intero.',
-    'min' => ['numeric' => 'Il campo :attribute deve essere almeno :min.'],
+    'min' => ['numeric' => 'Il campo :attribute deve essere almeno :min.', 'string' => 'Il campo :attribute deve contenere almeno :min caratteri.'],
     'max' => ['numeric' => 'Il campo :attribute non può superare :max.', 'string' => 'Il campo :attribute non può superare :max caratteri.'],
     'attributes' => [],
 ];

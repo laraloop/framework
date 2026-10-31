@@ -1,6 +1,21 @@
 <?php
 
 return [
+    '@laraloop.auth.login' => 'Accedi',
+    '@laraloop.auth.login_description' => 'Accedi al tuo account.',
+    '@laraloop.auth.email' => 'Email',
+    '@laraloop.auth.password' => 'Password',
+    '@laraloop.auth.forgot_password' => 'Password dimenticata?',
+    '@laraloop.auth.forgot_description' => 'Inserisci la tua email per richiedere il link di recupero.',
+    '@laraloop.auth.send_link' => 'Invia link di recupero',
+    '@laraloop.auth.back_login' => 'Torna al login',
+    '@laraloop.auth.reset_password' => 'Reimposta password',
+    '@laraloop.auth.reset_description' => 'Scegli una nuova password per il tuo account.',
+    '@laraloop.auth.new_password' => 'Nuova password',
+    '@laraloop.auth.confirm_password' => 'Conferma password',
+    '@laraloop.auth.request_new_link' => 'Richiedi un nuovo link',
+    '@laraloop.auth.logout' => 'Esci',
+
     '@laraloop.record_navigation' => 'Navigazione del record',
     '@laraloop.relation.empty' => 'Nessun record correlato',
     '@laraloop.relation.empty_description' => 'Non ci sono record in questa relazione.',

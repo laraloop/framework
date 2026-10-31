@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'auth_link_sent' => 'Se esiste un account idoneo, è stato inviato un link per reimpostare la password.',
+    'auth_invalid_token' => 'Questo link di recupero non è valido o è scaduto. Richiedi un nuovo link.',
+    'auth_password_reset' => 'La password è stata reimpostata. Ora puoi accedere.',
+    'auth_mail_subject' => 'Reimposta la tua password',
+    'auth_mail_greeting' => 'Ciao!',
+    'auth_mail_intro' => 'Abbiamo ricevuto una richiesta di reimpostazione della password per il tuo account.',
+    'auth_mail_action' => 'Reimposta password',
+    'auth_mail_expiry' => 'Questo link di recupero scade tra :minutes minuti.',
+    'auth_mail_ignore' => 'Se non hai richiesto la reimpostazione della password, non occorre fare altro.',
+    'auth_mail_salutation' => 'Saluti, :name',
+
+    'auth_credentials' => 'Le credenziali non corrispondono ai nostri dati.',
+    'auth_throttled' => 'Troppi tentativi. Riprova tra :seconds secondi.',
+
     'delete_permanently' => 'Elimina definitivamente',
     'force_delete_confirmation' => 'Eliminare definitivamente i record selezionati? Questa operazione è irreversibile.',
     'search' => 'Cerca',

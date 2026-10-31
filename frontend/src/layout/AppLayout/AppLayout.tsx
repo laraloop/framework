@@ -1,6 +1,8 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useCallback, type ReactNode } from 'react';
 import {
+  Button,
+  HStack,
   AppShell,
   TopNav,
   Text,
@@ -9,7 +11,7 @@ import {
 } from '@astryxdesign/core';
 import { Theme, type DefinedTheme } from '@astryxdesign/core/theme';
 import { LayerProvider } from '@astryxdesign/core';
-import { usePanelColorMode } from './usePanelColorMode';
+import { usePanelColorMode } from '../usePanelColorMode';
 import { ColorModeMenu } from './ColorModeMenu';
 import { Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '../../pages/types';
@@ -35,7 +37,26 @@ export function AppLayout({ children, theme }: Props) {
           contentPadding={0}
           topNav={
             <TopNav
-              endContent={<ColorModeMenu mode={mode} onChange={setMode} />}
+              endContent={
+                <HStack gap={2} vAlign="center">
+                  <ColorModeMenu mode={mode} onChange={setMode} />
+                  {panel.logout && (
+                    <form method="post" action={panel.logout.url}>
+                      <input
+                        type="hidden"
+                        name="_token"
+                        value={panel.logout.csrfToken}
+                      />
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="sm"
+                        label={t('@laraloop.auth.logout')}
+                      />
+                    </form>
+                  )}
+                </HStack>
+              }
               label={panel.label}
               heading={<Text weight="semibold">{panel.label}</Text>}
             />

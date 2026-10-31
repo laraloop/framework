@@ -266,3 +266,12 @@ application layout. Core components and extensions use `useTranslator` from
 Messages are configured in PHP, not in the frontend registry. See the
 [localization guide](../README.md#localization) for catalog shape, overrides and fallback.
 The distributed bundle includes the native Italian catalog through Astryx's public locale export.
+
+## Authentication pages
+
+`createLaraloopApp()` also resolves `Auth/Login`, `Auth/ForgotPassword` and `Auth/ResetPassword`.
+They use a guest AuthLayout with native Center/Card/stacks, the same Theme/color-mode preference
+and LocalizationProvider, without AppShell, navigation or Resource props. No new bootstrap option,
+public renderer or host compiler is required. Their fixed forms use Inertia `useForm`; the shell
+logout is a normal CSRF POST so host authentication can return a non-Inertia document.
+See [Panel authentication](../README.md#panel-authentication) for the PHP opt-in and session boundary.

@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'panel-authentication.spec.ts',
     'textarea-number.spec.ts',
     'core-localization.spec.ts',
     'foundation.spec.ts',

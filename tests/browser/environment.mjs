@@ -21,6 +21,7 @@ export const environment = {
   SESSION_COOKIE: 'laraloop_browser',
   CACHE_STORE: 'database',
   QUEUE_CONNECTION: 'sync',
+  MAIL_MAILER: 'array',
   BCRYPT_ROUNDS: '4',
   APP_CONFIG_CACHE: resolve(app, 'storage/framework/testing/config.php'),
   APP_ROUTES_CACHE: resolve(app, 'storage/framework/testing/routes.php'),

@@ -6,7 +6,7 @@ import type { PageProps } from '../pages/types';
 
 /** Adapts the current Inertia page to Astryx's shared localization runtime. */
 export function LocalizationProvider({ children }: { children: ReactNode }) {
-  const { localization } = usePage<PageProps>().props;
+  const { localization } = usePage<Pick<PageProps, 'localization'>>().props;
   const { locale, messages } = localization;
   useEffect(() => {
     document.documentElement.lang = locale;

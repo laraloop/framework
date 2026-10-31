@@ -27,7 +27,14 @@ final class PanelRegistry
         }
         $resources = [];
         $slugs = [];
+        $reserved = [
+            ...($panel->hasLogin() ? ['login', 'logout'] : []),
+            ...($panel->hasPasswordReset() ? ['forgot-password', 'reset-password'] : []),
+        ];
         foreach ($panel->resources() as $resource) {
+            if (in_array($resource->slug(), $reserved, true)) {
+                throw new InvalidArgumentException("Reserved authentication path: {$resource->slug()}");
+            }
             if (isset($resources[$resource->key()]) || in_array($resource->slug(), $slugs, true)) {
                 throw new InvalidArgumentException("Duplicate resource registration or path: {$resource->key()}");
             }

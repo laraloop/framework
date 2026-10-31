@@ -16,6 +16,42 @@ abstract class Panel
 
     protected static string $guard = 'web';
 
+    protected static bool $login = false;
+
+    protected static bool $passwordReset = false;
+
+    protected static ?string $passwordBroker = null;
+
+    public function hasLogin(): bool
+    {
+        return static::$login;
+    }
+
+    public function hasPasswordReset(): bool
+    {
+        return static::$passwordReset;
+    }
+
+    public function passwordBroker(): string
+    {
+        return static::$passwordBroker ?? (string) config('auth.defaults.passwords');
+    }
+
+    public function homeUrl(): string
+    {
+        throw new \LogicException('Define homeUrl() when enabling Panel login.');
+    }
+
+    public function loginUrl(): ?string
+    {
+        return null;
+    }
+
+    public function logoutUrl(): ?string
+    {
+        return null;
+    }
+
     public static function make(): static
     {
         return new static;

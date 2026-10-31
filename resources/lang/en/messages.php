@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'auth_link_sent' => 'If an eligible account exists, a password reset link has been sent.',
+    'auth_invalid_token' => 'This password reset link is invalid or expired. Request a new link.',
+    'auth_password_reset' => 'Your password has been reset. You can now sign in.',
+    'auth_mail_subject' => 'Reset your password',
+    'auth_mail_greeting' => 'Hello!',
+    'auth_mail_intro' => 'We received a password reset request for your account.',
+    'auth_mail_action' => 'Reset password',
+    'auth_mail_expiry' => 'This password reset link expires in :minutes minutes.',
+    'auth_mail_ignore' => 'If you did not request a password reset, no further action is required.',
+    'auth_mail_salutation' => 'Regards, :name',
+
+    'auth_credentials' => 'These credentials do not match our records.',
+    'auth_throttled' => 'Too many attempts. Please try again in :seconds seconds.',
+
     'delete_permanently' => 'Delete permanently',
     'force_delete_confirmation' => 'Permanently delete the selected records? This cannot be undone.',
     'search' => 'Search',
