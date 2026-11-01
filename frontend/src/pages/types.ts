@@ -1,6 +1,7 @@
 import type { ActionData } from '../actions/types';
 export type PanelPageProps = {
   panel: {
+    activeNavigationKey: string | null;
     key: string;
     label: string;
     account: { url: string } | null;

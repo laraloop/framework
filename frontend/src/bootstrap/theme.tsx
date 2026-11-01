@@ -1,6 +1,7 @@
 import { defineTheme, type DefineThemeInput } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import {
+  LayoutDashboard,
   Plus,
   Eye,
   Pencil,
@@ -18,6 +19,7 @@ export function createTheme(theme?: LaraloopTheme) {
     name: 'laraloop',
     extends: neutralTheme,
     icons: {
+      'laraloop:dashboard': <LayoutDashboard />,
       'laraloop:list-checks': <ListChecks />,
       'laraloop:bulk': <Zap />,
       'laraloop:advanced-search': <SlidersHorizontal />,

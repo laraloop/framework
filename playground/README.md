@@ -707,3 +707,27 @@ Use the isolated browser scenario `RelatedTablesSeeder` for the full demo. The r
 Playwright fixture verifies CLI/HTTP database identity before reset; never reset the manual
 database for this scenario. Account `editor@example.test` / `password` is supplied by the
 existing isolated seeder. Tests: `pnpm test:browser -- core-localization.spec.ts`.
+
+## Dashboard demo
+
+The isolated 027 demo exposes:
+
+- English: `http://127.0.0.1:8011/dashboard-demo/dashboard`
+- Italian: `http://127.0.0.1:8011/dashboard-it/dashboard`
+
+Sign in with the synthetic Foundation editor `editor@example.test` / `password`. Each Panel
+has its own login route; an existing host session also works. The sidebar links Dashboard
+and Posts, and Account is in the TopNav. DashboardPanel explicitly selects Dashboard as home.
+
+DashboardWidgetsSeeder reuses Foundation users/posts and assigns relative dates, quantities
+and ratings. Editor counts are 10/18/24 for 14/30/90 days, with quantity sums 20/44/68; another
+user's post stays excluded. Examples cover all Counter appearances, a reusable class with
+independent periods, a custom CounterResult, missing ratings, Goal over 100% and the local
+PublishingSummary Widget. These values remain reproducible when the fixture is regenerated.
+
+The browser fixture verifies CLI/HTTP environment, real SQLite path and uncached config before
+`foundation:database --reset --seeder=DashboardWidgetsSeeder`. It uses only
+`storage/framework/testing/browser.sqlite` with `tests/browser/environment.mjs`; never run the
+reset against the manual database or change `.env` to make the demo work. The dedicated server
+is `node tests/browser/server.mjs` from the repository root, when port 8011 is free. Reuse an
+already running demo. The final spec report records qualification and the delivered preview.

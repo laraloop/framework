@@ -1380,3 +1380,87 @@ Precedence is explicit:
    Italian text.
 
 See the Playground's `/localization/posts` alongside `/admin/posts` for a working example.
+
+## Dashboard and widgets
+
+A Panel can implement `dashboard(): ?Laraloop\Dashboards\Dashboard`; the default is `null`.
+The optional page is available at `/{panel}/dashboard` and appears first in navigation.
+`dashboard` is reserved as a Resource slug only for Panels that enable it. The Panel's
+`homeUrl()` remains unchanged unless the host overrides it explicitly.
+
+```php
+use App\Models\Post;
+use Laraloop\Dashboards\Dashboard;
+use Laraloop\Layouts\Grid;
+use Laraloop\Widgets\{Counter, CounterResult, Goal, WidgetContext};
+
+public function dashboard(): ?Dashboard
+{
+    $mine = fn (WidgetContext $context) => Post::query()
+        ->where('user_id', $context->request->user()->getAuthIdentifier());
+
+    return Dashboard::make()->schema([
+        Grid::make()->columns(['minWidth' => 280, 'max' => 3])->schema([
+            Counter::make('my-posts')->label(__('My posts'))
+                ->count($mine)->periods([14, 30, 90], default: 30)
+                ->compare(higherIsBetter: true)->sparkline(),
+            Goal::make('quantity')->label(__('Quantity goal'))
+                ->sum($mine, 'quantity')->target(100)->periods([14, 30]),
+            Counter::make('custom')->label(__('Custom result'))
+                ->data(fn (WidgetContext $context) => CounterResult::make(12)
+                    ->compareTo(10)->sparkline([2, null, 4, 12])),
+        ]),
+    ]);
+}
+```
+
+Widget names contain letters, digits, hyphens or underscores and are unique across the
+whole Dashboard. Only Widget and nested Grid nodes belong in this schema. An empty schema
+is valid. `label()`, `description()` and `authorize('ability')` are shared by all Widgets.
+The Panel guard/access middleware and the additional Widget Gate run before any data,
+query, target or formatter callback. Denied Widgets and empty Grid branches are omitted;
+a direct denied read returns 403, an unknown Widget 404.
+
+Counter and Goal accept `value(number|Closure)`, `count(builder|Closure, column: '*',
+dateColumn: 'created_at')`, or `sum/avg/min/max(builder|Closure, column, dateColumn)`.
+Numeric strings are normalized using NumberValue; zero is a value, null is absence, and
+non-finite or invalid values fail. The last source setter wins. `formatUsing(fn ($number,
+WidgetContext $context): string => ...)` formats non-null values and Goal targets; defaults
+follow the effective Panel locale. Counter `appearance()` accepts `standard`, `compact`,
+or `value-first`. Goal requires `target(number|Closure)`, unless `data()` returns a complete
+`GoalResult::make($value, $target)`; combining both is an error.
+
+For reuse, extend Counter or Goal and configure defaults in `protected setUp(): void`.
+Each `make('unique-name')` creates an independent instance; fluent setters override defaults.
+For a custom calculation use `data()` returning CounterResult or GoalResult. Automatic
+`compare()`/`sparkline()` require an aggregate plus configured periods; they cannot infer
+history from `value()` or `data()`. `CounterResult::compareTo()` and `sparkline()` provide
+those values explicitly for custom results. A previous zero leaves the percentage absent;
+Goal 120/100 remains 120%, with only the native progress fill clamped.
+
+Periods are a non-empty list of distinct positive integers, with the first option as default
+unless explicitly selected. One period shows context without a menu. Each Widget changes
+its period through its own JSON GET; errors retain the confirmed data and period. There is
+no persistence, polling or dashboard-wide period state.
+
+**Time and query convention:** one immutable `now` per request in `app.timezone`; N calendar
+days include today up to `now`, exclusively. The preceding N days end at the current start.
+`WidgetContext` exposes request, Panel, now and nullable WidgetPeriod; the latter exposes
+days, start/end, previousStart/previousEnd and timezone. Midnight bounds use date strings,
+including for DATE columns. Datetime storage must follow the application's/connection's
+calendar convention (normally UTC). No automatic UTC-storage/local-calendar conversion is
+performed; use `data()` when storage conventions differ.
+
+Helpers resolve lazy builders once and read copies with scopes, joins and host conditions
+preserved. Group OR conditions yourself. Grouping, having, unions, distinct, limit and offset
+are rejected, including when added by scopes; use `data()` for these sources. Columns must
+be real columns, optionally qualified, rather than select aliases. A full Counter uses at
+most three aggregate reads, with one grouped query for the daily series. Missing days use
+zero for count/sum and null for avg/min/max; averages use all records, not averages of days.
+SQLite is qualified. Daily SQL expressions are provided for MySQL/MariaDB/PostgreSQL and
+SQL Server, but those drivers have not been integration-tested in this delivery.
+
+For a new UI family, extend Widget, implement `type()` and protected `resolveData(WidgetContext):
+array`, and register its renderer as described in the [frontend guide](frontend/README.md#widgets).
+See the [DashboardPanel](../../apps/playground/app/Laraloop/DashboardPanel.php) and
+[local Widgets](../../apps/playground/app/Laraloop/Widgets/) for runnable examples.

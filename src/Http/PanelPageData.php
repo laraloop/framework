@@ -21,9 +21,12 @@ final class PanelPageData
     ) {}
 
     /** @return array<string, mixed> */
-    public function forPanel(Panel $panel): array
+    public function forPanel(Panel $panel, ?string $activeNavigationKey = null): array
     {
         $navigation = [];
+        if (($dashboard = $panel->dashboard()) !== null) {
+            $navigation[] = ['key' => 'laraloop:page:dashboard', 'label' => $dashboard->getLabel(), 'icon' => 'laraloop:dashboard', 'url' => route('laraloop.'.$panel->key().'.dashboard.show', absolute: false)];
+        }
         foreach ($this->panels->resources($panel->key()) as $item) {
             if ($this->access->allows('viewAny', $item->resource->model())) {
                 $navigation[] = [
@@ -38,7 +41,7 @@ final class PanelPageData
         $logout = $this->authUrls->logout($panel);
 
         return [
-            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'navigation' => $navigation, 'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.show", absolute: false)], 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
+            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'activeNavigationKey' => $activeNavigationKey, 'navigation' => $navigation, 'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.show", absolute: false)], 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
             'localization' => $this->catalog->data(),
         ];
     }

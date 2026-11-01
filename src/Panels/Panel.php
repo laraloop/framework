@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraloop\Panels;
 
 use Laraloop\Accounts\Account;
+use Laraloop\Dashboards\Dashboard;
 use Laraloop\Resources\ResourceConfiguration;
 
 abstract class Panel
@@ -22,6 +23,11 @@ abstract class Panel
     protected static bool $passwordReset = false;
 
     protected static ?string $passwordBroker = null;
+
+    public function dashboard(): ?Dashboard
+    {
+        return null;
+    }
 
     public function account(): ?Account
     {

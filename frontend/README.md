@@ -277,3 +277,61 @@ and LocalizationProvider, without AppShell, navigation or Resource props. No new
 public renderer or host compiler is required. Their fixed forms use Inertia `useForm`; the shell
 logout is a normal CSRF POST so host authentication can return a non-Inertia document.
 See [Panel authentication](../README.md#panel-authentication) for the PHP opt-in and session boundary.
+
+## Widgets
+
+Dashboard is a built-in Inertia page with the same persistent AppShell. Its PHP configuration
+supplies initial data; each Widget uses Inertia `useHttp` only when its period changes.
+A successful read replaces the whole payload, while failures retain confirmed values and
+show a local translated message. Pending selectors are disabled and unmount cancels the read.
+No host client, cache or chart setup is required. Recharts 3.9.2 and react-is 19.3.1 are normal
+core dependencies; Recharts remains an external ESM import until the host bundles it.
+
+A local Widget uses the same per-app registry as Counter and Goal:
+
+```tsx
+import {
+  createLaraloopApp,
+  WidgetCard,
+  type WidgetRendererProps,
+} from '@laraloop/core';
+import '@laraloop/core/style.css';
+
+function Summary({
+  widget,
+  periodControl,
+  isLoading,
+  error,
+}: WidgetRendererProps<{ text: string }>) {
+  return (
+    <WidgetCard
+      heading={widget.label}
+      description={widget.description}
+      actions={periodControl}
+      isLoading={isLoading}
+      error={error}
+    >
+      {widget.data.text}
+    </WidgetCard>
+  );
+}
+
+void createLaraloopApp({
+  configure({ registerWidget }) {
+    registerWidget('app:summary', { content: Summary });
+  },
+});
+```
+
+`registerWidget<TData, TProps>` accepts `WidgetRendererProps<TData, TProps>`; duplicate and
+missing types fail explicitly. `WidgetData` carries key, type, label, description, props,
+period options/selection, periodLabel, reloadUrl and data. Server-formatted text is separate
+from numeric values used for progress and sparkline. The public CounterData, CounterProps,
+GoalData, DashboardNode and DashboardPageProps types describe the built-in families/page.
+
+`WidgetCard` exports heading, accessible fallback label, description, actions, children,
+footer, isLoading and error. It owns a single Astryx Card; do not wrap it in another Card.
+The Dashboard owns Grid placement. An extension renders its periodControl, loading and errors
+and follows the same accessibility contract; it does not add a branch to DashboardPage.
+Counter preserves null gaps in its Recharts line and exposes a text description; Goal clamps
+only the native bar. Values, period options and comparison text are already localized by PHP.

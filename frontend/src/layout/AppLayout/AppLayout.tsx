@@ -14,14 +14,12 @@ import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
 import { ColorModeMenu } from './ColorModeMenu';
 import { Link, usePage } from '@inertiajs/react';
-import type { PageProps, PanelPageProps } from '../../pages/types';
+import type { PanelPageProps } from '../../pages/types';
 
 type Props = { children: ReactNode; theme: DefinedTheme };
 export function AppLayout({ children, theme }: Props) {
   const t = useTranslator();
-  const page = usePage<PanelPageProps & Partial<Pick<PageProps, 'resource'>>>()
-    .props;
-  const { panel, resource } = page;
+  const { panel } = usePage<PanelPageProps>().props;
   const { mode, setMode } = usePanelColorMode(panel.key);
   const markScrollRegion = useCallback((root: HTMLDivElement | null) => {
     const main = root?.querySelector('[role="main"]');
@@ -94,7 +92,7 @@ export function AppLayout({ children, theme }: Props) {
                   }
                   href={item.url}
                   as={Link}
-                  isSelected={item.key === resource?.key}
+                  isSelected={item.key === panel.activeNavigationKey}
                 />
               ))}
             </SideNav>

@@ -32,3 +32,15 @@ export type {
   ActionFormData,
   BulkSelection,
 } from './actions/types';
+
+export { WidgetCard } from './widgets/WidgetCard';
+export type { WidgetCardProps } from './widgets/WidgetCard';
+export type {
+  WidgetData,
+  WidgetRendererProps,
+  CounterData,
+  CounterProps,
+  GoalData,
+  DashboardNode,
+  DashboardPageProps,
+} from './widgets/types';

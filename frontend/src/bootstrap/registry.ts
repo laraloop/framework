@@ -1,3 +1,4 @@
+import type { WidgetRendererProps } from '../widgets/types';
 import type { FilterRegistration } from '../filters/types';
 import type { ComponentType } from 'react';
 import type { FieldRendererProps } from '../forms/types';
@@ -22,11 +23,22 @@ function registry<T>(surface: string) {
   };
 }
 export function createRegistries() {
+  const widgets = registry<ComponentType<WidgetRendererProps>>('widget');
   const filters = registry<FilterRegistration>('filter');
   const fields = registry<ComponentType<FieldRendererProps>>('field');
   const columns = registry<ComponentType<CellProps>>('column');
   const entries = registry<ComponentType<EntryRendererProps>>('entry');
   return {
+    registerWidget<TData, TProps>(
+      type: string,
+      renderer: { content: ComponentType<WidgetRendererProps<TData, TProps>> },
+    ) {
+      widgets.register(
+        type,
+        renderer.content as unknown as ComponentType<WidgetRendererProps>,
+      );
+    },
+    widget: widgets.resolve,
     registerFilter<TProps>(
       type: string,
       registration: FilterRegistration<TProps>,
@@ -71,5 +83,9 @@ export function createRegistries() {
 export type Registries = ReturnType<typeof createRegistries>;
 export type RegistryConfigurator = Pick<
   Registries,
-  'registerField' | 'registerColumn' | 'registerEntry' | 'registerFilter'
+  | 'registerField'
+  | 'registerColumn'
+  | 'registerEntry'
+  | 'registerFilter'
+  | 'registerWidget'
 >;

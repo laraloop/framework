@@ -16,6 +16,8 @@ import { BooleanCell } from '../tables/columns/BooleanCell';
 import { TextEntryContent } from '../details/entries/TextEntryContent';
 import { DateEntryContent } from '../details/entries/DateEntryContent';
 import { BooleanEntryContent } from '../details/entries/BooleanEntryContent';
+import { CounterWidget } from '../widgets/CounterWidget';
+import { GoalWidget } from '../widgets/GoalWidget';
 export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
@@ -36,6 +38,8 @@ export function createRuntime(
   registry.registerField('number', { form: NumberField });
   registry.registerColumn('number', { cell: NumberCell });
   registry.registerEntry('number', { content: NumberEntryContent });
+  registry.registerWidget('counter', { content: CounterWidget });
+  registry.registerWidget('goal', { content: GoalWidget });
   configure?.(registry);
   return registry;
 }

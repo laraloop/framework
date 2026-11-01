@@ -1,6 +1,20 @@
 <?php
 
 return [
+    '@laraloop.widget.empty' => 'Nessun widget disponibile',
+    '@laraloop.widget.no_value' => 'Nessun dato',
+    '@laraloop.widget.no_comparison' => 'Confronto non disponibile',
+    '@laraloop.widget.no_progress' => 'Progresso non disponibile',
+    '@laraloop.widget.target' => 'Obiettivo: {value}',
+    '@laraloop.widget.load_failed' => 'Impossibile caricare questo widget.',
+    '@laraloop.widget.loading' => 'Caricamento…',
+    '@laraloop.widget.up' => 'Aumento',
+    '@laraloop.widget.down' => 'Diminuzione',
+    '@laraloop.widget.flat' => 'Invariato',
+    '@laraloop.widget.favorable' => 'Favorevole',
+    '@laraloop.widget.unfavorable' => 'Sfavorevole',
+    '@laraloop.widget.neutral' => 'Neutro',
+
     '@laraloop.account.title' => 'Account',
     '@laraloop.account.profile' => 'Profilo',
     '@laraloop.account.password' => 'Password',

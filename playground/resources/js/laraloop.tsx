@@ -1,3 +1,4 @@
+import { PublishingSummaryWidget } from './extensions/PublishingSummaryWidget';
 import { Newspaper, Send, Undo2 } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
 import '@laraloop/core/style.css';
@@ -16,7 +17,10 @@ void createLaraloopApp({
       'app:posts': <Newspaper />,
     },
   },
-  configure({ registerField, registerFilter, registerEntry }) {
+  configure({ registerField, registerFilter, registerEntry, registerWidget }) {
+    registerWidget('app:publishing-summary', {
+      content: PublishingSummaryWidget,
+    });
     registerFilter<SegmentedSelectOptions>('app:segmented-select', {
       Editor: SegmentedSelectEditor,
       getString: (value, props) =>

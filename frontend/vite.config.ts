@@ -15,7 +15,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: (id) =>
-        /^(react|react-dom|@inertiajs\/react|@astryxdesign\/core|@astryxdesign\/theme-neutral|@stylexjs\/stylex)(\/|$)/.test(
+        /^(recharts|react-is|react|react-dom|@inertiajs\/react|@astryxdesign\/core|@astryxdesign\/theme-neutral|@stylexjs\/stylex)(\/|$)/.test(
           id,
         ),
     },

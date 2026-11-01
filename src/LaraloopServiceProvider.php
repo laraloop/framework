@@ -20,6 +20,7 @@ use Laraloop\Http\Auth\RedirectAuthenticated;
 use Laraloop\Http\Auth\ResetPasswordController;
 use Laraloop\Http\Auth\SessionController;
 use Laraloop\Http\AuthorizePanel;
+use Laraloop\Http\DashboardController;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
@@ -99,6 +100,14 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_panel', $panel->key())
                             ->defaults('_laraloop_auth', true)
                             ->name("laraloop.{$panel->key()}.auth.{$operation}");
+                    }
+                }
+                if ($panel->dashboard() !== null) {
+                    foreach ([['', 'show', 'show'], ['/widgets/{widget}', 'widget', 'widgets.show']] as [$suffix, $action, $operation]) {
+                        Route::get('/'.$panel->path().'/dashboard'.$suffix, [DashboardController::class, $action])
+                            ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
+                            ->defaults('_laraloop_panel', $panel->key())
+                            ->name("laraloop.{$panel->key()}.dashboard.{$operation}");
                     }
                 }
                 if ($panel->account() !== null) {

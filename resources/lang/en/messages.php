@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'dashboard' => 'Dashboard',
+    'widget_period' => 'Last :days days',
+    'widget_previous' => 'vs. previous :days days',
+    'widget_comparison' => 'vs. previous value',
+    'widget_trend' => 'Trend',
+    'widget_period_trend' => 'Trend over the last :days days',
+
     'account_name' => 'Name',
     'account_email' => 'Email',
     'account_current_password' => 'Current password',

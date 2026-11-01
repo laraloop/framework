@@ -9,7 +9,9 @@ use App\Laraloop\AdminPanel;
 use App\Laraloop\AuthenticationPanel;
 use App\Laraloop\BrowserPanel;
 use App\Laraloop\CustomAccountPanel;
+use App\Laraloop\DashboardPanel;
 use App\Laraloop\ItalianAuthenticationPanel;
+use App\Laraloop\ItalianDashboardPanel;
 use App\Laraloop\LocalizationPanel;
 use App\Models\DetailPost;
 use App\Models\User;
@@ -27,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(DetailPost::class, PostPolicy::class);
         Gate::define('accessLaraloopPanel', fn (User $user, Panel $panel) => $user->can_access_panel);
+        Gate::define('viewDashboardSummary', fn (User $user) => $user->can_manage_posts);
+        $panels->register(DashboardPanel::make());
+        $panels->register(ItalianDashboardPanel::make());
         $panels->register(AdminPanel::make());
         $panels->register(AccountPanel::make());
         $panels->register(CustomAccountPanel::make());

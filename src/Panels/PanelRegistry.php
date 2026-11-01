@@ -31,6 +31,9 @@ final class PanelRegistry
             ...($panel->hasLogin() ? ['login', 'logout'] : []),
             ...($panel->hasPasswordReset() ? ['forgot-password', 'reset-password'] : []),
         ];
+        if ($panel->dashboard() !== null) {
+            $reserved[] = 'dashboard';
+        }
         foreach ($panel->resources() as $resource) {
             if ($panel->account() !== null && $resource->slug() === 'account') {
                 throw new InvalidArgumentException('Reserved Account path: account');

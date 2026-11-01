@@ -16,7 +16,7 @@ final class ResourcePageData
     public function forResource(Panel $panel, ResourceConfiguration $config): array
     {
         return [
-            ...$this->pages->forPanel($panel),
+            ...$this->pages->forPanel($panel, $config->key()),
             'resource' => ['key' => $config->key(), 'label' => $config->resource->label()],
         ];
     }
