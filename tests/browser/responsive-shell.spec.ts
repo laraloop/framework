@@ -203,7 +203,7 @@ test('one theme follows System live and explicit modes include overlays and unhi
   const dark = await heading.evaluate((el) => getComputedStyle(el).color);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(heading).toHaveCSS('color', light);
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   const view = new TableViewOptions(page);
   for (const mode of ['Dark', 'Light'] as const) {
     await shell.mode(mode);
@@ -240,8 +240,10 @@ test('one theme follows System live and explicit modes include overlays and unhi
       .toEqual(backgrounds);
     await shell.colorMode.click();
     await expect(
-      page.getByRole('menuitemradio', { name: mode, exact: true }),
-    ).toHaveAttribute('aria-checked', 'true');
+      shell
+        .modeOption(mode)
+        .getByRole('img', { name: 'Selected', exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('menu')).toHaveCSS('color', color);
     await page.getByRole('menu').press('Escape');
     await indexPage.action('New draft');
@@ -256,12 +258,12 @@ test('one theme follows System live and explicit modes include overlays and unhi
     await shell.mode(mode);
     await indexPage.clearSelection();
     await page.reload();
-    await expect(shell.colorMode).toHaveText(mode);
+    await shell.assertMode(mode);
     await expect(heading).toHaveCSS('color', color);
   }
   await shell.mode('System');
   await page.reload();
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   await indexPage.action('New draft');
   const systemDialog = new ActionDialog(page);
   await systemDialog.title.fill('Kept across OS changes');
@@ -289,7 +291,7 @@ test('real Panel boundaries reload the document, preserve preferences and tolera
   await indexPage.navigate('Extended posts');
   await expect(page).toHaveURL('/admin/extended-posts');
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(firstDocument);
-  await expect(shell.colorMode).toHaveText('Dark');
+  await shell.assertMode('Dark');
   await indexPage.navigate('Posts');
   await expect(page).toHaveURL('/admin/posts');
   // Send the existing Inertia link to a second real Panel. The server response is not mocked.
@@ -313,7 +315,7 @@ test('real Panel boundaries reload the document, preserve preferences and tolera
   expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(
     firstDocument,
   );
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   await expect(shell.resize).toHaveAttribute('aria-valuenow', '260');
   await shell.mode('Light');
   const secondDocument = await page.evaluate(() => performance.timeOrigin);
@@ -323,10 +325,10 @@ test('real Panel boundaries reload the document, preserve preferences and tolera
     secondDocument,
   );
   await page.goto('/admin/posts');
-  await expect(shell.colorMode).toHaveText('Dark');
+  await shell.assertMode('Dark');
   await expect(shell.resize).toHaveAttribute('aria-valuenow', firstWidth!);
   await page.goto('/_browser/panel/posts');
-  await expect(shell.colorMode).toHaveText('Light');
+  await shell.assertMode('Light');
   await page.addInitScript((key) => {
     localStorage.setItem(key, 'invalid');
     const original = Storage.prototype.setItem;
@@ -336,18 +338,18 @@ test('real Panel boundaries reload the document, preserve preferences and tolera
     };
   }, `laraloop:${primaryKey}:color-mode`);
   await page.goto('/admin/posts');
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   await shell.mode('Dark');
-  await expect(shell.colorMode).toHaveText('Dark');
+  await shell.assertMode('Dark');
   await page.reload();
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => {
       throw new DOMException('Unavailable', 'SecurityError');
     };
   });
   await page.reload();
-  await expect(shell.colorMode).toHaveText('System');
+  await shell.assertMode('System');
   await expect(indexPage.rows).toHaveCount(25);
 });
 

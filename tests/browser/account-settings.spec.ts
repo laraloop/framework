@@ -1,3 +1,4 @@
+import { AppShell } from './pages/AppShell';
 import { test, expect } from './fixtures';
 import { AccountPage } from './pages/AccountPage';
 import { AuthenticationPage } from './pages/AuthenticationPage';
@@ -9,7 +10,7 @@ test('custom profile validates, reveals its error tab, saves host fields and ret
 }) => {
   const account = new AccountPage(page);
   await page.goto('/account-custom/posts');
-  await page.getByRole('link', { name: 'Account', exact: true }).click();
+  await new AppShell(page).account();
   await expect(page).toHaveURL('/account-custom/account');
   await expect(account.language).toBeVisible();
   await account.profile.getByLabel('Name', { exact: true }).fill('');
@@ -40,7 +41,7 @@ test('custom profile validates, reveals its error tab, saves host fields and ret
   await expect(
     page.getByRole('heading', { name: 'Posts', exact: true }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Account', exact: true }).click();
+  await new AppShell(page).account();
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
     'Account editor',
   );

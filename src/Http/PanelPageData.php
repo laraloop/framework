@@ -41,7 +41,7 @@ final class PanelPageData
         $logout = $this->authUrls->logout($panel);
 
         return [
-            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'activeNavigationKey' => $activeNavigationKey, 'navigation' => $navigation, 'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.show", absolute: false)], 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
+            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'activeNavigationKey' => $activeNavigationKey, 'navigation' => $navigation, 'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.show", absolute: false)], 'notifications' => $panel->hasDatabaseNotifications() ? ['listUrl' => route("laraloop.{$panel->key()}.notifications.index", absolute: false), 'unreadCountUrl' => route("laraloop.{$panel->key()}.notifications.unread-count", absolute: false), 'markAllReadUrl' => route("laraloop.{$panel->key()}.notifications.read-all", absolute: false)] : null, 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
             'localization' => $this->catalog->data(),
         ];
     }

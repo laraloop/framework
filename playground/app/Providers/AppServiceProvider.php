@@ -13,6 +13,7 @@ use App\Laraloop\DashboardPanel;
 use App\Laraloop\ItalianAuthenticationPanel;
 use App\Laraloop\ItalianDashboardPanel;
 use App\Laraloop\LocalizationPanel;
+use App\Laraloop\NotificationsPanel;
 use App\Models\DetailPost;
 use App\Models\User;
 use App\Policies\PostPolicy;
@@ -31,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('accessLaraloopPanel', fn (User $user, Panel $panel) => $user->can_access_panel);
         Gate::define('viewDashboardSummary', fn (User $user) => $user->can_manage_posts);
         $panels->register(DashboardPanel::make());
+        $panels->register(NotificationsPanel::make());
         $panels->register(ItalianDashboardPanel::make());
         $panels->register(AdminPanel::make());
         $panels->register(AccountPanel::make());

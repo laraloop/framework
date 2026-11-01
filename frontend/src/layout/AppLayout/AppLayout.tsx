@@ -1,7 +1,6 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useCallback, type ReactNode } from 'react';
 import {
-  Button,
   HStack,
   AppShell,
   TopNav,
@@ -12,6 +11,8 @@ import {
 import { Theme, type DefinedTheme } from '@astryxdesign/core/theme';
 import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
+import { AccountMenu } from './AccountMenu';
+import { DatabaseNotifications } from '../../notifications/database/DatabaseNotifications';
 import { ColorModeMenu } from './ColorModeMenu';
 import { Link, usePage } from '@inertiajs/react';
 import type { PanelPageProps } from '../../pages/types';
@@ -37,32 +38,15 @@ export function AppLayout({ children, theme }: Props) {
           topNav={
             <TopNav
               endContent={
-                <HStack gap={2} vAlign="center">
-                  {panel.account && (
-                    <Button
-                      as={Link}
-                      href={panel.account.url}
-                      label={t('@laraloop.account.title')}
-                      variant="ghost"
-                      size="sm"
+                <HStack gap={2} vAlign="center" wrap="nowrap">
+                  <ColorModeMenu mode={mode} onChange={setMode} />
+                  {panel.notifications && (
+                    <DatabaseNotifications
+                      key={panel.key}
+                      capability={panel.notifications}
                     />
                   )}
-                  <ColorModeMenu mode={mode} onChange={setMode} />
-                  {panel.logout && (
-                    <form method="post" action={panel.logout.url}>
-                      <input
-                        type="hidden"
-                        name="_token"
-                        value={panel.logout.csrfToken}
-                      />
-                      <Button
-                        type="submit"
-                        variant="ghost"
-                        size="sm"
-                        label={t('@laraloop.auth.logout')}
-                      />
-                    </form>
-                  )}
+                  <AccountMenu account={panel.account} logout={panel.logout} />
                 </HStack>
               }
               label={panel.label}

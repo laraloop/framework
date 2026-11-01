@@ -1,3 +1,4 @@
+import { AppShell } from './AppShell';
 import type { Page } from '@playwright/test';
 
 export class AuthenticationPage {
@@ -62,12 +63,10 @@ export class AuthenticationPage {
       })
       .click();
   }
+  validationMessage(message: string) {
+    return this.page.locator('form').getByText(message, { exact: true });
+  }
   signOut() {
-    return this.page
-      .getByRole('button', {
-        name: this.panel === '/auth-it' ? 'Esci' : 'Sign out',
-        exact: true,
-      })
-      .click();
+    return new AppShell(this.page).signOut();
   }
 }

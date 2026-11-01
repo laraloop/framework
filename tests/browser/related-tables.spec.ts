@@ -1,3 +1,4 @@
+import { AppShell } from './pages/AppShell';
 import { test, expect } from './fixtures';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
@@ -401,7 +402,7 @@ test('Related sticky cells keep the native inset at origin and during scroll in 
   const scroller = page.getByRole('group', { name: 'Table', exact: true });
   for (const mode of ['Light', 'Dark'] as const) {
     await page.getByRole('button', { name: 'Color mode', exact: true }).click();
-    await page.getByRole('menuitemradio', { name: mode, exact: true }).click();
+    await new AppShell(page).modeOption(mode).click();
     await expect
       .poll(() =>
         page.locator('table').evaluate((table) =>

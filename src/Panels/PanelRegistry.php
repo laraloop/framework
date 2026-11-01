@@ -28,6 +28,7 @@ final class PanelRegistry
         $resources = [];
         $slugs = [];
         $reserved = [
+            ...($panel->hasDatabaseNotifications() ? ['notifications'] : []),
             ...($panel->hasLogin() ? ['login', 'logout'] : []),
             ...($panel->hasPasswordReset() ? ['forgot-password', 'reset-password'] : []),
         ];

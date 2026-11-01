@@ -20,6 +20,8 @@ abstract class Panel
 
     protected static bool $login = false;
 
+    protected static bool $databaseNotifications = false;
+
     protected static bool $passwordReset = false;
 
     protected static ?string $passwordBroker = null;
@@ -32,6 +34,11 @@ abstract class Panel
     public function account(): ?Account
     {
         return null;
+    }
+
+    public function hasDatabaseNotifications(): bool
+    {
+        return static::$databaseNotifications;
     }
 
     public function hasLogin(): bool

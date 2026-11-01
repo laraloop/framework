@@ -1,3 +1,4 @@
+import type { NotificationCapability } from '../notifications/database/types';
 import type { ActionData } from '../actions/types';
 export type PanelPageProps = {
   panel: {
@@ -5,6 +6,7 @@ export type PanelPageProps = {
     key: string;
     label: string;
     account: { url: string } | null;
+    notifications: NotificationCapability | null;
     logout: { url: string; csrfToken: string } | null;
     navigation: {
       key: string;

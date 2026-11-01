@@ -55,9 +55,7 @@ test('Italian compact dark recovery and reset use native feedback, clear passwor
   await expect(auth.email).toHaveCount(0);
   await auth.resetPassword('changed-password', 'different');
   await expect(
-    page.getByText('La conferma del campo password non corrisponde.', {
-      exact: true,
-    }),
+    auth.validationMessage('La conferma del campo password non corrisponde.'),
   ).toBeVisible();
   await expect(page.getByLabel('Nuova password', { exact: true })).toHaveValue(
     '',

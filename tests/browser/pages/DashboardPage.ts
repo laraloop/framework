@@ -1,3 +1,4 @@
+import { AppShell } from './AppShell';
 import { expect, type Page } from '@playwright/test';
 export class DashboardPage {
   constructor(
@@ -51,13 +52,8 @@ export class DashboardPage {
     await chart.press('ArrowRight');
     return this.widget(label).getByRole('tooltip');
   }
-  async mode(label: 'Light' | 'Dark' | 'Chiaro' | 'Scuro') {
-    await this.page
-      .getByRole('button', { name: /^(Color mode|Tema)$/, exact: true })
-      .click();
-    await this.page
-      .getByRole('menuitemradio', { name: label, exact: true })
-      .click();
+  mode(label: 'Light' | 'Dark' | 'Chiaro' | 'Scuro') {
+    return new AppShell(this.page).mode(label);
   }
   async assertNoOverflow() {
     expect(

@@ -1,3 +1,4 @@
+import { AppShell } from './pages/AppShell';
 import { test, expect } from './fixtures';
 import { DashboardPage } from './pages/DashboardPage';
 test.use({ seeder: 'DashboardWidgetsSeeder' });
@@ -60,7 +61,7 @@ test('real dashboard, independent periods, extension and shell navigation', asyn
   await expect(
     page.getByRole('link', { name: 'Posts', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('link', { name: 'Account', exact: true }).click();
+  await new AppShell(page).account();
   await expect(
     page.getByRole('form', { name: 'Profile', exact: true }),
   ).toBeVisible();

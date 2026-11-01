@@ -739,3 +739,33 @@ The browser fixture verifies CLI/HTTP environment, real SQLite path and uncached
 reset against the manual database or change `.env` to make the demo work. The dedicated server
 is `node tests/browser/server.mjs` from the repository root, when port 8011 is free. Reuse an
 already running demo. The final spec report records qualification and the delivered preview.
+
+## Database notifications demo
+
+The isolated browser preview at `http://127.0.0.1:8011/notifications-demo/login`
+uses `NotificationsPanel`, reusing the existing Dashboard, Posts Resource and Account.
+Sign in with `editor@example.test` / `password`; the home is
+`/notifications-demo/dashboard`. `reader@example.test` / `password` has its own notification.
+
+`DatabaseNotificationsSeeder` composes the Dashboard scenario and adds 30 editor
+notifications (23 initially unread): a native `PostPublished` Laravel notification,
+ordinary builder deliveries, all tones, long plain text, a local post link and an external
+link. A second recipient and an unrelated host payload demonstrate the query boundary.
+The dedicated standard migration creates the native Laravel notifications table.
+
+Use the explicit environment from `tests/browser/environment.mjs`. With the isolated
+`browser-testing` SQLite connection verified by `foundation:database` and
+`/_browser/environment`, reset using Artisan
+`foundation:database --reset --seeder=DatabaseNotificationsSeeder`. The command's whitelist
+and isolation checks reject manual or foreign databases. The browser suite uses the same
+verified fixture; no seeder is run against the manual database.
+
+Start the compiled preview with `node tests/browser/server.mjs` when it is not already
+running, after `pnpm build`. It serves port 8011; do not replace another process just
+because that port is occupied. The demo does not require changes to `.env`.
+
+For manual review: open the Bell; load the second portion; switch All/Unread; use a row
+menu to mark/read/dismiss; mark all read; follow the published-post notification. Check the
+Drawer at desktop/mobile widths and in Light/Dark. A draft in `/notifications-demo/posts/create`
+stays intact while notifications load. The theme and Account/logout controls are icon-only;
+the Account menu still uses the shared Account page and ordinary POST logout.

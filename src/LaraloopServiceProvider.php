@@ -22,6 +22,7 @@ use Laraloop\Http\Auth\SessionController;
 use Laraloop\Http\AuthorizePanel;
 use Laraloop\Http\DashboardController;
 use Laraloop\Http\HandleInertiaRequests;
+use Laraloop\Http\NotificationsController;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
 use Laraloop\Http\ResourceFieldOptionsController;
@@ -116,6 +117,14 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())
                             ->name("laraloop.{$panel->key()}.account.{$operation}");
+                    }
+                }
+                if ($panel->hasDatabaseNotifications()) {
+                    foreach ([['GET', '', 'index', 'index'], ['GET', '/unread-count', 'unreadCount', 'unread-count'], ['POST', '/read-all', 'markAllRead', 'read-all'], ['PATCH', '/{notification}', 'update', 'update'], ['DELETE', '/{notification}', 'destroy', 'destroy']] as [$verb, $suffix, $action, $operation]) {
+                        Route::match([$verb], '/'.$panel->path().'/notifications'.$suffix, [NotificationsController::class, $action])
+                            ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
+                            ->defaults('_laraloop_panel', $panel->key())
+                            ->name("laraloop.{$panel->key()}.notifications.{$operation}");
                     }
                 }
                 foreach ($panels->resources($panel->key()) as $resource) {

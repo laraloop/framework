@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 export class AppShell {
   constructor(readonly page: Page) {}
   get resize() {
@@ -8,13 +8,80 @@ export class AppShell {
     });
   }
   get colorMode() {
-    return this.page.getByRole('button', { name: 'Color mode', exact: true });
+    return this.page.getByRole('button', {
+      name: /^(Color mode|Tema)$/,
+      exact: true,
+    });
   }
-  async mode(label: 'Light' | 'Dark' | 'System') {
+  modeOption(label: string) {
+    return this.page
+      .getByRole('menuitem', {
+        name: new RegExp(`^${label}( Selected| Selezionato)?$`),
+      })
+      .or(
+        this.page
+          .getByRole('dialog', { name: /^(Color mode|Tema)$/ })
+          .getByRole('button', { name: label, exact: true }),
+      );
+  }
+  async mode(label: 'Light' | 'Dark' | 'System' | 'Chiaro' | 'Scuro') {
     await this.colorMode.click();
+    await this.modeOption(label).click();
+  }
+  async assertMode(label: string) {
+    await this.colorMode.click();
+    const selected = this.page.getByRole('img', {
+      name: /^(Selected|Selezionato)$/,
+    });
+    await expect(
+      this.page
+        .getByRole('menuitem', {
+          name: new RegExp(`^${label}( Selected| Selezionato)?$`),
+        })
+        .getByRole('img', { name: /^(Selected|Selezionato)$/ })
+        .or(
+          this.page
+            .getByRole('listitem')
+            .filter({
+              has: this.page.getByRole('button', { name: label, exact: true }),
+            })
+            .getByRole('img', { name: /^(Selected|Selezionato)$/ }),
+        ),
+    ).toBeVisible();
+    await expect(selected).toBeVisible();
     await this.page
-      .getByRole('menuitemradio', { name: label, exact: true })
+      .getByRole('menu', { name: /^(Color mode|Tema)$/ })
+      .or(this.page.getByRole('dialog', { name: /^(Color mode|Tema)$/ }))
+      .press('Escape');
+  }
+  async account() {
+    await this.page
+      .getByRole('button', { name: 'Account', exact: true })
       .click();
+    await this.page
+      .getByRole('menuitem', { name: 'Account', exact: true })
+      .or(
+        this.page
+          .getByRole('dialog', { name: 'Account', exact: true })
+          .getByRole('link', { name: 'Account', exact: true }),
+      )
+      .click();
+  }
+  async signOut() {
+    const account = this.page.getByRole('button', {
+      name: 'Account',
+      exact: true,
+    });
+    if (await account.count()) {
+      await account.click();
+      await this.page
+        .getByRole('menuitem', { name: /^(Sign out|Esci)$/ })
+        .or(this.page.getByRole('button', { name: /^(Sign out|Esci)$/ }))
+        .click();
+    } else
+      await this.page
+        .getByRole('button', { name: /^(Sign out|Esci)$/ })
+        .click();
   }
   async collapse() {
     await this.page

@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'database-notifications.spec.ts',
     'dashboard-widgets.spec.ts',
     'dashboard-widget-catalog.spec.ts',
     'account-settings.spec.ts',
