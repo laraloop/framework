@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ColumnData, RowData } from '../tables/types';
 import type { GridAlign, GridColumns } from '../layouts/types';
 import type { PanelPageProps } from '../pages/types';
 export type WidgetData<TData = unknown, TProps = unknown> = {
@@ -54,4 +55,45 @@ export type DashboardNode =
     };
 export type DashboardPageProps = PanelPageProps & {
   dashboard: { label: string; schema: DashboardNode[] };
+};
+
+export type WidgetColor =
+  'blue' | 'teal' | 'green' | 'orange' | 'red' | 'neutral';
+export type PartitionProps = {
+  appearance: 'bar' | 'donut';
+  legendValues: 'value' | 'percentage' | 'both';
+};
+export type PartitionData = {
+  total: number;
+  groups: {
+    key: string;
+    label: string;
+    color: WidgetColor;
+    value: number | null;
+    text: string | null;
+    percentage: number | null;
+    percentageText: string | null;
+  }[];
+};
+export type ChartProps = { appearance: 'line' | 'area' | 'bar' };
+export type ChartData = {
+  categories: { key: string; label: string }[];
+  series: {
+    key: string;
+    label: string;
+    color: WidgetColor;
+    previousPeriod: boolean;
+    periodLabel: string | null;
+    points: {
+      key: string;
+      value: number | null;
+      text: string | null;
+      label: string | null;
+    }[];
+  }[];
+};
+export type TableWidgetData = {
+  columns: ColumnData[];
+  rows: RowData[];
+  link: { label: string; url: string } | null;
 };

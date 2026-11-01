@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'widget_null_group' => 'Non specificato',
     'dashboard' => 'Dashboard',
     'widget_period' => 'Ultimi :days giorni',
     'widget_previous' => 'rispetto ai :days giorni precedenti',

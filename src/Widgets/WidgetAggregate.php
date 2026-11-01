@@ -44,12 +44,7 @@ final class WidgetAggregate
     private function window(?WidgetPeriod $period, bool $previous = false): Query
     {
         $query = clone $this->query;
-        if ($period !== null) {
-            $start = $previous ? $period->previousStart : $period->start;
-            $end = $previous ? $period->previousEnd : $period->end;
-            $query->where($this->dateColumn, '>=', $start->toDateString())
-                ->where($this->dateColumn, '<', $end->format('H:i:s.u') === '00:00:00.000000' ? $end->toDateString() : ($end->micro === 0 ? $end->toDateTimeString() : $end->format('Y-m-d H:i:s.u')));
-        }
+        $period?->constrain($query, $this->dateColumn, $previous);
 
         return $query;
     }
@@ -60,21 +55,39 @@ final class WidgetAggregate
     }
 
     /** @return list<int|float|null> */
-    public function series(WidgetPeriod $period): array
+    public function series(WidgetPeriod $period, bool $previous = false): array
     {
-        $query = $this->window($period)->reorder();
+        $query = $this->window($period, $previous)->reorder();
         $day = $this->expression('day', $this->dateColumn);
         $rows = $query->select([])
             ->selectExpression($day, 'widget_day')
             ->selectExpression($this->expression($this->operation, $this->column), 'widget_value')
             ->groupBy($day)->get()->keyBy('widget_day');
         $values = [];
-        for ($date = $period->start; $date->lte($period->end->startOfDay()); $date = $date->addDay()) {
+        $start = $previous ? $period->previousStart : $period->start;
+        for ($i = 0; $i < $period->days; $i++) {
+            $date = $start->addDays($i);
             $row = $rows->get($date->toDateString());
             $values[] = NumberValue::prepare($row->widget_value ?? (in_array($this->operation, ['count', 'sum'], true) ? 0 : null));
         }
 
         return $values;
+    }
+
+    /** @return list<array{key: string|null, value: int|float|null}> */
+    public function groups(string $column, ?WidgetPeriod $period, bool $previous = false): array
+    {
+        $query = $this->window($period, $previous)->reorder();
+        $rows = $query->select($column.' as widget_group')
+            ->selectExpression($this->expression($this->operation, $this->column), 'widget_value')
+            ->groupBy($column)->get();
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[] = ['key' => WidgetGroups::normalize($row->widget_group), 'value' => NumberValue::prepare($row->widget_value ?? (in_array($this->operation, ['count', 'sum'], true) ? 0 : null))];
+        }
+        usort($groups, fn (array $a, array $b) => WidgetGroups::compare($a['key'], $b['key']));
+
+        return $groups;
     }
 
     // Laravel's expression contract keeps identifiers quoted by the active grammar.

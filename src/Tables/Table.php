@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Laraloop\Actions\Action;
 use Laraloop\Tables\Columns\Column;
-use Laraloop\Tables\Data\RowData;
 use Laraloop\Tables\Data\TableData;
 use Laraloop\Tables\Filters\Filter;
 use Laraloop\Tables\Filters\SearchFilter;
@@ -218,15 +217,15 @@ final class Table
     public function toData(iterable $records, array $pagination): TableData
     {
         $this->getRowActions();
-        $rows = [];
-        foreach ($records as $record) {
-            $cells = [];
-            foreach ($this->columns as $column) {
-                $cells[$column->key] = $column->cellData($record);
-            }
-            $rows[] = new RowData((string) $record->getRouteKey(), $cells);
-        }
 
-        return new TableData(array_map(fn (Column $column) => $column->toData(), $this->columns), $rows, [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions], $this->rowAction);
+        return new TableData(TableCells::columns($this->columns), TableCells::rows($this->columns, $records), [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions], $this->rowAction);
+    }
+
+    /** @internal A Widget only consumes column definitions; never resolve operational callbacks. */
+    public function assertWidgetCompatible(): void
+    {
+        if ($this->rowAction !== null || $this->standaloneActions !== [] || $this->rowActions !== [] || $this->bulkActions !== [] || $this->searchAttributes !== [] || $this->filters !== [] || $this->defaultSort !== null) {
+            throw new InvalidArgumentException('TableWidget does not support Table search, filters, actions, rowAction or defaultSort.');
+        }
     }
 }

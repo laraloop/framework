@@ -3,6 +3,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: [
     'dashboard-widgets.spec.ts',
+    'dashboard-widget-catalog.spec.ts',
     'account-settings.spec.ts',
     'panel-authentication.spec.ts',
     'textarea-number.spec.ts',

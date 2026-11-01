@@ -17,6 +17,9 @@ import { TextEntryContent } from '../details/entries/TextEntryContent';
 import { DateEntryContent } from '../details/entries/DateEntryContent';
 import { BooleanEntryContent } from '../details/entries/BooleanEntryContent';
 import { CounterWidget } from '../widgets/CounterWidget';
+import { ChartWidget } from '../widgets/chart/ChartWidget';
+import { TableWidget } from '../widgets/table/TableWidget';
+import { PartitionWidget } from '../widgets/partition/PartitionWidget';
 import { GoalWidget } from '../widgets/GoalWidget';
 export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
@@ -40,6 +43,9 @@ export function createRuntime(
   registry.registerEntry('number', { content: NumberEntryContent });
   registry.registerWidget('counter', { content: CounterWidget });
   registry.registerWidget('goal', { content: GoalWidget });
+  registry.registerWidget('partition', { content: PartitionWidget });
+  registry.registerWidget('chart', { content: ChartWidget });
+  registry.registerWidget('table', { content: TableWidget });
   configure?.(registry);
   return registry;
 }

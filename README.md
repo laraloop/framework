@@ -1464,3 +1464,103 @@ For a new UI family, extend Widget, implement `type()` and protected `resolveDat
 array`, and register its renderer as described in the [frontend guide](frontend/README.md#widgets).
 See the [DashboardPanel](../../apps/playground/app/Laraloop/DashboardPanel.php) and
 [local Widgets](../../apps/playground/app/Laraloop/Widgets/) for runnable examples.
+
+### Partition, Chart and TableWidget
+
+The built-in catalog also includes `Partition`, `Chart` and `TableWidget`, under
+`Laraloop\Widgets`. They use the same Grid placement, `setUp()` reuse, Gate, periods and local
+reload path as Counter/Goal. No additional Panel routes or frontend host setup are required.
+
+```php
+use Laraloop\Widgets\{Partition, Chart, ChartSeries, TableWidget, WidgetContext};
+use Laraloop\Tables\Table;
+use Laraloop\Tables\Columns\{TextColumn, NumberColumn};
+
+$mine = fn (WidgetContext $context) => Post::query()
+    ->where('user_id', $context->request->user()->getAuthIdentifier());
+
+Partition::make('status')->label(__('Posts by status'))
+    ->count($mine)->groupBy('status')
+    ->labels(['draft' => __('Draft'), 'published' => __('Published')])
+    ->colors(['draft' => 'orange', 'published' => 'blue'])
+    ->appearance('donut')->legendValues('both')
+    ->periods([14, 30, 90], default: 30);
+
+Chart::make('daily-posts')->label(__('Daily posts'))->periods([14, 30, 90])
+    ->series([
+        ChartSeries::make('current')->label(__('Current'))->count($mine),
+        ChartSeries::make('previous')->label(__('Previous'))
+            ->count($mine)->previousPeriod(),
+    ]);
+
+TableWidget::make('top-posts')->label(__('Top posts'))
+    ->query(fn (WidgetContext $context) => $mine($context)
+        ->orderByDesc('quantity')->orderBy('id')->limit(5))
+    ->table(Table::make()->columns([
+        TextColumn::make('title')->label(__('Title')),
+        NumberColumn::make('quantity')->label(__('Quantity')),
+    ]))
+    ->periods([14, 30, 90], default: 30)
+    ->link(__('View all posts'), fn (WidgetContext $context) =>
+        url($context->panel->path().'/posts'));
+```
+
+Partition and ChartSeries expose `count/sum/avg/min/max` and `formatUsing()` with the same
+arguments and aggregate-query restrictions described above. One grouped read resolves a
+Partition; one read resolves each Chart series, never one read per day. Host scopes and the
+original builders are preserved. They do not expose the scalar `value()` setter.
+
+Partition requires `groupBy()` for aggregate sources. Appearance is `bar` (default) or `donut`;
+legend values are `percentage` (default), `value` or `both`. Quantities must be finite and
+nonnegative: null is absent, zero is valid, and a zero total shows the native empty state.
+Percentages are computed on the server from the total, displayed with at most one decimal,
+and not redistributed to force a rounded sum of 100%. Formatted value text never controls
+geometry. Group identities stay separate from labels; null, an empty key and the string
+`null` are distinct. Automatic groups sort by normalized key, with null last. Labels/colors
+maps replace previous maps; unmatched keys retain defaults. Colors are `blue`, `teal`,
+`green`, `orange`, `red`, `neutral`; defaults are stable by identity, not position.
+
+Chart appearance is `line` (default), `area` or `bar`. `series()` requires distinct names and
+preserves their declaration order. Without `groupBy()`, periods are required and the axis is
+daily. With `groupBy()`, the server aligns the union of category keys. Missing automatic
+count/sum values are zero; avg/min/max values are null. Zero and negative values are plotted;
+null remains a gap. `previousPeriod()` requires periods: daily values align by position while
+tooltips retain the actual dates; categories align by key. All series share one numeric axis,
+so choose comparable units. PHP formats values, categories and actual dates; only generated
+Y-axis ticks use the browser's native locale. Recharts owns keyboard and touch interaction.
+
+For complete results, `Partition::data()` returns `PartitionResult::make($groups)` and
+`Chart::data()` returns `ChartResult::make($categories, $series)`:
+
+```php
+PartitionResult::make([
+    ['key' => 'draft', 'value' => 3, 'label' => __('Draft'), 'color' => 'orange'],
+    ['key' => 'published', 'value' => 1, 'label' => __('Published')],
+]);
+
+ChartResult::make(
+    [['key' => 'a', 'label' => __('First')], ['key' => 'b', 'label' => __('Second')]],
+    [['key' => 'revenue', 'label' => __('Revenue'), 'color' => 'teal', 'points' => [
+        ['key' => 'a', 'value' => 12.5, 'text' => '$12.50', 'label' => __('Actual date')],
+        ['key' => 'b', 'value' => null],
+    ]]],
+);
+```
+
+Import these result classes from `Laraloop\Widgets`. Custom results retain their declared
+order; duplicate keys and points referencing unknown categories fail. Missing custom Chart
+points are null. Optional series `previousPeriod`/`periodLabel` and point `label` supply explicit
+comparison context. `data()` and the automatic source setter replace each other; no replaced
+query is executed. Chart `labels()` may override axis labels, but not the actual point dates.
+Partition maps and its formatter also apply to custom results. ChartSeries has no separate
+`data()`, authorization, period or endpoint.
+
+TableWidget requires an Eloquent query and a Table definition. It reuses built-in and registered
+Column cells without a Resource. The query owns ordering and limit, and retains eager loading,
+`withCount`, selected attributes and explicit scope removals. Its optional period filters
+`dateColumn` (default `created_at`) before the query limit; this filters records, not historical
+changes to a cumulative quantity. There is no pagination count, selection, row navigation,
+Action, sorting control or visibility preference. Search, filters, Action groups, `rowAction`
+and `defaultSort` are rejected. Pagination settings and Column `sortable` flags have no effect.
+The optional header link receives WidgetContext after authorization and remains available when
+empty. Table uses compact native cells and scrolls horizontally inside its Card on narrow screens.

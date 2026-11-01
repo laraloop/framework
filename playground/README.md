@@ -710,7 +710,7 @@ existing isolated seeder. Tests: `pnpm test:browser -- core-localization.spec.ts
 
 ## Dashboard demo
 
-The isolated 027 demo exposes:
+The isolated Dashboard demo exposes:
 
 - English: `http://127.0.0.1:8011/dashboard-demo/dashboard`
 - Italian: `http://127.0.0.1:8011/dashboard-it/dashboard`
@@ -724,6 +724,14 @@ and ratings. Editor counts are 10/18/24 for 14/30/90 days, with quantity sums 20
 user's post stays excluded. Examples cover all Counter appearances, a reusable class with
 independent periods, a custom CounterResult, missing ratings, Goal over 100% and the local
 PublishingSummary Widget. These values remain reproducible when the fixture is regenerated.
+
+The English Panel also demonstrates the 028 catalog: matching status bar/donut Partitions,
+Daily posts with current/previous dates, Daily ratings with null gaps, Quantity by status bars,
+and Top posts with a local Badge Column. At 30 days, the Partitions show 9 Draft and 9 Published
+(50% each); Top posts lists posts 11–15 at quantity 3, ordered by ID for ties. Its 90-day period
+shows posts 19–23 at quantity 4. Choosing 1 day on Top posts or the status/rating examples shows
+the empty state; the Table link remains available. Each period is independent. The Italian
+Panel retains the 027 examples. No additional seeder or migration changes these fixture totals.
 
 The browser fixture verifies CLI/HTTP environment, real SQLite path and uncached config before
 `foundation:database --reset --seeder=DashboardWidgetsSeeder`. It uses only

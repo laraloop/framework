@@ -10,6 +10,11 @@ final class ItalianDashboardPanel extends DashboardPanel
 
     protected static string $path = 'dashboard-it';
 
+    protected function catalogWidgets(): array
+    {
+        return [];
+    }
+
     public function locale(): string
     {
         return 'it';

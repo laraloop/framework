@@ -21,6 +21,10 @@ class DashboardWidgetsTest extends TestCase
         $this->actingAs($user)->getJson('/dashboard-demo/dashboard/widgets/quantity-goal')->assertOk()->assertJsonPath('data.value', 44)->assertJsonPath('periods.selected', 30);
         $this->getJson('/dashboard-it/dashboard/widgets/my-posts')->assertOk()->assertJsonPath('label', 'I miei post')->assertJsonPath('data.value', 1);
         $this->getJson('/dashboard-demo/dashboard/widgets/summary')->assertOk()->assertJsonPath('type', 'app:publishing-summary')->assertJsonPath('data.items.0.text', '1');
+        $this->getJson('/dashboard-demo/dashboard/widgets/status-bar')->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.groups.0.label', 'Published');
+        $this->getJson('/dashboard-demo/dashboard/widgets/quantity-by-status')->assertOk()->assertJsonPath('data.series.0.points.0.value', 44);
+        $this->getJson('/dashboard-demo/dashboard/widgets/top-posts')->assertOk()->assertJsonCount(1, 'data.rows')->assertJsonPath('data.columns.1.type', 'app:post-status-column')->assertJsonPath('data.rows.0.cells.status.text', 'Published');
+        $this->getJson('/dashboard-it/dashboard/widgets/status-bar')->assertNotFound();
         $user->can_manage_posts = false;
         $this->getJson('/dashboard-demo/dashboard/widgets/summary')->assertForbidden();
         $this->get('/dashboard-demo/dashboard')->assertOk();

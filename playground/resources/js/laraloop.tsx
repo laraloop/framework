@@ -1,3 +1,4 @@
+import { PostStatusCell } from './extensions/PostStatusCell';
 import { PublishingSummaryWidget } from './extensions/PublishingSummaryWidget';
 import { Newspaper, Send, Undo2 } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
@@ -17,7 +18,14 @@ void createLaraloopApp({
       'app:posts': <Newspaper />,
     },
   },
-  configure({ registerField, registerFilter, registerEntry, registerWidget }) {
+  configure({
+    registerField,
+    registerFilter,
+    registerEntry,
+    registerWidget,
+    registerColumn,
+  }) {
+    registerColumn('app:post-status-column', { cell: PostStatusCell });
     registerWidget('app:publishing-summary', {
       content: PublishingSummaryWidget,
     });

@@ -287,7 +287,7 @@ show a local translated message. Pending selectors are disabled and unmount canc
 No host client, cache or chart setup is required. Recharts 3.9.2 and react-is 19.3.1 are normal
 core dependencies; Recharts remains an external ESM import until the host bundles it.
 
-A local Widget uses the same per-app registry as Counter and Goal:
+A local Widget uses the same per-app registry as Counter, Goal, Partition, Chart and TableWidget:
 
 ```tsx
 import {
@@ -327,7 +327,8 @@ void createLaraloopApp({
 missing types fail explicitly. `WidgetData` carries key, type, label, description, props,
 period options/selection, periodLabel, reloadUrl and data. Server-formatted text is separate
 from numeric values used for progress and sparkline. The public CounterData, CounterProps,
-GoalData, DashboardNode and DashboardPageProps types describe the built-in families/page.
+GoalData, PartitionData/PartitionProps, ChartData/ChartProps, TableWidgetData, WidgetColor,
+DashboardNode and DashboardPageProps types describe the built-in families/page.
 
 `WidgetCard` exports heading, accessible fallback label, description, actions, children,
 footer, isLoading and error. It owns a single Astryx Card; do not wrap it in another Card.
@@ -335,3 +336,9 @@ The Dashboard owns Grid placement. An extension renders its periodControl, loadi
 and follows the same accessibility contract; it does not add a branch to DashboardPage.
 Counter preserves null gaps in its Recharts line and exposes a text description; Goal clamps
 only the native bar. Values, period options and comparison text are already localized by PHP.
+
+The catalog renders Partition bars/donuts, Chart line/area/bar series and read-only TableWidget
+cells using native Astryx/Recharts. PHP supplies aligned numeric data and display text; only
+Chart axis ticks format locally. Custom Columns registered through `registerColumn` work in
+TableWidget without a Resource, selection plugins or toolbar. The compiled package includes
+these renderers and styles; the host needs no internal source aliases or StyleX compiler.

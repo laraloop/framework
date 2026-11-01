@@ -41,6 +41,12 @@ export type {
   CounterData,
   CounterProps,
   GoalData,
+  WidgetColor,
+  PartitionData,
+  PartitionProps,
+  ChartData,
+  ChartProps,
+  TableWidgetData,
   DashboardNode,
   DashboardPageProps,
 } from './widgets/types';

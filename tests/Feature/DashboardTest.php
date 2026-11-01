@@ -7,13 +7,19 @@ use Laraloop\Dashboards\Dashboard;
 use Laraloop\Http\AuthorizePanel;
 use Laraloop\Layouts\Grid;
 use Laraloop\Panels\PanelRegistry;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Table;
 use Laraloop\Tests\DashboardTestCase;
 use Laraloop\Tests\Fixtures\DashboardPanel;
 use Laraloop\Tests\Fixtures\Post;
 use Laraloop\Tests\Fixtures\PostResource;
 use Laraloop\Tests\Fixtures\TestPanel;
+use Laraloop\Widgets\Chart;
+use Laraloop\Widgets\ChartSeries;
 use Laraloop\Widgets\Counter;
 use Laraloop\Widgets\Goal;
+use Laraloop\Widgets\Partition;
+use Laraloop\Widgets\TableWidget;
 use Laraloop\Widgets\WidgetContext;
 
 class DashboardTest extends DashboardTestCase
@@ -90,5 +96,40 @@ class DashboardTest extends DashboardTestCase
                 return [PostResource::make()->routeSlug('dashboard')];
             }
         });
+    }
+
+    public function test_catalog_widgets_share_scoping_and_reload_only_the_requested_instance(): void
+    {
+        $this->record(['user_id' => 1, 'quantity' => 8, 'created_at' => now()->subDays(2)]);
+        $this->record(['user_id' => 2, 'quantity' => 999, 'created_at' => now()->subDays(2)]);
+        $calls = ['partition' => 0, 'chart' => 0, 'table' => 0, 'link' => 0];
+        $source = function (string $key) use (&$calls) {
+            return function (WidgetContext $c) use ($key, &$calls) {
+                $calls[$key]++;
+
+                return Post::query()->where('user_id', $c->request->user()->id);
+            };
+        };
+        DashboardPanel::$definition = Dashboard::make()->schema([
+            Partition::make('partition')->sum($source('partition'), 'quantity')->groupBy('status')->periods([14, 30]),
+            Chart::make('chart')->groupBy('status')->periods([14, 30])->series([ChartSeries::make('sum')->sum($source('chart'), 'quantity')]),
+            TableWidget::make('table')->query($source('table'))->table(Table::make()->columns([TextColumn::make('title')]))->periods([14, 30])->link('All', function () use (&$calls) {
+                $calls['link']++;
+
+                return '/metrics/posts';
+            }),
+        ]);
+        $this->actingAs($this->member(), 'panel')->page('/metrics/dashboard')->assertOk()
+            ->assertJsonPath('props.dashboard.schema.0.widget.data.groups.0.value', 8)
+            ->assertJsonPath('props.dashboard.schema.1.widget.data.series.0.points.0.value', 8)
+            ->assertJsonCount(1, 'props.dashboard.schema.2.widget.data.rows');
+        $this->assertSame(['partition' => 1, 'chart' => 1, 'table' => 1, 'link' => 1], $calls);
+        foreach (['partition', 'chart', 'table'] as $key) {
+            $this->getJson('/metrics/dashboard/widgets/'.$key.'?period[]=30')->assertUnprocessable();
+        }
+        $this->getJson('/metrics/dashboard/widgets/chart?period=30')->assertOk()->assertJsonPath('periods.selected', 30)->assertJsonPath('data.series.0.points.0.value', 8);
+        $this->assertSame(['partition' => 1, 'chart' => 2, 'table' => 1, 'link' => 1], $calls);
+        $this->getJson('/metrics/dashboard/widgets/table?period=30')->assertOk()->assertJsonPath('data.link.url', '/metrics/posts');
+        $this->assertSame(['partition' => 1, 'chart' => 2, 'table' => 2, 'link' => 2], $calls);
     }
 }

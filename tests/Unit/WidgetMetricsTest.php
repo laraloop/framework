@@ -6,9 +6,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Laraloop\Tests\DashboardTestCase;
 use Laraloop\Tests\Fixtures\Post;
+use Laraloop\Widgets\Chart;
+use Laraloop\Widgets\ChartSeries;
 use Laraloop\Widgets\Counter;
 use Laraloop\Widgets\CounterResult;
 use Laraloop\Widgets\Goal;
+use Laraloop\Widgets\Partition;
 use Laraloop\Widgets\WidgetPeriod;
 
 class WidgetMetricsTest extends DashboardTestCase
@@ -77,6 +80,31 @@ class WidgetMetricsTest extends DashboardTestCase
         foreach (['count', 'sum', 'avg', 'min', 'max'] as $op) {
             $data = $this->metric(Counter::make('empty')->{$op}(Post::query()->whereRaw('0=1'), 'quantity')->periods([3])->sparkline());
             $this->assertSame(array_fill(0, 3, in_array($op, ['count', 'sum']) ? 0 : null), $data['sparkline']['values']);
+        }
+    }
+
+    public function test_grouped_all_null_values_keep_aggregate_semantics(): void
+    {
+        foreach (['2026-10-28', '2026-10-31'] as $day) {
+            $this->record(['status' => 'draft', 'quantity' => null, 'created_at' => $day.' 01:00:00']);
+        }
+
+        foreach (['count' => 0, 'sum' => 0, 'avg' => null, 'min' => null, 'max' => null] as $operation => $expected) {
+            $partition = $this->metric(Partition::make('null-group')
+                ->{$operation}(Post::query(), 'quantity')->groupBy('status')->periods([3]));
+            $this->assertSame(['s:draft'], array_column($partition['groups'], 'key'));
+            $this->assertSame($expected, $partition['groups'][0]['value'], $operation);
+            $this->assertSame($expected === null ? null : '0', $partition['groups'][0]['text']);
+
+            $chart = $this->metric(Chart::make('null-series')->groupBy('status')->periods([3])->series([
+                ChartSeries::make('current')->{$operation}(Post::query(), 'quantity'),
+                ChartSeries::make('previous')->{$operation}(Post::query(), 'quantity')->previousPeriod(),
+            ]));
+            $this->assertSame(['s:draft'], array_column($chart['categories'], 'key'));
+            foreach ($chart['series'] as $series) {
+                $this->assertSame($expected, $series['points'][0]['value'], $operation);
+                $this->assertSame($expected === null ? null : '0', $series['points'][0]['text']);
+            }
         }
     }
 
