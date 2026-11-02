@@ -129,7 +129,7 @@ export function PartitionWidget({
             {legend}
           </VStack>
         )}
-        {widget.periodLabel && (
+        {!periodControl && widget.periodLabel && (
           <Text type="supporting" color="secondary">
             {widget.periodLabel}
           </Text>

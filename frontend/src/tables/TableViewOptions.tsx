@@ -2,7 +2,6 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useRef, useState } from 'react';
 import {
   BottomSheet,
-  Button,
   CheckboxInput,
   HStack,
   Heading,
@@ -145,12 +144,11 @@ export function TableViewOptions({
     </VStack>
   );
   const button = (
-    <Button
+    <IconButton
       ref={trigger}
       label={t('@laraloop.table.view_options')}
       variant="ghost"
       icon={<Icon icon="laraloop:view-options" />}
-      isIconOnly
       tooltip={t('@laraloop.table.view_options')}
       size="sm"
       onClick={view.compact ? () => setOpen(true) : undefined}

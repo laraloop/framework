@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import {
   Banner,
   Button,
+  IconButton,
   Dialog,
   DialogHeader,
   BottomSheet,
@@ -74,11 +75,10 @@ export function ResourceFormDialog(props: {
                   {t('@laraloop.processing')}
                 </Heading>
               </StackItem>
-              <Button
+              <IconButton
                 label={t('@laraloop.close')}
                 tooltip={t('@laraloop.close')}
                 icon={<Icon icon="close" />}
-                isIconOnly
                 variant="ghost"
                 size="sm"
                 onClick={onClose}

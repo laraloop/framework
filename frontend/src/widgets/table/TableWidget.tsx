@@ -60,7 +60,7 @@ export function TableWidget({
         ) : (
           <EmptyState title={t('@laraloop.widget.no_value')} />
         )}
-        {widget.periodLabel && (
+        {!periodControl && widget.periodLabel && (
           <Text type="supporting" color="secondary">
             {widget.periodLabel}
           </Text>

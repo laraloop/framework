@@ -3,7 +3,9 @@ import {
   Area,
   Bar,
   CartesianGrid,
-  ComposedChart,
+  AreaChart,
+  BarChart,
+  LineChart,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -34,6 +36,12 @@ export function ChartWidget({
   const id = useId().replace(/:/g, '');
   const { appearance } = widget.props;
   const { data } = widget;
+  const Chart =
+    appearance === 'bar'
+      ? BarChart
+      : appearance === 'area'
+        ? AreaChart
+        : LineChart;
   const rows = projectChartData(data);
   const tickFormat = new Intl.NumberFormat(locale, { notation: 'compact' });
   return (
@@ -49,7 +57,7 @@ export function ChartWidget({
           <EmptyState title={t('@laraloop.widget.no_value')} />
         ) : (
           <ResponsiveContainer width="100%" height={280} minWidth={0}>
-            <ComposedChart
+            <Chart
               data={rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               accessibilityLayer
@@ -149,7 +157,7 @@ export function ChartWidget({
                   />
                 ),
               )}
-            </ComposedChart>
+            </Chart>
           </ResponsiveContainer>
         )}
         <WidgetLegend
@@ -157,11 +165,10 @@ export function ChartWidget({
             key: series.key,
             label: series.label,
             color: series.color,
-            detail: series.periodLabel,
           }))}
           direction="horizontal"
         />
-        {widget.periodLabel && (
+        {!periodControl && widget.periodLabel && (
           <Text type="supporting" color="secondary">
             {widget.periodLabel}
           </Text>

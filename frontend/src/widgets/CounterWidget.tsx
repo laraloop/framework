@@ -60,7 +60,6 @@ export function CounterWidget({
                 />
               )}
               <Text
-                type="supporting"
                 color="secondary"
                 hasTabularNumbers
                 aria-label={[
@@ -82,7 +81,7 @@ export function CounterWidget({
             {widget.description}
           </Text>
         )}
-        {widget.periodLabel && (
+        {!periodControl && !comparison && widget.periodLabel && (
           <Text type="supporting" color="secondary">
             {widget.periodLabel}
           </Text>

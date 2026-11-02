@@ -11,7 +11,7 @@ export function DashboardWidget({ initial }: { initial: WidgetData }) {
       <WidgetPeriodMenu
         label={widget.label}
         periods={widget.periods}
-        disabled={isLoading}
+        isLoading={isLoading}
         onChange={changePeriod}
       />
     ) : null;

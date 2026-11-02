@@ -32,6 +32,8 @@ export function WidgetLegend({
             <HStack gap={2} vAlign="center" wrap="nowrap">
               <Icon
                 icon={Square}
+                fill="currentColor"
+                strokeWidth={0}
                 size="xsm"
                 style={{ color: chartPalette[item.color] }}
               />

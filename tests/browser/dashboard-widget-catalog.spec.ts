@@ -107,6 +107,16 @@ test('charts keep server tooltip values, actual previous dates and null gaps wit
   expect(current.replace('Current', '')).not.toBe(
     previous.replace('Previous', ''),
   );
+  const barWidget = dashboard.widget('Quantity by status');
+  const bar = barWidget.locator('.recharts-bar-rectangle path').first();
+  await bar.hover();
+  const cursor = barWidget.locator('.recharts-tooltip-cursor');
+  await expect(cursor).toHaveAttribute('fill', /--color-border/);
+  // BarChart paints a category rectangle; ComposedChart previously drew a pale vertical line.
+  expect(
+    await cursor.evaluate((element) => element.getBoundingClientRect().width),
+  ).toBeGreaterThan(1);
+  await expect(barWidget.getByRole('tooltip')).toBeVisible();
   const bars = await dashboard.chartTooltip('Quantity by status');
   await expect(bars).toContainText('22');
   await expect(bars).toContainText('Published');
@@ -119,7 +129,11 @@ test('charts keep server tooltip values, actual previous dates and null gaps wit
   await expect(bars).toContainText('8');
   await expect(bars).toContainText('vs. previous 30 days');
   const area = dashboard.widget('Daily ratings');
+  // Permanent markers also keep isolated values visible across null gaps.
   await expect(area.locator('.recharts-area-dot')).not.toHaveCount(0);
+  await expect(
+    dashboard.widget('Daily posts').locator('.recharts-line-dot'),
+  ).not.toHaveCount(0);
   await dashboard.chartTooltip('Daily ratings');
   await expect(area.getByRole('tooltip')).toContainText('No data');
   await dashboard.choosePeriod('Daily ratings', 'Last 1 days');

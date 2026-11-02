@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button, DropdownMenu, Icon } from '@astryxdesign/core';
+import { IconButton, DropdownMenu, Icon } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { router } from '@inertiajs/react';
 import type { PanelPageProps } from '../../pages/types';
@@ -24,7 +24,6 @@ export function AccountMenu({
             icon: <Icon icon="laraloop:account" />,
             isIconOnly: true,
             variant: 'ghost',
-            size: 'sm',
           }}
           items={[
             {
@@ -48,13 +47,11 @@ export function AccountMenu({
           ]}
         />
       ) : (
-        <Button
+        <IconButton
           label={t('@laraloop.auth.logout')}
           tooltip={t('@laraloop.auth.logout')}
           icon={<Icon icon="laraloop:logout" />}
-          isIconOnly
           variant="ghost"
-          size="sm"
           onClick={signOut}
         />
       )}

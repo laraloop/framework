@@ -1,4 +1,11 @@
-import { Banner, Button, Heading, HStack, VStack } from '@astryxdesign/core';
+import {
+  Banner,
+  Button,
+  Heading,
+  HStack,
+  Text,
+  VStack,
+} from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
 import type { FieldValue } from '../../forms/types';
@@ -8,13 +15,19 @@ import type { AccountFormName } from './AccountPage';
 export function AccountForm({
   name,
   definition,
+  onInvalid,
 }: {
   name: AccountFormName;
   definition: AccountFormData;
+  onInvalid: () => void;
 }) {
   const t = useTranslator();
-  const { form, formRef, layout, onSubmit } = useAccountForm(name, definition);
-  const title = t(`@laraloop.account.${name}`);
+  const { form, formRef, layout, onSubmit } = useAccountForm(
+    name,
+    definition,
+    onInvalid,
+  );
+  const title = t(`@laraloop.account.${name}_heading`);
   const fields = {
     schema: definition.form.schema,
     layout,
@@ -33,16 +46,17 @@ export function AccountForm({
       aria-labelledby={`${layout.id}-title`}
       onSubmit={onSubmit}
     >
-      <VStack gap={4}>
-        <Heading level={2} id={`${layout.id}-title`}>
-          {title}
-        </Heading>
+      <VStack gap={4} width="100%" maxWidth={definition.form.maxWidth ?? 640}>
+        <VStack gap={1}>
+          <Heading level={3} accessibilityLevel={2} id={`${layout.id}-title`}>
+            {title}
+          </Heading>
+          <Text color="secondary">
+            {t(`@laraloop.account.${name}_description`)}
+          </Text>
+        </VStack>
         <FormTabs {...fields} />
-        <VStack
-          width="100%"
-          maxWidth={definition.form.maxWidth ?? undefined}
-          gap={4}
-        >
+        <VStack gap={4}>
           {form.hasErrors && (
             <Banner
               status="error"
@@ -60,7 +74,7 @@ export function AccountForm({
           <Button
             type="submit"
             variant="primary"
-            label={t('@laraloop.save')}
+            label={t(`@laraloop.account.${name}_save`)}
             isDisabled={form.processing}
             isLoading={form.processing}
           />

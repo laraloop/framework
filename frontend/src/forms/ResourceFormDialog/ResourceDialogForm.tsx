@@ -5,6 +5,7 @@ import {
   DialogHeader,
   Text,
   Button,
+  IconButton,
   HStack,
   VStack,
   Layout,
@@ -104,11 +105,10 @@ export function ResourceDialogForm({
                     )}
                   </VStack>
                 </StackItem>
-                <Button
+                <IconButton
                   label={t('@laraloop.close')}
                   tooltip={t('@laraloop.close')}
                   icon={<Icon icon="close" />}
-                  isIconOnly
                   variant="ghost"
                   size="sm"
                   isDisabled={processing}

@@ -7,7 +7,6 @@ import {
   StackItem,
   VStack,
 } from '@astryxdesign/core';
-import { useTranslator } from '@astryxdesign/core/i18n';
 export type WidgetCardProps = {
   heading?: string;
   label?: string;
@@ -29,7 +28,6 @@ export function WidgetCard({
   error,
 }: WidgetCardProps) {
   const titleId = useId();
-  const t = useTranslator();
   return (
     <Card
       role="region"
@@ -59,11 +57,6 @@ export function WidgetCard({
         )}
         {children}
         {footer}
-        {isLoading && (
-          <Text role="status" type="supporting" color="secondary">
-            {t('@laraloop.widget.loading')}
-          </Text>
-        )}
         {error && (
           <Text role="alert" type="supporting" color="secondary">
             {error}

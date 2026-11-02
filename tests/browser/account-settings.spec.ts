@@ -12,7 +12,10 @@ test('custom profile validates, reveals its error tab, saves host fields and ret
   await page.goto('/account-custom/posts');
   await new AppShell(page).account();
   await expect(page).toHaveURL('/account-custom/account');
-  await expect(account.language).toBeVisible();
+  await expect(
+    page.getByRole('tab', { name: 'Preferences', exact: true }),
+  ).toBeVisible();
+  await expect(account.language).toBeHidden();
   await account.profile.getByLabel('Name', { exact: true }).fill('');
   await account.work();
   await account.profile
@@ -59,6 +62,9 @@ test('password commands clear secrets and keep profile drafts; only the new cred
   const sentinel = 'account-ui-sentinel-026';
   await account.goto();
   await expect(account.language).toHaveCount(0);
+  await expect(
+    page.getByRole('tab', { name: 'Preferences', exact: true }),
+  ).toHaveCount(0);
   await account.profile
     .getByLabel('Name', { exact: true })
     .fill('Unsaved profile draft');
@@ -159,7 +165,7 @@ test('compact Account preserves profile state and errors across locale changes, 
   await expect(account.language.locator('[aria-invalid="true"]')).toHaveCount(
     0,
   );
-  await account.password.scrollIntoViewIfNeeded();
+  await account.category('password');
   await page.screenshot({
     path: 'apps/playground/storage/app/account-mobile-dark.png',
     fullPage: true,
@@ -202,6 +208,9 @@ test('compact Account preserves profile state and errors across locale changes, 
   await page.goto('/account-demo/account');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(account.language).toHaveCount(0);
+  await expect(
+    page.getByRole('tab', { name: 'Preferences', exact: true }),
+  ).toHaveCount(0);
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
     'Editor',
   );

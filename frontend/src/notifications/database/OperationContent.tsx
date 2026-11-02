@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
   Banner,
-  Button,
+  IconButton,
   Heading,
   HStack,
   Icon,
@@ -35,12 +35,11 @@ export function OperationContent({
         <LayoutHeader padding={4} hasDivider>
           <HStack gap={2} vAlign="center" hAlign="between">
             <HStack gap={2} vAlign="center">
-              <Button
+              <IconButton
                 ref={back}
                 label={t('@laraloop.operations.back')}
                 tooltip={t('@laraloop.operations.back')}
                 icon={<Icon icon="laraloop:back" />}
-                isIconOnly
                 variant="ghost"
                 size="sm"
                 onClick={onBack}
@@ -49,11 +48,10 @@ export function OperationContent({
                 {operation.data?.title ?? t('@laraloop.operations.title')}
               </Heading>
             </HStack>
-            <Button
+            <IconButton
               label={t('@laraloop.notifications.close')}
               tooltip={t('@laraloop.close')}
               icon={<Icon icon="laraloop:close" />}
-              isIconOnly
               variant="ghost"
               size="sm"
               onClick={onClose}

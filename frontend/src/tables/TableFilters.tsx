@@ -11,6 +11,7 @@ import {
   Badge,
   ToggleButton,
   Button,
+  IconButton,
   HStack,
   Icon,
   MultiSelector,
@@ -191,11 +192,10 @@ export function TableFilters({
                 </StackItem>
               )}
               {filters.length > 0 && (
-                <Button
+                <IconButton
                   label={t('@laraloop.table.clear_filters')}
                   tooltip={t('@laraloop.table.clear_filters')}
                   icon={<Icon icon="close" />}
-                  isIconOnly
                   variant="ghost"
                   size="sm"
                   isDisabled={disabled}

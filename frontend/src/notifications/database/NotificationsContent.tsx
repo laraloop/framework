@@ -2,6 +2,7 @@ import {
   Badge,
   Banner,
   Button,
+  IconButton,
   EmptyState,
   Heading,
   HStack,
@@ -37,11 +38,10 @@ export function NotificationsContent({ notifications: n }: Props) {
                   <Badge label={String(n.unreadCount)} />
                 )}
               </HStack>
-              <Button
+              <IconButton
                 label={t('@laraloop.notifications.close')}
                 tooltip={t('@laraloop.close')}
                 icon={<Icon icon="laraloop:close" />}
-                isIconOnly
                 variant="ghost"
                 size="sm"
                 onClick={() => n.changeOpen(false)}
@@ -67,11 +67,10 @@ export function NotificationsContent({ notifications: n }: Props) {
                   aria-disabled={n.isWriting}
                 />
               </TabList>
-              <Button
+              <IconButton
                 label={t('@laraloop.notifications.read_all')}
                 tooltip={t('@laraloop.notifications.read_all')}
                 icon={<Icon icon="laraloop:read-all" />}
-                isIconOnly
                 variant="ghost"
                 size="sm"
                 isDisabled={!n.unreadCount || n.isWriting}

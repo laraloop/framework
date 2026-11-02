@@ -20,7 +20,6 @@ export function ColorModeMenu({
         icon: <Icon icon="laraloop:color-mode" />,
         isIconOnly: true,
         variant: 'ghost',
-        size: 'sm',
       }}
       items={(['light', 'dark', 'system'] as const).map((value) => ({
         label: t(`@laraloop.shell.${value}_mode`),

@@ -1,6 +1,7 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import {
   Button,
+  IconButton,
   HStack,
   Icon,
   StackItem,
@@ -86,11 +87,10 @@ export function BulkActionsToolbar({
                   onClick={onSelectAll}
                 />
               )}
-              <Button
+              <IconButton
                 label={t('@laraloop.clear_selection')}
                 tooltip={t('@laraloop.clear_selection')}
                 icon={<Icon icon="close" />}
-                isIconOnly
                 size="sm"
                 variant="ghost"
                 isDisabled={disabled}

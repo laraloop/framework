@@ -47,7 +47,7 @@ export function GoalWidget({
             value: targetText ?? t('@laraloop.widget.no_value'),
           })}
         </Text>
-        {widget.periodLabel && (
+        {!periodControl && widget.periodLabel && (
           <Text type="supporting" color="secondary">
             {widget.periodLabel}
           </Text>

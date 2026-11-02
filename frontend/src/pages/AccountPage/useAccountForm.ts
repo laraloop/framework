@@ -12,6 +12,7 @@ export type AccountFormData = {
 export function useAccountForm(
   name: AccountFormName,
   definition: AccountFormData,
+  onInvalid: () => void,
 ) {
   const form = useForm<Record<string, FieldValue>>(definition.form.values);
   const { formRef, ...layout } = useFormLayout(definition.form.schema);
@@ -30,7 +31,10 @@ export function useAccountForm(
           form.setDefaults(confirmed.form.values);
         }
       },
-      onError: layout.revealErrors,
+      onError: (errors) => {
+        onInvalid();
+        layout.revealErrors(errors);
+      },
       onFinish: () => {
         if (name === 'password') {
           form.setData((current) => ({

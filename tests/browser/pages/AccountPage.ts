@@ -9,17 +9,43 @@ export class AccountPage {
     readonly page: Page,
     readonly path = '/account-custom',
   ) {
-    this.profile = page.getByRole('form', { name: /^(Profile|Profilo)$/ });
-    this.password = page.getByRole('form', { name: 'Password', exact: true });
-    this.language = page.getByRole('form', { name: /^(Language|Lingua)$/ });
+    this.profile = page.getByRole('form', {
+      name: /^(Edit profile|Modifica profilo)$/,
+      includeHidden: true,
+    });
+    this.password = page.getByRole('form', {
+      name: /^(Change password|Cambia password)$/,
+      includeHidden: true,
+    });
+    this.language = page.getByRole('form', {
+      name: /^(Language|Lingua)$/,
+      includeHidden: true,
+    });
   }
 
   goto() {
     return this.page.goto(`${this.path}/account`);
   }
+  async category(category: 'profile' | 'password' | 'language') {
+    const labels = {
+      profile: /^(Profile|Profilo)$/,
+      password: /^(Security|Sicurezza)$/,
+      language: /^(Preferences|Preferenze)$/,
+    };
+    await this.page
+      .getByRole('tab', { name: labels[category], exact: true })
+      .click();
+  }
   async save(form: Locator) {
+    await this.category(
+      form === this.profile
+        ? 'profile'
+        : form === this.password
+          ? 'password'
+          : 'language',
+    );
     const button = form.getByRole('button', {
-      name: /^(Save|Salva(?: modifiche)?)$/,
+      name: /^(Save profile|Update password|Save language|Salva profilo|Aggiorna password|Salva lingua)$/,
     });
     await button.click();
     await expect(button).toBeEnabled();
@@ -37,6 +63,7 @@ export class AccountPage {
     password: string,
     confirmation = password,
   ) {
+    await this.category('password');
     await this.password
       .getByLabel(/^(Current password|Password attuale)$/, { exact: true })
       .fill(current);
@@ -48,7 +75,7 @@ export class AccountPage {
       .fill(confirmation);
   }
   async chooseLanguage(label: 'English' | 'Italiano') {
-    await this.language.scrollIntoViewIfNeeded();
+    await this.category('language');
     await this.language.getByRole('combobox').click();
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }

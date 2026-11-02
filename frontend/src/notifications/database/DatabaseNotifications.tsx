@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button, Drawer, Icon, StatusDot } from '@astryxdesign/core';
+import { IconButton, Drawer, Icon, StatusDot } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import type { NotificationCapability } from './types';
 import { useNotifications } from './useNotifications';
@@ -11,7 +11,8 @@ const styles = stylex.create({
   indicator: {
     position: 'absolute',
     insetInlineEnd: 0,
-    top: 0,
+    insetBlockStart: 0,
+    display: 'inline-flex',
     pointerEvents: 'none',
   },
 });
@@ -31,13 +32,11 @@ export function DatabaseNotifications({
   return (
     <>
       <span {...stylex.props(styles.trigger)}>
-        <Button
+        <IconButton
           label={label}
           tooltip={t('@laraloop.notifications.title')}
           icon={<Icon icon="laraloop:notifications" />}
-          isIconOnly
           variant="ghost"
-          size="sm"
           onClick={() => notifications.changeOpen(true)}
         />
         {notifications.unreadCount !== null &&

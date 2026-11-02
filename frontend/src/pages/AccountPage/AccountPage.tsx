@@ -1,9 +1,11 @@
+import { useId, useState } from 'react';
 import {
   Heading,
   Layout,
   LayoutHeader,
   LayoutContent,
-  Section,
+  Tab,
+  TabList,
   VStack,
 } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
@@ -22,9 +24,21 @@ export type AccountPageProps = PanelPageProps & {
   };
 };
 
+const categories = [
+  { name: 'profile', label: '@laraloop.account.profile' },
+  { name: 'password', label: '@laraloop.account.security' },
+  { name: 'language', label: '@laraloop.account.preferences' },
+] as const;
+
 export function AccountPage(page: AccountPageProps) {
   const t = useTranslator();
-  const title = t('@laraloop.account.title');
+  const title = t('@laraloop.account.settings');
+  const id = useId();
+  const [tab, setTab] = useState('profile');
+  const available = categories.filter(({ name }) => page.forms[name]);
+  const active = available.some(({ name }) => name === tab)
+    ? tab
+    : available[0]?.name;
   return (
     <>
       <Head title={`${title} · ${page.panel.label}`} />
@@ -32,29 +46,58 @@ export function AccountPage(page: AccountPageProps) {
         height="fill"
         header={
           <LayoutHeader padding={4} hasDivider>
-            <Heading level={1}>{title}</Heading>
+            <VStack gap={4}>
+              <Heading level={2} accessibilityLevel={1}>
+                {title}
+              </Heading>
+              <TabList
+                role="tablist"
+                aria-label={title}
+                value={active ?? ''}
+                onChange={setTab}
+              >
+                {available.map(({ name, label }) => (
+                  <Tab
+                    key={name}
+                    value={name}
+                    label={t(label)}
+                    id={`${id}-${name}-tab`}
+                    panelId={`${id}-${name}-panel`}
+                  />
+                ))}
+              </TabList>
+            </VStack>
           </LayoutHeader>
         }
         content={
           <LayoutContent
             isScrollable
-            padding={0}
+            padding={4}
             scroll-region=""
             label={title}
           >
-            <Section variant="transparent" padding={4}>
-              <VStack gap={8}>
-                <Feedback />
-                <AccountForm name="profile" definition={page.forms.profile} />
-                <AccountForm name="password" definition={page.forms.password} />
-                {page.forms.language && (
+            <Feedback />
+            {/* Keep each renderer mounted: category changes must preserve drafts and errors. */}
+            {available.map(({ name }) => {
+              const definition = page.forms[name];
+              if (!definition) return null;
+              return (
+                <div
+                  key={name}
+                  role="tabpanel"
+                  id={`${id}-${name}-panel`}
+                  aria-labelledby={`${id}-${name}-tab`}
+                  hidden={active !== name}
+                  tabIndex={0}
+                >
                   <AccountForm
-                    name="language"
-                    definition={page.forms.language}
+                    name={name}
+                    definition={definition}
+                    onInvalid={() => setTab(name)}
                   />
-                )}
-              </VStack>
-            </Section>
+                </div>
+              );
+            })}
           </LayoutContent>
         }
       />

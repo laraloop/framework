@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/react';
 import {
   Banner,
   Button,
+  IconButton,
   Dialog,
   Heading,
   Icon,
@@ -45,11 +46,10 @@ export function ResourceDetailDialog({
               </Heading>
             </StackItem>
             {presentation === 'panel' && (
-              <Button
+              <IconButton
                 label={t('@laraloop.close')}
                 tooltip={t('@laraloop.close')}
                 icon={<Icon icon="close" />}
-                isIconOnly
                 variant="ghost"
                 size="sm"
                 onClick={onClose}

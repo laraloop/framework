@@ -21,6 +21,7 @@ export function ActionMenu({
   variant?: 'ghost' | 'secondary';
 }) {
   if (!actions.length) return null;
+  // Keep the native button config: it owns the adaptive sheet title and conditional icon-only presentation.
   return (
     <DropdownMenu
       presentation="adaptive"

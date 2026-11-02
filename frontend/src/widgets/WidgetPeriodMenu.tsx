@@ -2,17 +2,18 @@ import {
   DropdownMenu,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  Spinner,
 } from '@astryxdesign/core';
 import type { WidgetData } from './types';
 export function WidgetPeriodMenu({
   label,
   periods,
-  disabled,
+  isLoading,
   onChange,
 }: {
   label: string;
   periods: NonNullable<WidgetData['periods']>;
-  disabled: boolean;
+  isLoading: boolean;
   onChange: (period: number) => void;
 }) {
   const selected = periods.options.find(
@@ -25,7 +26,9 @@ export function WidgetPeriodMenu({
         'aria-label': `${label}: ${selected?.label}`,
         variant: 'secondary',
         size: 'sm',
-        isDisabled: disabled,
+        icon: isLoading ? <Spinner size="sm" shade="inherit" /> : undefined,
+        isDisabled: isLoading,
+        'aria-busy': isLoading || undefined,
       }}
       hasChevron
       alignment="end"

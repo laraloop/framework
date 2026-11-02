@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react';
+import { Circle } from 'lucide-react';
 import {
   DropdownMenu,
   HStack,
   Icon,
   ListItem,
-  StatusDot,
   Text,
   Timestamp,
   VStack,
@@ -45,8 +45,11 @@ export function NotificationItem({
             {item.message}
           </Text>
           {item.readAt === null && (
-            <StatusDot
-              variant="accent"
+            <Icon
+              icon={Circle}
+              fill="currentColor"
+              color="accent"
+              size="xsm"
               label={t('@laraloop.notifications.unread')}
             />
           )}

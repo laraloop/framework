@@ -63,7 +63,7 @@ test('real dashboard, independent periods, extension and shell navigation', asyn
   ).toHaveAttribute('aria-current', 'page');
   await new AppShell(page).account();
   await expect(
-    page.getByRole('form', { name: 'Profile', exact: true }),
+    page.getByRole('form', { name: 'Edit profile', exact: true }),
   ).toBeVisible();
   await expect(page.locator('nav [aria-current="page"]')).toHaveCount(0);
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
@@ -127,6 +127,10 @@ test('failed local reads retain confirmed data and can retry; leaving cancels th
   });
   await dashboard.choosePeriod('My posts', 'Last 90 days');
   await expect(dashboard.period('My posts')).toBeDisabled();
+  await expect(dashboard.period('My posts')).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
   await expect(dashboard.widget('My posts')).toHaveAttribute(
     'aria-busy',
     'true',
