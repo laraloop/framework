@@ -693,7 +693,7 @@ independent review and Human UI approval remain separate.
 
 ## Resource UI integration (021)
 
-Core, Neutral and the Astryx build CLI are pinned to **0.7.4 stable**. No lab package or
+Core, Neutral and the Astryx build CLI are pinned to **0.7.5 stable**. No lab package or
 prototype source alias is used. The prototype is a visual reference, not the CRUD implementation.
 
 **Panel posts** at `/admin/panel-posts` reuses Post, its existing Form/policies, and the

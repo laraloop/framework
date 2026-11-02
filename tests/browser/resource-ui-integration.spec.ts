@@ -590,3 +590,55 @@ test.describe('placement on touch', () => {
     expect(writes).toBe(1);
   });
 });
+
+// Adaptive menus follow Astryx's compact-touch rule, independently of AppShell.
+for (const scenario of [
+  {
+    name: 'desktop keyboard',
+    width: 1280,
+    height: 800,
+    touch: false,
+    sheet: false,
+  },
+  { name: 'narrow mouse', width: 390, height: 844, touch: false, sheet: false },
+  { name: 'touch below md', width: 767, height: 800, touch: true, sheet: true },
+  { name: 'touch at md', width: 768, height: 800, touch: true, sheet: false },
+  {
+    name: 'touch landscape',
+    width: 1024,
+    height: 499,
+    touch: true,
+    sheet: true,
+  },
+]) {
+  test.describe(`adaptive action boundary: ${scenario.name}`, () => {
+    test.use({
+      viewport: { width: scenario.width, height: scenario.height },
+      hasTouch: scenario.touch,
+    });
+    test('preserves selection and returns focus after dismissal', async ({
+      page,
+    }) => {
+      const index = new ResourceIndexPage(page, posts);
+      await index.goto();
+      await index.select('Foundation post 01');
+      const trigger = index.toolbar.getByRole('button', {
+        name: 'Bulk actions',
+        exact: true,
+      });
+      await trigger.focus();
+      if (scenario.touch) await trigger.tap();
+      else await trigger.press('Enter');
+      if (scenario.sheet) await expect(page.getByRole('dialog')).toBeVisible();
+      else {
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByRole('menu')).toBeVisible();
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect(index.selectionSummary).toHaveText('1 selected');
+    });
+  });
+}

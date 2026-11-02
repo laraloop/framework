@@ -759,7 +759,7 @@ FormLayout::make()->schema([
 `description(string)` and `labelTooltip(string)` are separate optional Field metadata. Explicit
 configuration overrides extension defaults, including an explicit empty string. Custom renderers
 forward them to their compatible native controls; the value/change/error contract stays unchanged.
-Text, Select and Date support both; Checkbox supports description only in the selected Astryx 0.7.4.
+Text, Select and Date support both; Checkbox supports description only in the selected Astryx 0.7.5.
 A description is never converted into a tooltip by the selected layout.
 
 Grid accepts a positive fixed column count or `['minWidth' => 220, 'max' => 3, 'repeat' => 'fit']`.
