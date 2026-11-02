@@ -3,6 +3,31 @@
 A real Laravel host for Laraloop, with SQLite posts, session authentication and policies.
 Use synthetic local data only. All commands below run from the monorepo root.
 
+## Global search demo
+
+Open <http://127.0.0.1:8011/search-demo/dashboard>; sign in at
+<http://127.0.0.1:8011/search-demo/login> with `editor@example.test` / `password`.
+The English Panel reuses the existing Post/Comment CRUD, Dashboard, Account and policies.
+The `Posts` page is deliberately not opted into record search; `Published posts` and `Comments` are.
+
+- Open Search or use Cmd/Ctrl+K: Pages appear without fetching records.
+- Search `search`: at most five Post and three Comment candidates appear, in native groups.
+- Choose `Search post 01`: this accessible draft is absent from the published Index but opens in Detail.
+- Search `needle`: only the Comment slug matches; its long title and description remain visible,
+  and selection opens `/search-demo/comments/needle-slug-only`.
+- Try Light/Dark, compact view, Escape and page navigation. Search does not change the underlying
+  Table criteria or discard a Form merely by opening and closing.
+
+`GlobalSearchSeeder` uses the existing `foundation:database --reset --seeder=GlobalSearchSeeder`
+command and **only** the explicit `tests/browser/environment.mjs` environment, after matching CLI
+`foundation:database` and HTTP `/_browser/environment` against the designated browser SQLite file
+with uncached configuration. Never run that reset against `.env` or the manual DB. The 030 demo
+worker, if active on that file, must be identified and stopped before fixture resets and restored
+afterward; see [queued actions demo](#queued-actions-demo). The search itself needs no worker.
+For tests, run `pnpm test:browser global-search.spec.ts` with port 8011 free; the runner owns its
+server. Reusing an already authorized isolated preview can use a temporary Playwright configuration
+with `reuseExistingServer: true`, retaining the fixture's CLI/HTTP checks.
+
 ## Requirements and installation
 
 PHP 8.3 with SQLite/PDO and intl, Composer 2, Node 24.22.1 and pnpm 12.15.0 are required.

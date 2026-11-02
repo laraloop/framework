@@ -10,6 +10,7 @@ use App\Laraloop\AuthenticationPanel;
 use App\Laraloop\BrowserPanel;
 use App\Laraloop\CustomAccountPanel;
 use App\Laraloop\DashboardPanel;
+use App\Laraloop\GlobalSearchPanel;
 use App\Laraloop\ItalianAuthenticationPanel;
 use App\Laraloop\ItalianDashboardPanel;
 use App\Laraloop\LocalizationPanel;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $panels->register(DashboardPanel::make());
         $panels->register(NotificationsPanel::make());
         $panels->register(OperationsPanel::make());
+        $panels->register(GlobalSearchPanel::make());
         $panels->register(ItalianDashboardPanel::make());
         $panels->register(AdminPanel::make());
         $panels->register(AccountPanel::make());

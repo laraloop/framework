@@ -21,6 +21,7 @@ use Laraloop\Http\Auth\ResetPasswordController;
 use Laraloop\Http\Auth\SessionController;
 use Laraloop\Http\AuthorizePanel;
 use Laraloop\Http\DashboardController;
+use Laraloop\Http\GlobalSearchController;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\Http\NotificationsController;
 use Laraloop\Http\OperationController;
@@ -105,6 +106,10 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->name("laraloop.{$panel->key()}.auth.{$operation}");
                     }
                 }
+                Route::get('/'.$panel->path().'/_search', GlobalSearchController::class)
+                    ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
+                    ->defaults('_laraloop_panel', $panel->key())
+                    ->name("laraloop.{$panel->key()}.search.index");
                 if ($panel->dashboard() !== null) {
                     foreach ([['', 'show', 'show'], ['/widgets/{widget}', 'widget', 'widgets.show']] as [$suffix, $action, $operation]) {
                         Route::get('/'.$panel->path().'/dashboard'.$suffix, [DashboardController::class, $action])

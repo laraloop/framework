@@ -3,6 +3,44 @@
 Define administration resources in PHP and render them through Inertia and Astryx.
 The Foundation supports Index, Create, Detail and Edit, with Laravel validation and policies.
 
+## Global search
+
+Protected Panel pages provide a native CommandPalette through the Search icon or Cmd/Ctrl+K.
+Dashboard, authorized Resource Index pages and an enabled Account are searchable locally.
+Record search is opt-in, independent of Table search, filters and `indexQuery()`:
+
+```php
+use Laraloop\Search\GlobalSearch;
+
+public function globalSearch(): ?GlobalSearch
+{
+    return GlobalSearch::make()
+        ->searchable(['title', 'slug'])
+        ->limit(5)
+        ->descriptionUsing(fn (Post $record): ?string => $record->slug);
+}
+```
+
+Use non-empty lists of direct text column names. The Resource's existing `recordTitle()` and
+icon present each authorized result; no frontend registration is needed. When no Resource icon
+is configured, sidebar and palette use the catalog's `laraloop:table-2` fallback. The default method
+returns `null`, the default limit is five candidates, and descriptions are optional plain text.
+The common registration query preserves Eloquent scopes, eager loading and ordering; group
+host `orWhere` conditions as usual. `viewAny` precedes record queries and `view` precedes result
+presentation. Denied candidates are not replaced by scanning more records.
+
+The Panel endpoint `GET /{panelPath}/_search?q=...` accepts up to 500 characters and starts record
+search after two trimmed characters. `%`, `_` and `!` are literal text. SQL collation determines
+case/accent matching. Results open the ordinary Detail URL with the registration and native route
+key, independently of ViewAction placement. This is a short candidate list, without totals,
+pagination, ranking, relation search or a cache. `_search` is reserved as a Resource slug.
+
+The palette uses a cancellable 150 ms debounce, retains local pages on read failure, and closes
+on navigation. An empty list shows the native loading message while a search is pending;
+“No results” is shown only after completion. A failed read replaces the empty message when no pages match; otherwise a
+native footer notice accompanies the still-selectable local pages. Cmd/Ctrl+K ignores typing surfaces and an already open modal. Existing navigation
+and dirty-form behavior remain unchanged. Try the [isolated search demo](../../apps/playground/README.md#global-search-demo).
+
 ## Host integration
 
 The package targets PHP 8.3 and Laravel 13. Its service provider is discovered by Laravel.

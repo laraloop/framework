@@ -9,6 +9,7 @@ use Laraloop\Details\Detail;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
 use Laraloop\Relations\HasMany;
+use Laraloop\Search\GlobalSearch;
 use Laraloop\Tables\Table;
 
 abstract class Resource
@@ -65,6 +66,11 @@ abstract class Resource
         }
 
         return $relations;
+    }
+
+    public function globalSearch(): ?GlobalSearch
+    {
+        return null;
     }
 
     public function icon(): ?string

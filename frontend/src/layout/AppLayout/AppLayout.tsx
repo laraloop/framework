@@ -13,6 +13,7 @@ import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
 import { AccountMenu } from './AccountMenu';
 import { DatabaseNotifications } from '../../notifications/database/DatabaseNotifications';
+import { GlobalSearch } from '../../search/GlobalSearch';
 import { ColorModeMenu } from './ColorModeMenu';
 import { Link, usePage } from '@inertiajs/react';
 import type { PanelPageProps } from '../../pages/types';
@@ -39,6 +40,7 @@ export function AppLayout({ children, theme }: Props) {
             <TopNav
               endContent={
                 <HStack gap={2} vAlign="center" wrap="nowrap">
+                  <GlobalSearch key={panel.key} panel={panel} />
                   <ColorModeMenu mode={mode} onChange={setMode} />
                   {panel.notifications && (
                     <DatabaseNotifications
@@ -68,12 +70,7 @@ export function AppLayout({ children, theme }: Props) {
                 <SideNavItem
                   key={item.key}
                   label={item.label}
-                  // Native SideNav hides iconless rail items; keep optional-icon Resources reachable.
-                  icon={
-                    item.icon ?? (
-                      <Text aria-hidden>{Array.from(item.label)[0]}</Text>
-                    )
-                  }
+                  icon={item.icon ?? 'laraloop:table-2'}
                   href={item.url}
                   as={Link}
                   isSelected={item.key === panel.activeNavigationKey}

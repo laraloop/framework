@@ -1,6 +1,9 @@
 <?php
 
 return [
+    '@laraloop.search.label' => 'Search',
+    '@laraloop.search.pages' => 'Pages',
+    '@laraloop.search.error' => 'Records could not be loaded.',
     '@laraloop.shell.selected' => 'Selected',
     '@laraloop.notifications.title' => 'Notifications',
     '@laraloop.notifications.all' => 'All',

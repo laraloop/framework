@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
+import { GlobalSearchPalette } from './pages/GlobalSearchPalette';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceFormPage } from './pages/ResourceFormPage';
 import { ResourceDetailDialog } from './pages/ResourceDetailDialog';
@@ -10,6 +11,7 @@ import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string | null;
   seeder:
+    | 'GlobalSearchSeeder'
     | 'OperationsSeeder'
     | 'DatabaseNotificationsSeeder'
     | 'DashboardWidgetsSeeder'
@@ -26,6 +28,7 @@ type Fixtures = {
     | 'RelatedTablesSeeder';
   seeded: void;
   consumeOperations: () => Promise<string>;
+  searchPalette: GlobalSearchPalette;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;
   dialogForm: ResourceFormDialog;
@@ -120,6 +123,7 @@ export const test = base.extend<Fixtures>({
       );
     });
   },
+  searchPalette: async ({ page }, use) => use(new GlobalSearchPalette(page)),
   indexPage: async ({ page }, use) => use(new ResourceIndexPage(page)),
   formPage: async ({ page }, use) => use(new ResourceFormPage(page)),
   dialogDetail: async ({ page }, use) => use(new ResourceDetailDialog(page)),

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    '@laraloop.search.label' => 'Cerca',
+    '@laraloop.search.pages' => 'Pagine',
+    '@laraloop.search.error' => 'Impossibile caricare i record.',
     '@laraloop.shell.selected' => 'Selezionato',
     '@laraloop.notifications.title' => 'Notifiche',
     '@laraloop.notifications.all' => 'Tutte',

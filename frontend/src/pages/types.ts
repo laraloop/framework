@@ -1,3 +1,4 @@
+import type { GlobalSearchCapability } from '../search/types';
 import type { NotificationCapability } from '../notifications/database/types';
 import type { ActionData } from '../actions/types';
 export type PanelPageProps = {
@@ -6,6 +7,7 @@ export type PanelPageProps = {
     key: string;
     label: string;
     account: { url: string } | null;
+    search: GlobalSearchCapability;
     notifications: NotificationCapability | null;
     logout: { url: string; csrfToken: string } | null;
     navigation: {
