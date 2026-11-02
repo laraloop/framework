@@ -33,6 +33,16 @@ class DashboardPanel extends AuthenticationPanel
 
     protected static bool $passwordReset = false;
 
+    public function switchablePanels(): array
+    {
+        return [GlobalSearchPanel::class];
+    }
+
+    public function icon(): ?string
+    {
+        return null;
+    }
+
     public function label(): string
     {
         return __('dashboard.panel');

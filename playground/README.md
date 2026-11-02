@@ -3,6 +3,30 @@
 A real Laravel host for Laraloop, with SQLite posts, session authentication and policies.
 Use synthetic local data only. All commands below run from the monorepo root.
 
+## Panel navigation demo
+
+Use <http://127.0.0.1:8011/search-demo/dashboard> and sign in as
+`editor@example.test` / `password` at `/search-demo/login` when prompted. The existing
+`GlobalSearchSeeder` prepares this demo and the second Panel; use the isolated database cycle
+in [Global search demo](#global-search-demo), preserving the manual database and `.env`.
+
+- **Content** groups Published posts and Comments; ordinary Posts remains in **Resources**.
+- Internal pages keep Inertia and their active sidebar item. **Open host** loads `/host`
+  as a complete document, with the default ExternalLink icon also when the sidebar is collapsed.
+  It does not appear among command-palette Pages.
+- Open the TopNav heading menu and choose **Dashboard Playground** to load
+  <http://127.0.0.1:8011/dashboard-demo/dashboard>. Its menu returns to **Global search demo**.
+- The first Panel shows the default LayoutPanelLeft icon; Dashboard Playground explicitly
+  returns `null` and has no Panel icon. Its sidebar keeps the automatic Dashboard/Resources layout.
+- Try different Light/Dark modes and sidebar width/collapse in each Panel, then switch back.
+  The current menu destination has a check and does not navigate. On mobile, native Astryx
+  presents the navigation in its Drawer, with the TopNav heading carried into its header.
+
+Definitions are in [GlobalSearchPanel](app/Laraloop/GlobalSearchPanel.php) and
+[DashboardPanel](app/Laraloop/DashboardPanel.php). No extra Panel, database schema or seeder is
+needed. `pnpm test:browser panel-navigation.spec.ts global-search.spec.ts` covers the integrated
+flows; all guard and configuration variants remain in PHP tests.
+
 ## Global search demo
 
 Open <http://127.0.0.1:8011/search-demo/dashboard>; sign in at

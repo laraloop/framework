@@ -6,6 +6,8 @@ namespace Laraloop\Panels;
 
 use Laraloop\Accounts\Account;
 use Laraloop\Dashboards\Dashboard;
+use Laraloop\Navigation\NavigationItem;
+use Laraloop\Navigation\NavigationSection;
 use Laraloop\Resources\ResourceConfiguration;
 
 abstract class Panel
@@ -25,6 +27,23 @@ abstract class Panel
     protected static bool $passwordReset = false;
 
     protected static ?string $passwordBroker = null;
+
+    public function icon(): ?string
+    {
+        return 'laraloop:layout-panel-left';
+    }
+
+    /** @return list<NavigationItem|NavigationSection> */
+    public function navigation(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Panel>> */
+    public function switchablePanels(): array
+    {
+        return [];
+    }
 
     public function dashboard(): ?Dashboard
     {

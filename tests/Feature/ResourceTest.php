@@ -64,7 +64,7 @@ class ResourceTest extends TestCase
         $post = $this->record();
         foreach (['/admin/posts', '/admin/posts/'.$post->id, '/admin/posts/'.$post->id.'/edit', '/admin/posts/create'] as $url) {
             $props = $this->page($url)->assertOk()->json('props');
-            $navigation = collect($props['panel']['navigation']);
+            $navigation = collect($props['panel']['navigation'][0]['items']);
             $this->assertNull($navigation->firstWhere('url', '/admin/posts')['icon']);
             $this->assertSame('app:posts', $navigation->firstWhere('url', '/admin/query')['icon']);
             $this->assertSame('Posts', $props['resource']['label']);
@@ -73,7 +73,7 @@ class ResourceTest extends TestCase
         Gate::before(fn ($user, $ability, $arguments) => $ability === 'viewAny' && $arguments[0] === RoutePost::class ? false : null);
         $italian = $this->withHeader('X-Locale', 'it')->page('/admin/posts')->assertOk();
         $italian->assertJsonPath('props.panel.label', 'Amministrazione')->assertJsonPath('props.resource.label', 'Articoli');
-        $this->assertNotContains('/admin/route-actions', array_column($italian->json('props.panel.navigation'), 'url'));
+        $this->assertNotContains('/admin/route-actions', array_column($italian->json('props.panel.navigation.0.items'), 'url'));
         $this->withHeader('X-Locale', 'en')->page('/admin/posts')->assertJsonPath('props.resource.label', 'Posts');
     }
 

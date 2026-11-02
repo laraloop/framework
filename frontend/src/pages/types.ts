@@ -1,3 +1,4 @@
+import type { NavigationNode, PanelDestination } from '../navigation/types';
 import type { GlobalSearchCapability } from '../search/types';
 import type { NotificationCapability } from '../notifications/database/types';
 import type { ActionData } from '../actions/types';
@@ -6,16 +7,13 @@ export type PanelPageProps = {
     activeNavigationKey: string | null;
     key: string;
     label: string;
+    icon: string | null;
+    switcher: PanelDestination[];
     account: { url: string } | null;
     search: GlobalSearchCapability;
     notifications: NotificationCapability | null;
     logout: { url: string; csrfToken: string } | null;
-    navigation: {
-      key: string;
-      label: string;
-      icon: string | null;
-      url: string;
-    }[];
+    navigation: NavigationNode[];
   };
   localization: { locale: string; messages: Record<string, string> };
 };

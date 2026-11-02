@@ -1,6 +1,29 @@
 import { expect, type Page } from '@playwright/test';
 export class AppShell {
   constructor(readonly page: Page) {}
+  get sidebar() {
+    return this.page
+      .getByRole('navigation', { name: 'Resources', exact: true })
+      .or(this.page.getByRole('dialog', { name: 'Navigation', exact: true }));
+  }
+  panelTrigger(label: string) {
+    return this.page
+      .getByRole('navigation', { name: label, exact: true })
+      .getByRole('button', { name: 'Open menu', exact: true });
+  }
+  panelOption(label: string) {
+    return this.page.getByRole('menuitem', { name: label, exact: true });
+  }
+  async panelMenu(label: string) {
+    await this.panelTrigger(label).press('Enter');
+  }
+  async switchPanel(from: string, to: string) {
+    await this.panelMenu(from);
+    await this.panelOption(to).click();
+  }
+  async navigate(label: string) {
+    await this.sidebar.getByRole('link', { name: label, exact: true }).click();
+  }
   get resize() {
     return this.page.getByRole('separator', {
       name: 'Resize sidebar',

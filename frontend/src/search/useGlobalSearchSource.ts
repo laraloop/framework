@@ -1,3 +1,4 @@
+import { collectNavigationPages } from '../navigation/collectNavigationPages';
 import { useEffect, useMemo, useState } from 'react';
 import { useHttp } from '@inertiajs/react';
 import {
@@ -90,7 +91,9 @@ export function useGlobalSearchSource(panel: PanelPageProps['panel']) {
     {},
   );
   const source = useMemo(() => {
-    const pages: GlobalSearchItem[] = panel.navigation.map((item) => ({
+    const pages: GlobalSearchItem[] = collectNavigationPages(
+      panel.navigation,
+    ).map((item) => ({
       id: item.url,
       label: item.label,
       auxiliaryData: {

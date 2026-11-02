@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Laraloop\Accounts\Account;
 use Laraloop\Dashboards\Dashboard;
+use Laraloop\Navigation\NavigationItem;
+use Laraloop\Navigation\NavigationSection;
 use Laraloop\Widgets\Counter;
 use Laraloop\Widgets\WidgetContext;
 
@@ -21,6 +23,22 @@ class GlobalSearchPanel extends AuthenticationPanel
     protected static string $path = 'search-demo';
 
     protected static bool $passwordReset = false;
+
+    public function navigation(): array
+    {
+        return [
+            NavigationSection::make('content')->label('Content')->items([
+                NavigationItem::resource(SearchPostResource::class),
+                NavigationItem::resource(SearchCommentResource::class),
+            ]),
+            NavigationItem::make('host')->label('Open host')->url('/host'),
+        ];
+    }
+
+    public function switchablePanels(): array
+    {
+        return [self::class, DashboardPanel::class];
+    }
 
     public function label(): string
     {

@@ -172,8 +172,8 @@ class GlobalSearchTest extends TestCase
         $this->actingAs($this->user());
         DB::enableQueryLog();
         $this->page('/search/dashboard')->assertOk()->assertJsonPath('props.panel.search.recordsUrl', '/search/_search')
-            ->assertJsonPath('props.panel.search.minQueryLength', 2)->assertJsonCount(4, 'props.panel.navigation')
-            ->assertJsonPath('props.panel.navigation.3.url', '/search/page-only')->assertJsonPath('props.panel.account.url', '/search/account')
+            ->assertJsonPath('props.panel.search.minQueryLength', 2)->assertJsonCount(2, 'props.panel.navigation')->assertJsonCount(3, 'props.panel.navigation.1.items')
+            ->assertJsonPath('props.panel.navigation.1.items.2.url', '/search/page-only')->assertJsonPath('props.panel.account.url', '/search/account')
             ->assertJsonMissingPath('props.panel.search.items');
         $this->assertSame([], DB::getQueryLog());
         $this->page('/admin/posts')->assertJsonPath('props.panel.search.recordsUrl', null)->assertJsonPath('props.panel.account', null);

@@ -10,6 +10,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class GlobalSearchExampleTest extends TestCase
@@ -26,6 +27,19 @@ class GlobalSearchExampleTest extends TestCase
         Post::factory()->create(['user_id' => $other->id, 'title' => 'Search foreign']);
         $comment = Comment::create(['user_id' => $editor->id, 'post_id' => $post->id, 'body' => 'Search comment', 'slug' => 'needle-slug-only', 'can_read' => true]);
         Comment::create(['user_id' => $editor->id, 'post_id' => $post->id, 'body' => 'Search denied', 'slug' => 'denied', 'can_read' => false]);
+        $this->get('/search-demo/dashboard')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('panel.icon', 'laraloop:layout-panel-left')
+            ->where('panel.navigation.0.label', 'Dashboard')
+            ->where('panel.navigation.1.label', 'Content')
+            ->where('panel.navigation.1.items.0.label', 'Published posts')
+            ->where('panel.navigation.1.items.1.label', 'Comments')
+            ->where('panel.navigation.2.kind', 'link')
+            ->where('panel.navigation.2.url', '/host')
+            ->where('panel.navigation.3.label', 'Resources')
+            ->where('panel.navigation.3.items.0.label', 'Posts')
+            ->has('panel.switcher', 2)
+            ->where('panel.switcher.0.url', null)
+            ->where('panel.switcher.1.url', url('/dashboard-demo/dashboard')));
         $panel = GlobalSearchPanel::make();
         $this->assertNull(PostResource::make()->resource->globalSearch());
         $this->assertCount(3, $panel->resources());

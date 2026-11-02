@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DashboardWidgetsTest extends TestCase
@@ -25,8 +26,17 @@ class DashboardWidgetsTest extends TestCase
         $this->getJson('/dashboard-demo/dashboard/widgets/quantity-by-status')->assertOk()->assertJsonPath('data.series.0.points.0.value', 44);
         $this->getJson('/dashboard-demo/dashboard/widgets/top-posts')->assertOk()->assertJsonCount(1, 'data.rows')->assertJsonPath('data.columns.1.type', 'app:post-status-column')->assertJsonPath('data.rows.0.cells.status.text', 'Published');
         $this->getJson('/dashboard-it/dashboard/widgets/status-bar')->assertNotFound();
+        $this->get('/dashboard-demo/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('panel.navigation.1.label', 'Resources')
+                ->where('panel.navigation.1.items.0.label', 'Posts'));
         $user->can_manage_posts = false;
         $this->getJson('/dashboard-demo/dashboard/widgets/summary')->assertForbidden();
-        $this->get('/dashboard-demo/dashboard')->assertOk();
+        $this->get('/dashboard-demo/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('panel.icon', null)
+                ->where('panel.navigation.0.label', 'Dashboard')
+                ->has('panel.navigation', 2)
+                ->has('panel.switcher', 2)
+                ->where('panel.switcher.0.url', null)
+                ->where('panel.switcher.1.url', url('/search-demo/dashboard')));
     }
 }

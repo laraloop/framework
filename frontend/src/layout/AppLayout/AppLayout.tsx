@@ -1,21 +1,16 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useCallback, type ReactNode } from 'react';
-import {
-  HStack,
-  AppShell,
-  TopNav,
-  Text,
-  SideNav,
-  SideNavItem,
-} from '@astryxdesign/core';
+import { HStack, AppShell, TopNav, SideNav } from '@astryxdesign/core';
 import { Theme, type DefinedTheme } from '@astryxdesign/core/theme';
 import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
 import { AccountMenu } from './AccountMenu';
 import { DatabaseNotifications } from '../../notifications/database/DatabaseNotifications';
+import { PanelSwitcher } from '../../navigation/PanelSwitcher';
+import { SidebarNavigation } from '../../navigation/SidebarNavigation';
 import { GlobalSearch } from '../../search/GlobalSearch';
 import { ColorModeMenu } from './ColorModeMenu';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { PanelPageProps } from '../../pages/types';
 
 type Props = { children: ReactNode; theme: DefinedTheme };
@@ -52,7 +47,7 @@ export function AppLayout({ children, theme }: Props) {
                 </HStack>
               }
               label={panel.label}
-              heading={<Text weight="semibold">{panel.label}</Text>}
+              heading={<PanelSwitcher panel={panel} />}
             />
           }
           sideNav={
@@ -66,16 +61,10 @@ export function AppLayout({ children, theme }: Props) {
                 autoSaveId: `laraloop:${panel.key}:sidebar`,
               }}
             >
-              {panel.navigation.map((item) => (
-                <SideNavItem
-                  key={item.key}
-                  label={item.label}
-                  icon={item.icon ?? 'laraloop:table-2'}
-                  href={item.url}
-                  as={Link}
-                  isSelected={item.key === panel.activeNavigationKey}
-                />
-              ))}
+              <SidebarNavigation
+                nodes={panel.navigation}
+                activeKey={panel.activeNavigationKey}
+              />
             </SideNav>
           }
         >

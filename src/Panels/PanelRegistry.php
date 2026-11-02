@@ -59,6 +59,17 @@ final class PanelRegistry
         return $this->panels;
     }
 
+    /** @param class-string<Panel> $class */
+    public function resolvePanel(string $class): Panel
+    {
+        $matches = array_values(array_filter($this->panels, fn (Panel $panel) => $panel::class === $class));
+        if (count($matches) !== 1) {
+            throw new InvalidArgumentException('Missing or ambiguous Panel registration: '.$class);
+        }
+
+        return $matches[0];
+    }
+
     public function get(string $key): Panel
     {
         return $this->panels[$key] ?? throw new InvalidArgumentException("Unknown panel: {$key}");

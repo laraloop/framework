@@ -1,3 +1,4 @@
+import type { NavigationNode } from '../../packages/laraloop/frontend/src/navigation/types';
 import { test, expect } from './fixtures';
 import { TableViewOptions } from './pages/TableViewOptions';
 import type {
@@ -389,7 +390,13 @@ test('frontend column adapter renders colliding public names and omits absent ro
     const data = await response.json();
     data.props.resource.label = 'Posts '.repeat(40);
     data.props.panel.navigation = data.props.panel.navigation.map(
-      (item: { icon: string | null }) => ({ ...item, icon: null }),
+      (node: NavigationNode) =>
+        node.kind === 'section'
+          ? {
+              ...node,
+              items: node.items.map((item) => ({ ...item, icon: null })),
+            }
+          : { ...node, icon: null },
     );
     data.props.table.columns = data.props.table.columns.map(
       (column: ColumnData) => ({

@@ -3,6 +3,72 @@
 Define administration resources in PHP and render them through Inertia and Astryx.
 The Foundation supports Index, Create, Detail and Edit, with Laravel validation and policies.
 
+## Panel navigation
+
+A Panel needs only its existing `resources()` definition. Dashboard, when enabled, appears first;
+a translated **Resources** group contains the remaining authorized Index links. Empty groups are
+omitted. A Resource's registration key identifies the active page, including its Detail and Form.
+
+Customize only the destinations you want to organize. This does not register Resources again:
+
+```php
+use Laraloop\Navigation\NavigationItem;
+use Laraloop\Navigation\NavigationSection;
+
+public function navigation(): array
+{
+    return [
+        NavigationSection::make('content')->label(__('Content'))->items([
+            NavigationItem::resource(PostResource::class),
+            NavigationItem::resource(CommentResource::class)->label(__('Discussion')),
+        ]),
+        NavigationItem::make('host')->label(__('Open host'))->url('/host'),
+    ];
+}
+
+public function switchablePanels(): array
+{
+    return [AdminPanel::class, EditorialPanel::class];
+}
+
+public function homeUrl(): string
+{
+    return url('/'.$this->path().'/dashboard'); // This Panel enables Dashboard.
+}
+```
+
+Unassigned Resources still follow in **Resources**. `navigation()` accepts Sections and standalone
+Items in order, evaluated in the current request. A Section contains only Items, without nested
+Sections. Link and Section labels default to their local key; explicit labels must not be empty.
+Icons use the existing catalog through `icon('app:icon')`. Custom links without an explicit icon
+use `laraloop:external-link` (Lucide ExternalLink), including in the collapsed sidebar.
+Links require a non-empty URL and
+load a complete document in the same tab. Their permissions remain the host's responsibility.
+
+`NavigationItem::resource(PostResource::class, registration: 'archived')` selects an existing
+named registration; omit the name only when the class is unambiguous. `label()` and `icon()`
+override menu presentation only. A Resource Item cannot set `url()`. Missing, ambiguous or
+repeated Resource references, repeated link/Section keys and nested Sections are configuration
+errors, even for denied destinations. `viewAny` still filters explicit Resource Items. The menu
+never changes the registration's common/index query or replaces route authorization.
+
+The TopNav uses `Panel::icon(): ?string`, default `laraloop:layout-panel-left` (Lucide
+LayoutPanelLeft). Return another catalog key to customize it, or `null` to omit the Panel icon
+in both heading and menu. Resource icon defaults remain separate.
+
+`switchablePanels()` defaults to `[]` and names already registered Panel classes. Alternatives
+must authenticate and pass `accessLaraloopPanel` with their own guard. The current Panel appears
+once, without a link; it does not need `homeUrl()` merely to display itself. Every other allowed
+destination must define an explicit home. Duplicate, missing or ambiguous Panel references are
+configuration errors. Declare the reverse list on the other Panel when users need to return.
+The menu is omitted when there is no allowed alternative. Each change loads a new document;
+sidebar and color-mode preferences stay scoped to their Panel.
+
+Internal Dashboard/Resource links continue to use Inertia. The command palette projects only
+these pages from the same ordered navigation tree, excluding custom links; Account remains
+available separately. No additional frontend registration or navigation store is required.
+Try the [Panel navigation demo](../../apps/playground/README.md#panel-navigation-demo).
+
 ## Global search
 
 Protected Panel pages provide a native CommandPalette through the Search icon or Cmd/Ctrl+K.
