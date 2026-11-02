@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHttp } from '@inertiajs/react';
+import { useOperation } from './useOperation';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import type {
   DatabaseNotification,
@@ -12,6 +13,8 @@ import type {
 // a dispatched write is never retried or cancelled when the Drawer closes.
 export function useNotifications(capability: NotificationCapability) {
   const t = useTranslator();
+  const operation = useOperation();
+  const navigationVersion = useRef(0);
   const [isOpen, setOpen] = useState(false);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [page, setPage] = useState<NotificationPage | null>(null);
@@ -203,6 +206,8 @@ export function useNotifications(capability: NotificationCapability) {
   }, [visible, halted, countLoading, listLoading, isWriting, refreshCount]);
 
   function changeOpen(open: boolean) {
+    ++navigationVersion.current;
+    operation.close();
     setOpen(open);
     if (open && !writing.current) {
       setCommandError(null);
@@ -219,9 +224,10 @@ export function useNotifications(capability: NotificationCapability) {
     method: 'post' | 'patch' | 'delete',
     url: string,
     read?: boolean,
-    destination?: string,
+    destination?: DatabaseNotification,
   ) {
     if (writing.current) return;
+    const navigation = navigationVersion.current;
     writing.current = true;
     setWriting(true);
     setCommandError(null);
@@ -257,21 +263,32 @@ export function useNotifications(capability: NotificationCapability) {
     writing.current = false;
     if (!alive.current) return;
     setWriting(false);
-    if (succeeded && destination) {
-      setOpen(false);
-      window.location.assign(destination);
+    if (succeeded && destination && navigation === navigationVersion.current) {
+      navigate(destination);
     }
   }
-  function follow(item: DatabaseNotification) {
-    if (!item.url || writing.current) return;
-    if (item.readAt === null)
-      void command('patch', item.updateUrl, true, item.url);
-    else {
+  function navigate(item: DatabaseNotification) {
+    if (item.operationUrl) {
+      cancelReads();
+      void operation.open(item.operationUrl);
+    } else if (item.url) {
       setOpen(false);
       window.location.assign(item.url);
     }
   }
+  function follow(item: DatabaseNotification) {
+    if ((!item.url && !item.operationUrl) || writing.current) return;
+    if (item.readAt === null) void command('patch', item.updateUrl, true, item);
+    else navigate(item);
+  }
+  function backOperation() {
+    ++navigationVersion.current;
+    operation.close();
+    void readList(currentFilter.current);
+  }
   return {
+    operation,
+    backOperation,
     isOpen,
     changeOpen,
     filter,

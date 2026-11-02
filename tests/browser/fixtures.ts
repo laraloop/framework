@@ -10,6 +10,7 @@ import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string | null;
   seeder:
+    | 'OperationsSeeder'
     | 'DatabaseNotificationsSeeder'
     | 'DashboardWidgetsSeeder'
     | 'AccountSettingsSeeder'
@@ -24,6 +25,7 @@ type Fixtures = {
     | 'RecordDeletionSeeder'
     | 'RelatedTablesSeeder';
   seeded: void;
+  consumeOperations: () => Promise<string>;
   indexPage: ResourceIndexPage;
   formPage: ResourceFormPage;
   dialogForm: ResourceFormDialog;
@@ -85,6 +87,38 @@ export const test = base.extend<Fixtures>({
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL('/admin/posts');
     await use(page);
+  },
+  consumeOperations: async ({ request, seeded }, use) => {
+    void seeded;
+    await use(async () => {
+      const cli = JSON.parse(artisan(['foundation:database'])) as DatabaseState;
+      const http = (await (
+        await request.get('/_browser/environment')
+      ).json()) as DatabaseState;
+      verify(cli);
+      verify(http);
+      expect(http.database).toBe(cli.database);
+      // Bounded native worker; execFileSync waits for its exit before a fixture can reset.
+      return execFileSync(
+        'php',
+        [
+          'artisan',
+          'queue:work',
+          'database',
+          '--queue=laraloop-operations-demo',
+          '--stop-when-empty',
+          '--tries=1',
+          '--timeout=60',
+        ],
+        {
+          cwd: app,
+          env: environment,
+          encoding: 'utf8',
+          timeout: 90_000,
+          killSignal: 'SIGTERM',
+        },
+      );
+    });
   },
   indexPage: async ({ page }, use) => use(new ResourceIndexPage(page)),
   formPage: async ({ page }, use) => use(new ResourceFormPage(page)),

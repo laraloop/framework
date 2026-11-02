@@ -41,6 +41,13 @@ final class ResourceSelection
         return array_values(array_unique($list));
     }
 
+    /** @internal Normalized descriptor for deferred invocation.
+     * @return array{mode:'ids', ids:list<string>}|array{mode:'all', excluded:list<string>} */
+    public function toArray(): array
+    {
+        return $this->value;
+    }
+
     /**
      * Explicit keys that must resolve inside the filtered Table dataset before a command.
      *

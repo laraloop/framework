@@ -21,7 +21,7 @@ class Post extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['published_on' => 'date', 'is_featured' => 'boolean', 'quantity' => 'integer', 'rating' => 'float'];
+        return ['published_on' => 'date', 'is_featured' => 'boolean', 'quantity' => 'integer', 'rating' => 'float', 'word_count' => 'integer'];
     }
 
     /** @return HasMany<Note, $this> */

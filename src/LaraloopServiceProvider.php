@@ -23,6 +23,7 @@ use Laraloop\Http\AuthorizePanel;
 use Laraloop\Http\DashboardController;
 use Laraloop\Http\HandleInertiaRequests;
 use Laraloop\Http\NotificationsController;
+use Laraloop\Http\OperationController;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
 use Laraloop\Http\ResourceFieldOptionsController;
@@ -50,6 +51,7 @@ final class LaraloopServiceProvider extends ServiceProvider
         $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'laraloop');
         $this->publishes([__DIR__.'/../config/laraloop.php' => config_path('laraloop.php')], 'laraloop-config');
+        $this->publishes([__DIR__.'/../database/migrations/2026_11_02_000000_create_laraloop_operations_table.php' => database_path('migrations/2026_11_02_000000_create_laraloop_operations_table.php')], 'laraloop-operations-migrations');
         foreach (['login', 'password.email', 'password.update'] as $operation) {
             RateLimiter::for('laraloop.auth.'.$operation, function (Request $request) use ($panels, $operation) {
                 $panel = $panels->get((string) $request->route('_laraloop_panel'));
@@ -120,6 +122,10 @@ final class LaraloopServiceProvider extends ServiceProvider
                     }
                 }
                 if ($panel->hasDatabaseNotifications()) {
+                    Route::get('/'.$panel->path().'/notifications/operations/{operation}', OperationController::class)
+                        ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
+                        ->defaults('_laraloop_panel', $panel->key())
+                        ->name("laraloop.{$panel->key()}.notifications.operations.show");
                     foreach ([['GET', '', 'index', 'index'], ['GET', '/unread-count', 'unreadCount', 'unread-count'], ['POST', '/read-all', 'markAllRead', 'read-all'], ['PATCH', '/{notification}', 'update', 'update'], ['DELETE', '/{notification}', 'destroy', 'destroy']] as [$verb, $suffix, $action, $operation]) {
                         Route::match([$verb], '/'.$panel->path().'/notifications'.$suffix, [NotificationsController::class, $action])
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])

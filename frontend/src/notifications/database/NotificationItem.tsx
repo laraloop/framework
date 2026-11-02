@@ -68,7 +68,7 @@ export function NotificationItem({
           />
         </VStack>
       }
-      onClick={item.url ? () => onFollow(item) : undefined}
+      onClick={item.url || item.operationUrl ? () => onFollow(item) : undefined}
       isDisabled={isWriting}
       endContent={
         <DropdownMenu

@@ -59,6 +59,46 @@ class Action
         return array_filter($actions, fn (Action $action) => $action->navigation !== null || (! $action->isLink() && in_array($action->target, ['record', 'bulk'], true)));
     }
 
+    private bool $queued = false;
+
+    private ?string $queueConnection = null;
+
+    private ?string $queueName = null;
+
+    /** Execute this command through a Laravel worker; bulk forms must be static. */
+    public function queue(?string $connection = null, ?string $queue = null): static
+    {
+        $this->queued = true;
+        $this->queueConnection = $connection;
+        $this->queueName = $queue;
+
+        return $this;
+    }
+
+    /** @internal */
+    public function isQueued(): bool
+    {
+        return $this->queued;
+    }
+
+    /** @internal */
+    public function queueConnection(): ?string
+    {
+        return $this->queueConnection;
+    }
+
+    /** @internal */
+    public function queueName(): ?string
+    {
+        return $this->queueName;
+    }
+
+    /** @internal */
+    public function group(): string
+    {
+        return $this->group;
+    }
+
     private string $group = 'unresolved';
 
     protected string $target = 'record';
@@ -301,6 +341,13 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
+        if ($this->queued && ($this->isLink() || $this->presentation !== 'page')) {
+            $this->invalid('Only commands may be queued.');
+        }
+        if ($this->queued && $this->target === 'bulk' && ($this->form instanceof Closure || $this->values instanceof Closure)) {
+            $this->invalid('Queued bulk forms and initial values must be static.');
+        }
+
         if ($this->presentation !== 'page' && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || (in_array($this->navigation, ['edit', 'show'], true) && $this->group === 'Table.rowActions'))) {
             $this->invalid('dialog()/panel() requires Table Create standalone or View/Edit row actions.');
         }

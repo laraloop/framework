@@ -769,3 +769,56 @@ menu to mark/read/dismiss; mark all read; follow the published-post notification
 Drawer at desktop/mobile widths and in Light/Dark. A draft in `/notifications-demo/posts/create`
 stays intact while notifications load. The theme and Account/logout controls are icon-only;
 the Account menu still uses the shared Account page and ordinary POST logout.
+
+## Queued Actions demo
+
+Use `http://127.0.0.1:8011/operations-demo/posts` (or `/operations-demo/login`) and
+`editor@example.test` / `password`. This single English Panel reuses Post CRUD and adds
+record **Recalculate word count**, bulk **Recalculate selected**, and synchronous
+**Recalculate now**. `word_count` is a separate nullable attribute derived idempotently
+from `description`. The isolated fixture descriptions contain six words. **Test queued
+failure** exists only in `browser-testing` and intentionally produces a generic failed result.
+
+`OperationsSeeder` composes the Foundation users/posts. With CLI/HTTP identity verified
+using `foundation:database` and `/_browser/environment`, the authorized isolated reset is
+`foundation:database --reset --seeder=OperationsSeeder`. Use the explicit environment from
+`tests/browser/environment.mjs`, never the implicit manual `.env` configuration. Stop your
+own demo worker before fixture resets; preserve every unrelated process/database.
+
+The demo Actions explicitly select `database` and queue `laraloop-operations-demo`, leaving
+the default `sync` of other tests unchanged. Run the native worker with that same isolated
+environment. From the repository root, this foreground command verifies both CLI and HTTP
+before starting the worker; Ctrl-C stops it:
+
+```sh
+node --input-type=module <<'JS'
+import { execFileSync, spawn } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { app, database, environment, baseURL } from './tests/browser/environment.mjs';
+const cli = JSON.parse(execFileSync('php', ['artisan', 'foundation:database'], {
+  cwd: app, env: environment, encoding: 'utf8',
+}));
+const response = await fetch(baseURL + '/_browser/environment');
+if (!response.ok) throw new Error('Preview environment unavailable');
+const http = await response.json();
+for (const state of [cli, http]) {
+  if (state.environment !== 'browser-testing' || state.connection !== 'sqlite' ||
+      state.configCached || realpathSync(state.database) !== realpathSync(database)) {
+    throw new Error('Refusing to start a worker on a different database');
+  }
+}
+const worker = spawn('php', ['artisan', 'queue:work', 'database',
+  '--queue=laraloop-operations-demo', '--tries=1', '--timeout=60'], {
+  cwd: app, env: environment, stdio: 'inherit',
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => worker.kill(signal));
+worker.on('exit', code => process.exit(code ?? 0));
+JS
+```
+
+For tests, `consumeOperations()` uses a bounded `--stop-when-empty` worker and waits for
+exit before the next reset. To review queued behavior, stop the dedicated worker, invoke a
+record command and confirm that the value stays unchanged; then start the worker, reload
+the Table, open the Bell and follow the result. Try global selection with one exclusion,
+Back/Close, and the controlled failure. An unsaved Create Form remains intact behind the
+Drawer. The spec report records the currently running worker PID/log and exact checks.

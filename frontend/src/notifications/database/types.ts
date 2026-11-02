@@ -10,6 +10,7 @@ export type DatabaseNotification = {
   tone: 'info' | 'success' | 'warning' | 'error';
   icon: string | null;
   url: string | null;
+  operationUrl: string | null;
   createdAt: string;
   readAt: string | null;
   updateUrl: string;
@@ -21,3 +22,17 @@ export type NotificationPage = {
   unreadCount: number;
 };
 export type NotificationFilter = 'all' | 'unread';
+
+export type Operation = {
+  id: string;
+  title: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  result: {
+    message: string;
+    tone: 'success' | 'warning' | 'error';
+    description: string | null;
+  } | null;
+};

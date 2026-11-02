@@ -1643,3 +1643,80 @@ Action, sorting control or visibility preference. Search, filters, Action groups
 and `defaultSort` are rejected. Pagination settings and Column `sortable` flags have no effect.
 The optional header link receives WidgetContext after authorization and remains available when
 empty. Table uses compact native cells and scrolls horizontally inside its Card on narrow screens.
+
+## Queued Actions and Operations
+
+Commands can opt into the host's Laravel queue without changing callback signatures:
+
+```php
+use App\Models\Post;
+use App\Services\RecalculatePostMetrics;
+use Laraloop\Actions\Action;
+
+Action::make('recalculate')
+    ->authorize('update')
+    ->queue(connection: 'database', queue: 'maintenance')
+    ->action(function (Post $post): void {
+        app(RecalculatePostMetrics::class)->run($post);
+    })
+    ->successMessage('Word count recalculated');
+```
+
+`queue(?string $connection = null, ?string $queue = null)` uses Laravel's configured
+connection/queue defaults when omitted. It requires Panel database notifications and a
+persisted Eloquent `Notifiable` actor recoverable through the Panel guard's UserProvider.
+Install the explicit Operation migration as well as the host's native queue, failed job
+and notification tables. Review migrations before running them:
+
+```sh
+php artisan vendor:publish --tag=laraloop-operations-migrations
+php artisan migrate
+php artisan queue:work database --queue=maintenance --tries=1 --timeout=60
+```
+
+The worker timeout must be below the connection's `retry_after` or visibility timeout.
+The package never creates a table during a request. Supported connection drivers are
+`database`, `redis`, `sqs` and `beanstalkd`; only database/SQLite has been qualified here.
+`sync`, `null`, `deferred`, `background`, `failover` and unknown connections are rejected.
+There is no synchronous fallback. Restart host workers when deploying changed definitions.
+
+The normal Action POST validates the invocation and parameters, creates a `queued`
+Operation, dispatches explicitly after commit, and returns to its origin with **Action
+queued**. `successMessage()` describes the eventual outcome. Navigation/URL Actions cannot
+be queued; Delete, Restore and ForceDelete retain their native applicability and policies.
+
+The worker reconstructs the current Panel, exact Resource registration, optional Related
+parent and local Action group. It rechecks the requester, policies, applicability and Form
+parameters under a temporary Auth/Request/locale context. It does not restore a browser
+session or serialize closures, models, builders or the original Request. Host query
+callbacks must obtain identity at execution time rather than capture it during provider boot.
+
+Bulk preparation and submission never materialize the selection. At consumption, manual
+IDs must all resolve; a global selection uses current matching records minus exclusions.
+The existing block/`skipUnauthorizedRecords()` behavior applies, then the callback receives
+one Eloquent Collection. There is no chunking, implicit transaction, automatic resume or
+per-record result. Hosts own memory limits and the idempotence of their side effects.
+Queued bulk `form()` must receive a static Form, and `fillForm()` a static array; their
+Closure variants are rejected. Other targets retain their current Form callbacks. Validated
+parameters must contain only JSON-compatible scalar/null/array values, without files or
+application objects. The worker revalidates them without applying new initial values.
+
+A queued callback returns `void`/`null`, never an HTTP response or session Toast/Banner.
+Each Operation can start only once, with one application attempt. Outcomes are `queued`,
+`running`, `completed` or `failed`; a policy exclusion warning still means `completed`.
+Failure does not promise rollback. A hard crash can leave a nonterminal Operation; there
+is no watchdog or outbox. `queue:retry` is not a supported way to rerun a terminal Action;
+submit a new authorized invocation instead.
+
+After the outcome is stored, a separate native database Notification uses the accepted
+connection, queue and locale. It has three delivery attempts and a 10-second backoff.
+Retrying **that Notification job** never reruns the Action. Its UUID matches the Operation,
+and duplicate delivery does not overwrite `read_at`. An enqueue failure is reported without
+changing the completed outcome; no automatic recovery is promised without a queued job.
+
+Following this notification marks it read, then opens the personal Operation in the same
+Drawer, preserving the page and unsaved Form values. Back reloads the current filter's first
+portion. Close/Back cancel pending detail reads. The detail shows the public result, status,
+dates and derived duration, without private invocation data or an Operation polling timer.
+Ordinary notifications and document links retain their existing behavior. Deleting a
+notification does not delete its Operation.

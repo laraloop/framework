@@ -1,6 +1,7 @@
 import { defineTheme, type DefineThemeInput } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import {
+  ArrowLeft,
   Bell,
   Check,
   CheckCheck,
@@ -34,6 +35,7 @@ export function createTheme(theme?: LaraloopTheme) {
       'laraloop:check': <Check />,
       'laraloop:read-all': <CheckCheck />,
       'laraloop:close': <X />,
+      'laraloop:back': <ArrowLeft />,
       'laraloop:more': <Ellipsis />,
       'laraloop:color-mode': <SunMoon />,
       'laraloop:mode-light': <Sun />,

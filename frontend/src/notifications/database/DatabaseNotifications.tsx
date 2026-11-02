@@ -3,6 +3,7 @@ import { Button, Drawer, Icon, StatusDot } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import type { NotificationCapability } from './types';
 import { useNotifications } from './useNotifications';
+import { OperationContent } from './OperationContent';
 import { NotificationsContent } from './NotificationsContent';
 
 const styles = stylex.create({
@@ -57,7 +58,15 @@ export function DatabaseNotifications({
         padding={0}
         label={t('@laraloop.notifications.title')}
       >
-        <NotificationsContent notifications={notifications} />
+        {notifications.operation.isOpen ? (
+          <OperationContent
+            operation={notifications.operation}
+            onBack={notifications.backOperation}
+            onClose={() => notifications.changeOpen(false)}
+          />
+        ) : (
+          <NotificationsContent notifications={notifications} />
+        )}
       </Drawer>
     </>
   );

@@ -56,6 +56,26 @@ export class NotificationsDrawer {
       .filter({ has: this.page.getByText(message, { exact: true }) })
       .click();
   }
+  async backFromOperation() {
+    await this.surface
+      .getByRole('button', { name: 'Back to notifications', exact: true })
+      .click();
+    await expect(
+      this.surface.getByRole('heading', { name: 'Notifications', exact: true }),
+    ).toBeVisible();
+  }
+  async expectOperation(title: string, status: 'Completed' | 'Failed') {
+    await expect(
+      this.surface.getByRole('heading', { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(this.surface.getByText(status, { exact: true })).toBeVisible();
+    await expect(
+      this.surface.getByText('Finished', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      this.surface.getByText('Processed', { exact: true }),
+    ).toHaveCount(0);
+  }
   async readAll() {
     await this.surface
       .getByRole('button', { name: 'Mark all as read', exact: true })

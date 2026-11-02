@@ -1137,14 +1137,16 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/laraloop",
-                "reference": "579c2266e128ac1ddbc33212a5bb334abb74c4f9"
+                "reference": "813fffa7ced7cceeae556233e00f37300c3fc121"
             },
             "require": {
                 "composer-runtime-api": "^2.2",
                 "ext-intl": "*",
                 "illuminate/auth": "^13.0",
+                "illuminate/bus": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/notifications": "^13.0",
+                "illuminate/queue": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/validation": "^13.0",
                 "inertiajs/inertia-laravel": "^3.5",

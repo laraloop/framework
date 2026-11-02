@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'queued-actions.spec.ts',
     'database-notifications.spec.ts',
     'dashboard-widgets.spec.ts',
     'dashboard-widget-catalog.spec.ts',
