@@ -258,7 +258,9 @@ export function useNotifications(capability: NotificationCapability) {
       /* Writes are never retried automatically. */
     });
     if (!alive.current) return;
-    if (succeeded && !destination) await readList(currentFilter.current);
+    // A superseded destination still needs the acknowledged write reflected in the list.
+    if (succeeded && (!destination || navigation !== navigationVersion.current))
+      await readList(currentFilter.current);
     // Complete the write before navigation: Back may restore this shell from BFCache.
     writing.current = false;
     if (!alive.current) return;
@@ -270,6 +272,8 @@ export function useNotifications(capability: NotificationCapability) {
   function navigate(item: DatabaseNotification) {
     if (item.operationUrl) {
       cancelReads();
+      // The cancelled list request is no longer current and cannot clear this flag.
+      setListLoading(false);
       void operation.open(item.operationUrl);
     } else if (item.url) {
       setOpen(false);
