@@ -76,7 +76,7 @@ test('Panel menu loads a new document and preserves separate preferences and nat
   page,
 }, testInfo) => {
   const shell = new AppShell(page);
-  await expect(shell.panelTrigger('Laraloop Playground')).toHaveCount(0);
+  await expect(shell.panelTrigger('Laraloop Playground')).toBeVisible();
   await page.goto('/search-demo/dashboard');
   await expect(
     page

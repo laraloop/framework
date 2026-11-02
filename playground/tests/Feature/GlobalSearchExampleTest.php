@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Laraloop\GlobalSearchPanel;
-use App\Laraloop\PostResource;
-use App\Laraloop\Search\SearchCommentResource;
-use App\Laraloop\Search\SearchPostResource;
+use App\Laraloop\Panels\Demo\GlobalSearchPanel;
+use App\Laraloop\Resources\Posts\PostResource;
+use App\Laraloop\Resources\Search\SearchCommentResource;
+use App\Laraloop\Resources\Search\SearchPostResource;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
@@ -37,8 +37,8 @@ class GlobalSearchExampleTest extends TestCase
             ->where('panel.navigation.2.url', '/host')
             ->where('panel.navigation.3.label', 'Resources')
             ->where('panel.navigation.3.items.0.label', 'Posts')
-            ->has('panel.switcher', 2)
-            ->where('panel.switcher.0.url', null)
+            ->has('panel.switcher', 8)
+            ->where('panel.switcher.2.url', null)
             ->where('panel.switcher.1.url', url('/dashboard-demo/dashboard')));
         $panel = GlobalSearchPanel::make();
         $this->assertNull(PostResource::make()->resource->globalSearch());

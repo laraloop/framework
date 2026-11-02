@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use App\Laraloop\NotificationsPanel;
+use App\Laraloop\Panels\Demo\NotificationsPanel;
 use Illuminate\Notifications\Notification;
 use Laraloop\Notifications\Notification as Message;
 

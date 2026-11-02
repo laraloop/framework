@@ -35,8 +35,8 @@ class DashboardWidgetsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('panel.icon', null)
                 ->where('panel.navigation.0.label', 'Dashboard')
                 ->has('panel.navigation', 2)
-                ->has('panel.switcher', 2)
-                ->where('panel.switcher.0.url', null)
-                ->where('panel.switcher.1.url', url('/search-demo/dashboard')));
+                ->has('panel.switcher', 8)
+                ->where('panel.switcher.1.url', null)
+                ->where('panel.switcher.2.url', url('/search-demo/dashboard')));
     }
 }

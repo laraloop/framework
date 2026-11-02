@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Laraloop\NotificationsPanel;
+use App\Laraloop\Panels\Demo\NotificationsPanel;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\PostPublished;

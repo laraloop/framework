@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Laraloop\AdminPanel;
-use App\Laraloop\BrowserPanel;
-use App\Laraloop\ExtendedPostResource;
-use App\Laraloop\PostResource;
+use App\Laraloop\Panels\Demo\AdminPanel;
+use App\Laraloop\Panels\Fixtures\BrowserPanel;
+use App\Laraloop\Resources\Posts\ExtendedPostResource;
+use App\Laraloop\Resources\Posts\PostResource;
 use App\Models\Attachment;
 use App\Models\Comment;
 use App\Models\Post;

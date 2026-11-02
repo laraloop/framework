@@ -11,6 +11,7 @@ import { app, database, environment } from './environment.mjs';
 type Fixtures = {
   account: string | null;
   seeder:
+    | 'PlaygroundDemoSeeder'
     | 'GlobalSearchSeeder'
     | 'OperationsSeeder'
     | 'DatabaseNotificationsSeeder'

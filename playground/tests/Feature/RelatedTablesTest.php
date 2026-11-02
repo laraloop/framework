@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Laraloop\NoteResource;
+use App\Laraloop\Resources\Notes\NoteResource;
 use App\Models\Comment;
 use App\Models\Note;
 use App\Models\Post;

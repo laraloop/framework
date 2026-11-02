@@ -67,7 +67,7 @@ sidebar and color-mode preferences stay scoped to their Panel.
 Internal Dashboard/Resource links continue to use Inertia. The command palette projects only
 these pages from the same ordered navigation tree, excluding custom links; Account remains
 available separately. No additional frontend registration or navigation store is required.
-Try the [Panel navigation demo](../../apps/playground/README.md#panel-navigation-demo).
+Try the [Panel navigation demo](../../apps/playground/docs/panels.md#panel-navigation-demo).
 
 ## Global search
 
@@ -105,7 +105,7 @@ The palette uses a cancellable 150 ms debounce, retains local pages on read fail
 on navigation. An empty list shows the native loading message while a search is pending;
 “No results” is shown only after completion. A failed read replaces the empty message when no pages match; otherwise a
 native footer notice accompanies the still-selectable local pages. Cmd/Ctrl+K ignores typing surfaces and an already open modal. Existing navigation
-and dirty-form behavior remain unchanged. Try the [isolated search demo](../../apps/playground/README.md#global-search-demo).
+and dirty-form behavior remain unchanged. Try the [isolated search demo](../../apps/playground/docs/panels.md#global-search-demo).
 
 ## Host integration
 
@@ -115,7 +115,7 @@ Composer uses a local path repository there; no private registry or release has 
 
 Define a `Laraloop\Resources\Resource` with protected static `$key`, `$slug` and `$model`,
 and implement `label(): string`, `table(): Table`, `form(FormContext $context): Form` and
-`detail(): Detail`. See the complete [PostResource](../../apps/playground/app/Laraloop/PostResource.php).
+`detail(): Detail`. See the complete [PostResource](../../apps/playground/app/Laraloop/Resources/Posts/PostResource.php).
 The surfaces are independent:
 
 ```php
@@ -143,7 +143,9 @@ Date preserves its separate canonical `YYYY-MM-DD` value. Null is presented as a
 booleans are localized text. Presentation does not change sorting or authorization.
 
 Define a `Laraloop\Panels\Panel` with static `$key`, `$path`, optional `$guard` (default `web`),
-and `label()` / `resources()` methods. Register it in the host provider:
+and `label()` / `resources()` methods. Register it in the host provider. This example assumes
+your host defines `App\Laraloop\AdminPanel`; the Playground uses its own
+[demo Panel](../../apps/playground/app/Laraloop/Panels/Demo/AdminPanel.php):
 
 ```php
 use App\Laraloop\AdminPanel;
@@ -1354,7 +1356,7 @@ per destination is kept. Success appears only after the callback returns; a call
 precedence over the generic success. Excluded records use a warning Banner, without claiming a
 modified-record count. Feedback is not replayed by Back/Forward.
 
-The [Playground catalog](../../apps/playground/app/Laraloop/PostResource.php) demonstrates record,
+The [Playground catalog](../../apps/playground/app/Laraloop/Resources/Posts/PostResource.php) demonstrates record,
 standalone, destructive and bulk actions. See the [003 report](../../specs/003-resource-actions/review.md)
 for qualification and remaining limits.
 
@@ -1645,7 +1647,7 @@ SQL Server, but those drivers have not been integration-tested in this delivery.
 
 For a new UI family, extend Widget, implement `type()` and protected `resolveData(WidgetContext):
 array`, and register its renderer as described in the [frontend guide](frontend/README.md#widgets).
-See the [DashboardPanel](../../apps/playground/app/Laraloop/DashboardPanel.php) and
+See the [DashboardPanel](../../apps/playground/app/Laraloop/Panels/Demo/DashboardPanel.php) and
 [local Widgets](../../apps/playground/app/Laraloop/Widgets/) for runnable examples.
 
 ### Partition, Chart and TableWidget
