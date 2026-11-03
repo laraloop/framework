@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'account_profile_label' => 'Modifica profilo',
+    'account_profile_description' => 'Aggiorna le tue informazioni personali e il tuo indirizzo email.',
+    'account_profile_save' => 'Salva profilo',
+    'account_password_label' => 'Cambia password',
+    'account_password_description' => 'Inserisci la password attuale e scegline una nuova.',
+    'account_password_save' => 'Aggiorna password',
+    'account_language_label' => 'Lingua',
+    'account_language_description' => 'Scegli la tua lingua preferita.',
+    'account_language_save' => 'Salva lingua',
+    'account_custom_save' => 'Salva',
+    'account_custom_saved' => 'Salvato',
     'widget_null_group' => 'Non specificato',
     'dashboard' => 'Dashboard',
     'widget_period' => 'Ultimi :days giorni',

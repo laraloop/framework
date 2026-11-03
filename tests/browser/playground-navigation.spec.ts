@@ -51,11 +51,13 @@ test('one dataset supports the demo tour and a return to Admin', async ({
   await shell.switchPanel('Operations demo', 'Authentication Playground');
   await expect(page).toHaveURL('/auth/posts');
   await shell.switchPanel('Authentication Playground', 'Account demo');
-  await expect(page).toHaveURL('/account-demo/account');
+  await expect(page).toHaveURL('/account-demo/account/profile');
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Editor');
   await expect(page.getByLabel('Language', { exact: true })).toHaveCount(0);
   await shell.switchPanel('Account demo', 'Custom account demo');
-  await expect(page).toHaveURL('/account-custom/account');
+  await expect(page).toHaveURL('/account-custom/account/profile');
+  await page.getByRole('link', { name: 'Work', exact: true }).click();
+  await expect(page).toHaveURL('/account-custom/account/work');
   await expect(page.getByLabel('Company', { exact: true })).toHaveValue(
     'Playground Studio',
   );

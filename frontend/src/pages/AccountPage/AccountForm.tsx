@@ -10,24 +10,20 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { FormSchema, FormTabs } from '../../forms/FormSchema';
 import type { FieldValue } from '../../forms/types';
 import { useAccountForm, type AccountFormData } from './useAccountForm';
-import type { AccountFormName } from './AccountPage';
 
 export function AccountForm({
-  name,
+  panelKey,
   definition,
-  onInvalid,
 }: {
-  name: AccountFormName;
+  panelKey: string;
   definition: AccountFormData;
-  onInvalid: () => void;
 }) {
   const t = useTranslator();
   const { form, formRef, layout, onSubmit } = useAccountForm(
-    name,
+    panelKey,
     definition,
-    onInvalid,
   );
-  const title = t(`@laraloop.account.${name}_heading`);
+  const title = definition.label;
   const fields = {
     schema: definition.form.schema,
     layout,
@@ -46,14 +42,18 @@ export function AccountForm({
       aria-labelledby={`${layout.id}-title`}
       onSubmit={onSubmit}
     >
-      <VStack gap={4} width="100%" maxWidth={definition.form.maxWidth ?? 640}>
+      <VStack
+        gap={4}
+        width="100%"
+        maxWidth={definition.form.maxWidth ?? undefined}
+      >
         <VStack gap={1}>
           <Heading level={3} accessibilityLevel={2} id={`${layout.id}-title`}>
             {title}
           </Heading>
-          <Text color="secondary">
-            {t(`@laraloop.account.${name}_description`)}
-          </Text>
+          {definition.description && (
+            <Text color="secondary">{definition.description}</Text>
+          )}
         </VStack>
         <FormTabs {...fields} />
         <VStack gap={4}>
@@ -74,7 +74,7 @@ export function AccountForm({
           <Button
             type="submit"
             variant="primary"
-            label={t(`@laraloop.account.${name}_save`)}
+            label={definition.submitLabel}
             isDisabled={form.processing}
             isLoading={form.processing}
           />

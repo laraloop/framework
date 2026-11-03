@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'account_contact' => 'Contatti',
     'account_panel' => 'Demo Account',
     'custom_account_panel' => 'Demo Account personalizzato',
     'account_personal' => 'Dati personali',

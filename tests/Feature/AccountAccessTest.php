@@ -27,10 +27,11 @@ class AccountAccessTest extends AccountTestCase
             $this->patch('/personal/account/'.$form)->assertForbidden();
         }
         $user->panel = true;
-        $this->page('/personal/account')->assertOk()->assertJsonPath('component', 'Account')
+        $this->get('/personal/account')->assertRedirect('/personal/account/profile');
+        $this->page('/personal/account/profile')->assertOk()->assertJsonPath('component', 'Account')
             ->assertJsonPath('props.panel.navigation', [])->assertJsonPath('props.panel.account.url', '/personal/account')
             ->assertJsonMissingPath('props.resource')->assertJsonMissingPath('props.actions')->assertJsonMissingPath('props.links')
-            ->assertJsonPath('props.forms.language', null);
+            ->assertJsonCount(2, 'props.accountNavigation');
         $this->page('/personal/login')->assertRedirect();
         Auth::guard('panel')->forgetUser();
         $this->page('/personal/login')->assertJsonMissingPath('props.panel.account')->assertJsonMissingPath('props.panel.navigation');
@@ -43,7 +44,7 @@ class AccountAccessTest extends AccountTestCase
     public function test_account_route_metadata_is_serializable_and_collision_is_conditional(): void
     {
         $routes = app('router')->getRoutes();
-        foreach (['show', 'profile.update', 'password.update', 'language.update'] as $operation) {
+        foreach (['index', 'show', 'update'] as $operation) {
             $route = $routes->getByName('laraloop.tests:account.account.'.$operation);
             $this->assertContains(AuthorizePanel::class, $route->middleware());
             $this->assertSame(['_laraloop_panel' => 'tests:account'], $route->defaults);

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Inertia\Inertia;
 use Laraloop\Accounts\Account;
+use Laraloop\Accounts\PasswordForm;
 use Laraloop\Forms\Fields\Password as PasswordField;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
@@ -38,28 +39,28 @@ class AccountPasswordTest extends AccountTestCase
         $this->actingAs($webUser, 'web')->actingAs($user, 'panel');
         AccountPanel::$definition = new class extends Account
         {
-            public function passwordForm(FormContext $context): Form
+            public function forms(FormContext $context): array
             {
-                return Form::make()->schema([PasswordField::make('password')->rules(['min:18']), Text::make('company')->rules(['required'])]);
+                return [PasswordForm::make()->form(Form::make()->schema([PasswordField::make('password')->rules(['min:18']), Text::make('company')->rules(['required'])]))];
             }
         };
         $this->from('/personal/account')->patch('/personal/account/password', $this->payload(['current_password' => 'web-password', 'guard' => 'web']))
-            ->assertSessionHasErrors(['current_password'], errorBag: 'laraloopAccountPassword');
+            ->assertSessionHasErrors(['current_password'], errorBag: 'laraloopAccount');
         $this->patch('/personal/account/password', $this->payload(['password_confirmation' => 'different']))
-            ->assertSessionHasErrors(['password'], errorBag: 'laraloopAccountPassword');
-        $this->patch('/personal/account/password', [])->assertSessionHasErrors(['current_password', 'password', 'password_confirmation'], errorBag: 'laraloopAccountPassword');
+            ->assertSessionHasErrors(['password'], errorBag: 'laraloopAccount');
+        $this->patch('/personal/account/password', [])->assertSessionHasErrors(['current_password', 'password', 'password_confirmation'], errorBag: 'laraloopAccount');
         $previous = PasswordRule::$defaultCallback;
         PasswordRule::defaults(fn () => PasswordRule::min(25));
         try {
-            $this->patch('/personal/account/password', $this->payload(['company' => 'not persisted']))->assertSessionHasErrors(['password'], errorBag: 'laraloopAccountPassword');
+            $this->patch('/personal/account/password', $this->payload(['company' => 'not persisted']))->assertSessionHasErrors(['password'], errorBag: 'laraloopAccount');
         } finally {
             PasswordRule::$defaultCallback = $previous;
         }
         $this->patch('/personal/account/password', $this->payload())
-            ->assertSessionHasErrors(['password', 'company'], errorBag: 'laraloopAccountPassword')
+            ->assertSessionHasErrors(['password', 'company'], errorBag: 'laraloopAccount')
             ->assertSessionMissing('_old_input.current_password')->assertSessionMissing('_old_input.password')->assertSessionMissing('_old_input.password_confirmation');
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
-        $this->patch('/personal/account/password', $this->payload(['password' => 'long-enough-new-password', 'password_confirmation' => 'long-enough-new-password', 'company' => 'not persisted']))->assertRedirect('/personal/account');
+        $this->patch('/personal/account/password', $this->payload(['password' => 'long-enough-new-password', 'password_confirmation' => 'long-enough-new-password', 'company' => 'not persisted']))->assertRedirect('/personal/account/password');
         $this->assertNull($user->fresh()->company);
         $this->assertTrue(Hash::check('long-enough-new-password', $user->fresh()->password));
         $this->assertTrue(Hash::check('web-password', $webUser->fresh()->password));
@@ -74,8 +75,8 @@ class AccountPasswordTest extends AccountTestCase
 
         $this->actingAs($user, 'panel')->from('/personal/account')
             ->patch('/personal/account/password', $this->payload(['current_password' => ['invalid-array']]))
-            ->assertRedirect('/personal/account')
-            ->assertSessionHasErrors(['current_password'], errorBag: 'laraloopAccountPassword')
+            ->assertRedirect('/personal/account/password')
+            ->assertSessionHasErrors(['current_password'], errorBag: 'laraloopAccount')
             ->assertSessionMissing('_old_input.current_password')
             ->assertSessionMissing('_old_input.password')
             ->assertSessionMissing('_old_input.password_confirmation');
@@ -99,7 +100,7 @@ class AccountPasswordTest extends AccountTestCase
         $token = Password::broker('members')->createToken($user);
         $otherToken = Password::broker('other')->createToken($user);
         Event::fake([PasswordReset::class]);
-        $this->actingAs($user, 'panel')->patch('/personal/account/password', $this->payload(['broker' => 'other', 'name' => 'do not save']))->assertRedirect('/personal/account');
+        $this->actingAs($user, 'panel')->patch('/personal/account/password', $this->payload(['broker' => 'other', 'name' => 'do not save']))->assertRedirect('/personal/account/password');
         $this->assertTrue(Hash::check('changed-password', $user->fresh()->credential));
         $this->assertTrue(Hash::check('unused-password', $user->fresh()->password));
         $this->assertSame('Editor', $user->fresh()->name);
@@ -108,7 +109,7 @@ class AccountPasswordTest extends AccountTestCase
         $this->assertArrayNotHasKey('current_password', $user->getAttributes());
         $this->assertArrayNotHasKey('password_confirmation', $user->getAttributes());
         Event::assertNotDispatched(PasswordReset::class);
-        $page = $this->page('/personal/account')->assertOk()->assertJsonPath('props.forms.password.form.values', ['current_password' => '', 'password' => '', 'password_confirmation' => '']);
+        $page = $this->page('/personal/account/password')->assertOk()->assertJsonPath('props.accountForm.form.values', ['current_password' => '', 'password' => '', 'password_confirmation' => '']);
         $this->assertStringNotContainsString($user->credential, $page->getContent());
         $this->assertStringNotContainsString('changed-password', $page->getContent());
     }
@@ -127,28 +128,28 @@ class AccountPasswordTest extends AccountTestCase
     public function test_account_patch_routes_enforce_real_csrf(): void
     {
         $this->app->bind(PreventRequestForgery::class, EnforceCsrf::class);
-        $this->actingAs($this->member(), 'panel')->get('/personal/account')->assertOk();
+        $this->actingAs($this->member(), 'panel')->get('/personal/account/password')->assertOk();
         foreach (['profile', 'password', 'language'] as $operation) {
             $this->patch('/personal/account/'.$operation, $this->payload())->assertStatus(419);
         }
-        $this->patch('/personal/account/password', $this->payload(['_token' => session()->token()]))->assertRedirect('/personal/account');
+        $this->patch('/personal/account/password', $this->payload(['_token' => session()->token()]))->assertRedirect('/personal/account/password');
     }
 
     public function test_native_authenticate_session_keeps_current_session_after_password_change(): void
     {
-        foreach (['show', 'password.update'] as $operation) {
+        foreach (['show', 'update'] as $operation) {
             app('router')->getRoutes()->getByName('laraloop.tests:account.account.'.$operation)->middleware(AuthenticateSession::class);
         }
         $user = $this->member();
         $this->post('/personal/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect();
         Auth::forgetGuards();
-        $this->get('/personal/account')->assertOk();
+        $this->get('/personal/account/password')->assertOk();
         $previous = session('password_hash_panel');
         $this->assertNotEmpty($previous);
-        $this->patch('/personal/account/password', $this->payload())->assertRedirect('/personal/account');
+        $this->patch('/personal/account/password', $this->payload())->assertRedirect('/personal/account/password');
         $this->assertNotSame($previous, session('password_hash_panel'));
         Auth::forgetGuards();
-        $this->get('/personal/account')->assertOk();
+        $this->get('/personal/account/password')->assertOk();
         $this->assertAuthenticatedAs($user, 'panel');
     }
 }

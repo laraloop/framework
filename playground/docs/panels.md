@@ -21,7 +21,7 @@ Panel classes live in `app/Laraloop/Panels/Demo`; the single host list is
 | OperationsPanel     | `/operations-demo/posts`                 | Recalculate word count with a real database worker; results appear in the Bell. No completed Operations are fabricated by the seeder.                                                                                                  |
 | AuthenticationPanel | `/auth/posts` (`/auth/login` for guests) | Native login, logout and password recovery.                                                                                                                                                                                            |
 | AccountPanel        | `/account-demo/account`                  | Base Profile/Password, intentionally no Language form.                                                                                                                                                                                 |
-| CustomAccountPanel  | `/account-custom/account`                | Existing custom Profile/company, Tabs and Language; no new Account API.                                                                                                                                                                |
+| CustomAccountPanel  | `/account-custom/account`                | Profile with Tabs, custom Work/company, Password and Language.                                                                                                                                                                         |
 
 ## Fixtures
 
@@ -151,8 +151,9 @@ validation catalog includes the fixed authentication forms' rules.
 Two Panels reuse the host login and the existing PostResource:
 
 - `/account-demo/account`: default Profile and Password, no language preference.
-- `/account-custom/account`: profile with Company, local profile Tabs and horizontal labels,
-  plus EN/IT Language. Its Post list confirms the shared shell and effective language.
+- `/account-custom/account`: redirects to Profile with Personal/Contact Tabs, horizontal labels
+  and maxWidth(640). `/account-custom/account/work` is a separate custom Company form without
+  an additional width limit; Password and EN/IT Language complete the collection. Its Post list confirms the shared shell and effective language.
 
 See [AccountPanel](../app/Laraloop/Panels/Demo/AccountPanel.php),
 [CustomAccountPanel](../app/Laraloop/Panels/Demo/CustomAccountPanel.php) and
@@ -169,12 +170,12 @@ reuse is agreed. This reset replaces test data, including changes made during UI
 The Account scenario is available at [Account Settings](http://127.0.0.1:8011/account-custom/account).
 Sign in as `editor@example.test` / `password` (synthetic fixture credentials). Try the default
 Panel too; a preference saved in Custom Account does not change the monolingual Panel.
-Saving each form leaves the other forms' drafts untouched. Password changes affect subsequent
+Only the active Form is mounted. Navigating to another Form discards drafts and errors. Password changes affect subsequent
 sign-ins in this shared fixture; restoring the seeder restores the fixture password.
 
 Email verification is qualified in package tests with a compatible model and Notification fake;
 Playground User is not made MustVerifyEmail just for this demo. Runtime details and review status
-are in the [026 report](../../../specs/026-account-settings/review.md).
+are in the [035 report](../../../specs/035-extensible-account/review.md).
 
 ## Localization scenario
 

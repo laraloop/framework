@@ -1,4 +1,3 @@
-import { useId, useState } from 'react';
 import {
   Heading,
   Layout,
@@ -9,36 +8,22 @@ import {
   VStack,
 } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { useRef } from 'react';
 import { Feedback } from '../../notifications/Feedback';
 import type { PanelPageProps } from '../types';
 import { AccountForm } from './AccountForm';
 import type { AccountFormData } from './useAccountForm';
 
-export type AccountFormName = 'profile' | 'password' | 'language';
 export type AccountPageProps = PanelPageProps & {
-  forms: {
-    profile: AccountFormData;
-    password: AccountFormData;
-    language: AccountFormData | null;
-  };
+  accountNavigation: Array<{ key: string; label: string; url: string }>;
+  accountForm: AccountFormData;
 };
-
-const categories = [
-  { name: 'profile', label: '@laraloop.account.profile' },
-  { name: 'password', label: '@laraloop.account.security' },
-  { name: 'language', label: '@laraloop.account.preferences' },
-] as const;
 
 export function AccountPage(page: AccountPageProps) {
   const t = useTranslator();
+  const navigation = useRef<HTMLDivElement>(null);
   const title = t('@laraloop.account.settings');
-  const id = useId();
-  const [tab, setTab] = useState('profile');
-  const available = categories.filter(({ name }) => page.forms[name]);
-  const active = available.some(({ name }) => name === tab)
-    ? tab
-    : available[0]?.name;
   return (
     <>
       <Head title={`${title} · ${page.panel.label}`} />
@@ -51,18 +36,29 @@ export function AccountPage(page: AccountPageProps) {
                 {title}
               </Heading>
               <TabList
-                role="tablist"
+                ref={navigation}
                 aria-label={title}
-                value={active ?? ''}
-                onChange={setTab}
+                value={page.accountForm.key}
+                // Links navigate; native selection keeps focus on the activated link.
+                onChange={(key) => {
+                  const link = Array.from(
+                    navigation.current?.querySelectorAll<HTMLElement>(
+                      '[data-tab-value]',
+                    ) ?? [],
+                  ).find((element) => element.dataset.tabValue === key);
+                  link?.focus();
+                }}
               >
-                {available.map(({ name, label }) => (
+                {page.accountNavigation.map((item) => (
                   <Tab
-                    key={name}
-                    value={name}
-                    label={t(label)}
-                    id={`${id}-${name}-tab`}
-                    panelId={`${id}-${name}-panel`}
+                    key={item.key}
+                    as={Link}
+                    href={item.url}
+                    label={item.label}
+                    value={item.key}
+                    aria-current={
+                      page.accountForm.key === item.key ? 'page' : undefined
+                    }
                   />
                 ))}
               </TabList>
@@ -77,27 +73,11 @@ export function AccountPage(page: AccountPageProps) {
             label={title}
           >
             <Feedback />
-            {/* Keep each renderer mounted: category changes must preserve drafts and errors. */}
-            {available.map(({ name }) => {
-              const definition = page.forms[name];
-              if (!definition) return null;
-              return (
-                <div
-                  key={name}
-                  role="tabpanel"
-                  id={`${id}-${name}-panel`}
-                  aria-labelledby={`${id}-${name}-tab`}
-                  hidden={active !== name}
-                  tabIndex={0}
-                >
-                  <AccountForm
-                    name={name}
-                    definition={definition}
-                    onInvalid={() => setTab(name)}
-                  />
-                </div>
-              );
-            })}
+            <AccountForm
+              key={`${page.panel.key}:${page.accountForm.key}`}
+              panelKey={page.panel.key}
+              definition={page.accountForm}
+            />
           </LayoutContent>
         }
       />

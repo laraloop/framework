@@ -5,56 +5,70 @@ import { AuthenticationPage } from './pages/AuthenticationPage';
 
 test.use({ seeder: 'AccountSettingsSeeder' });
 
-test('custom profile validates, reveals its error tab, saves host fields and returns through the shell', async ({
+test('Account links mount one Form, reveal its error tab and save Work without retaining drafts', async ({
   page,
 }) => {
   const account = new AccountPage(page);
   await page.goto('/account-custom/posts');
   await new AppShell(page).account();
-  await expect(page).toHaveURL('/account-custom/account');
-  await expect(
-    page.getByRole('tab', { name: 'Preferences', exact: true }),
-  ).toBeVisible();
-  await expect(account.language).toBeHidden();
-  await account.profile.getByLabel('Name', { exact: true }).fill('');
-  await account.work();
-  await account.profile
-    .getByLabel('Company', { exact: true })
-    .fill('Saved Studio');
+  await expect(page).toHaveURL('/account-custom/account/profile');
+  await expect(account.language).toHaveCount(0);
+  await expect(account.password).toHaveCount(0);
+  await account.contact();
+  await account.profile.getByLabel('Email', { exact: true }).fill('invalid');
+  await account.personal();
   await account.save(account.profile);
   await expect(
-    account.profile.getByText('The Name field is required.', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    account.profile.getByLabel('Name', { exact: true }),
+    account.profile.getByLabel('Email', { exact: true }),
   ).toBeFocused();
-  await expect(account.password.locator('[aria-invalid="true"]')).toHaveCount(
-    0,
-  );
+  await expect(
+    account.profile.getByText(
+      'The Email field must be a valid email address.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await account.profile
+    .getByLabel('Email', { exact: true })
+    .fill('editor@example.test');
+  await account.personal();
   await account.profile
     .getByLabel('Name', { exact: true })
     .fill('Account editor');
-  await account.profile.getByLabel('Email', { exact: true }).press('Enter');
+  const profileWidth = (await account.profile
+    .getByLabel('Name', { exact: true })
+    .boundingBox())!.width;
+  expect(profileWidth).toBeLessThanOrEqual(640);
+  await account.profile.getByLabel('Name', { exact: true }).press('Enter');
   await expect(
     page
-      .getByRole('region', { name: /^(Notifications|Notifiche)$/ })
+      .getByRole('region', { name: 'Notifications' })
       .getByText('Profile saved', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Posts', exact: true }).click();
+  await account.openForm('work');
+  await expect(account.profile).toHaveCount(0);
+  const company = account.work.getByLabel('Company', { exact: true });
+  expect((await company.boundingBox())!.width).toBeGreaterThan(640);
+  await company.fill('Saved Studio');
+  await account.save(account.work);
   await expect(
-    page.getByRole('heading', { name: 'Posts', exact: true }),
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Saved', { exact: true }),
   ).toBeVisible();
+  await page.reload();
+  await expect(company).toHaveValue('Saved Studio');
+  await company.fill('Discard this draft');
+  await account.openForm('password');
+  await account.openForm('work');
+  await expect(company).toHaveValue('Saved Studio');
+  await page.getByRole('link', { name: 'Posts', exact: true }).click();
   await new AppShell(page).account();
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
     'Account editor',
   );
-  await account.work();
-  await expect(
-    account.profile.getByLabel('Company', { exact: true }),
-  ).toHaveValue('Saved Studio');
 });
 
-test('password commands clear secrets and keep profile drafts; only the new credential logs in', async ({
+test('password commands clear secrets and discard profile drafts; only the new credential logs in', async ({
   page,
 }) => {
   const account = new AccountPage(page, '/account-demo');
@@ -63,7 +77,7 @@ test('password commands clear secrets and keep profile drafts; only the new cred
   await account.goto();
   await expect(account.language).toHaveCount(0);
   await expect(
-    page.getByRole('tab', { name: 'Preferences', exact: true }),
+    page.getByRole('link', { name: 'Language', exact: true }),
   ).toHaveCount(0);
   await account.profile
     .getByLabel('Name', { exact: true })
@@ -89,8 +103,9 @@ test('password commands clear secrets and keep profile drafts; only the new cred
     .locator('input[type="password"]')
     .all())
     await expect(input).toHaveValue('');
+  await account.openForm('profile');
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
-    'Unsaved profile draft',
+    'Editor',
   );
   await account.fillPassword('password', sentinel, 'different');
   await account.save(account.password);
@@ -117,8 +132,9 @@ test('password commands clear secrets and keep profile drafts; only the new cred
     .locator('input[type="password"]')
     .all())
     await expect(input).toHaveValue('');
+  await account.openForm('profile');
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
-    'Unsaved profile draft',
+    'Editor',
   );
   expect(await stored()).not.toContain(sentinel);
   await auth.signOut();
@@ -137,7 +153,7 @@ test('password commands clear secrets and keep profile drafts; only the new cred
   );
 });
 
-test('compact Account preserves profile state and errors across locale changes, including the monolingual panel', async ({
+test('compact Account navigates between localized Forms without keeping drafts or errors', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 550 });
@@ -158,14 +174,15 @@ test('compact Account preserves profile state and errors across locale changes, 
       .getByRole('region', { name: /^(Notifications|Notifiche)$/ })
       .getByText('Lingua salvata', { exact: true }),
   ).toBeVisible();
+  await account.openForm('profile');
   await expect(account.profile.getByLabel('Nome', { exact: true })).toHaveValue(
-    'Still editing',
+    'Editor',
   );
-  await expect(account.profile.locator('[aria-invalid="true"]')).toHaveCount(1);
+  await expect(account.profile.locator('[aria-invalid="true"]')).toHaveCount(0);
   await expect(account.language.locator('[aria-invalid="true"]')).toHaveCount(
     0,
   );
-  await account.category('password');
+  await account.openForm('password');
   await page.screenshot({
     path: 'apps/playground/storage/app/account-mobile-dark.png',
     fullPage: true,
@@ -183,9 +200,7 @@ test('compact Account preserves profile state and errors across locale changes, 
   await account.chooseLanguage('English');
   await account.save(account.language);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
-    'Still editing',
-  );
+  await expect(account.profile).toHaveCount(0);
   await expect(
     page
       .getByRole('region', { name: 'Notifications' })
@@ -209,7 +224,7 @@ test('compact Account preserves profile state and errors across locale changes, 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(account.language).toHaveCount(0);
   await expect(
-    page.getByRole('tab', { name: 'Preferences', exact: true }),
+    page.getByRole('link', { name: 'Language', exact: true }),
   ).toHaveCount(0);
   await expect(account.profile.getByLabel('Name', { exact: true })).toHaveValue(
     'Editor',

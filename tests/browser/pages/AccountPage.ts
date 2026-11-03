@@ -4,48 +4,42 @@ export class AccountPage {
   readonly profile: Locator;
   readonly password: Locator;
   readonly language: Locator;
+  readonly work: Locator;
 
   constructor(
     readonly page: Page,
     readonly path = '/account-custom',
   ) {
+    this.work = page.getByRole('form', { name: /^(Work|Lavoro)$/ });
     this.profile = page.getByRole('form', {
       name: /^(Edit profile|Modifica profilo)$/,
-      includeHidden: true,
     });
     this.password = page.getByRole('form', {
       name: /^(Change password|Cambia password)$/,
-      includeHidden: true,
     });
     this.language = page.getByRole('form', {
       name: /^(Language|Lingua)$/,
-      includeHidden: true,
     });
   }
 
   goto() {
     return this.page.goto(`${this.path}/account`);
   }
-  async category(category: 'profile' | 'password' | 'language') {
+  async openForm(form: 'profile' | 'password' | 'language' | 'work') {
     const labels = {
-      profile: /^(Profile|Profilo)$/,
-      password: /^(Security|Sicurezza)$/,
-      language: /^(Preferences|Preferenze)$/,
+      profile: /^(Edit profile|Modifica profilo)$/,
+      password: /^(Change password|Cambia password)$/,
+      language: /^(Language|Lingua)$/,
+      work: /^(Work|Lavoro)$/,
     };
     await this.page
-      .getByRole('tab', { name: labels[category], exact: true })
+      .getByRole('link', { name: labels[form], exact: true })
       .click();
+    await expect(this.page).toHaveURL(`${this.path}/account/${form}`);
   }
   async save(form: Locator) {
-    await this.category(
-      form === this.profile
-        ? 'profile'
-        : form === this.password
-          ? 'password'
-          : 'language',
-    );
     const button = form.getByRole('button', {
-      name: /^(Save profile|Update password|Save language|Salva profilo|Aggiorna password|Salva lingua)$/,
+      name: /^(Save|Salva|Save profile|Update password|Save language|Salva profilo|Aggiorna password|Salva lingua)$/,
     });
     await button.click();
     await expect(button).toBeEnabled();
@@ -55,15 +49,17 @@ export class AccountPage {
       .getByRole('tab', { name: /^(Personal details|Dati personali)/ })
       .click();
   }
-  async work() {
-    await this.profile.getByRole('tab', { name: /^(Work|Lavoro)/ }).click();
+  async contact() {
+    await this.profile
+      .getByRole('tab', { name: /^(Contact|Contatti)/ })
+      .click();
   }
   async fillPassword(
     current: string,
     password: string,
     confirmation = password,
   ) {
-    await this.category('password');
+    if (!(await this.password.isVisible())) await this.openForm('password');
     await this.password
       .getByLabel(/^(Current password|Password attuale)$/, { exact: true })
       .fill(current);
@@ -75,7 +71,7 @@ export class AccountPage {
       .fill(confirmation);
   }
   async chooseLanguage(label: 'English' | 'Italiano') {
-    await this.category('language');
+    if (!(await this.language.isVisible())) await this.openForm('language');
     await this.language.getByRole('combobox').click();
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }

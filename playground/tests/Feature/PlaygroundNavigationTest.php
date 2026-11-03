@@ -27,7 +27,7 @@ class PlaygroundNavigationTest extends TestCase
             $panel = $registry->resolvePanel($class);
             $this->assertSame(url($homes[$index]), $panel->homeUrl());
             $this->assertSame(PlaygroundPanels::demos(), $panel->switchablePanels());
-            $this->get($homes[$index])->assertOk()->assertInertia(fn (Assert $page) => $page
+            $this->get(str_ends_with($homes[$index], '/account') ? $homes[$index].'/profile' : $homes[$index])->assertOk()->assertInertia(fn (Assert $page) => $page
                 ->has('panel.switcher', 8)->where("panel.switcher.$index.url", null));
         }
         $this->get('/admin/posts')->assertInertia(fn (Assert $page) => $page

@@ -119,7 +119,7 @@ final class LaraloopServiceProvider extends ServiceProvider
                     }
                 }
                 if ($panel->account() !== null) {
-                    foreach ([['GET', '', 'show', 'show'], ['PATCH', '/profile', 'updateProfile', 'profile.update'], ['PATCH', '/password', 'updatePassword', 'password.update'], ['PATCH', '/language', 'updateLanguage', 'language.update']] as [$verb, $suffix, $action, $operation]) {
+                    foreach ([['GET', '', 'index', 'index'], ['GET', '/{form}', 'show', 'show'], ['PATCH', '/{form}', 'update', 'update']] as [$verb, $suffix, $action, $operation]) {
                         Route::match([$verb], '/'.$panel->path().'/account'.$suffix, [AccountController::class, $action])
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())

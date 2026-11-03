@@ -5,6 +5,8 @@ namespace Laraloop\Tests;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laraloop\Accounts\Account;
+use Laraloop\Accounts\PasswordForm;
+use Laraloop\Accounts\ProfileForm;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
@@ -25,9 +27,9 @@ abstract class AccountTestCase extends AuthenticationTestCase
         AccountPanel::$definition = Account::make();
         CustomAccountPanel::$definition = new class extends Account
         {
-            public function profileForm(FormContext $context): Form
+            public function forms(FormContext $context): array
             {
-                return Form::make()->schema([...parent::profileForm($context)->fields($context), Text::make('company')->rules(['nullable', 'max:100'])]);
+                return [ProfileForm::make()->form(Form::make()->schema([...ProfileForm::make()->getForm($context, $this)->fields($context), Text::make('company')->rules(['nullable', 'max:100'])])), PasswordForm::make()];
             }
         };
     }

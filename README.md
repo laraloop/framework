@@ -261,35 +261,39 @@ public function account(): ?Account
 }
 ```
 
-This adds a translated Account link to the TopNav and a protected `/account` page in the Panel.
-The default profile contains required Name and Email (max 255, email unique except the current
-user); Password is a separate form. All reads and writes use the Panel guard's authenticated
-Eloquent user and the Panel Gate, never a submitted user ID. The `account` Resource slug is
-reserved only when Account is enabled. No User Resource is required, even in a Panel without
-Resources. The package adds no user table or migration.
+This adds a translated Account link to the TopNav. `/account` redirects to the first declared
+Form; `/account/{form}` shows only that Form. Defaults are Profile (Name/Email) and Password.
+All reads and writes use the Panel guard's authenticated Eloquent user and Panel Gate, never a
+submitted user ID. The `account` Resource slug is reserved only when Account is enabled. No User
+Resource, package user table or migration is required.
 
-Extend `Account` to replace one form while keeping the other defaults:
+Override `forms(FormContext): array` to declare an ordered collection:
 
 ```php
-use Illuminate\Validation\Rule;
-use Laraloop\Accounts\Account;
+use App\Models\User;
+use Laraloop\Accounts\{Account, AccountForm, ProfileForm, PasswordForm, LanguageForm};
 use Laraloop\Forms\{Form, FormContext};
 use Laraloop\Forms\Fields\Text;
 
 final class AppAccount extends Account
 {
-    public function profileForm(FormContext $context): Form
+    public function forms(FormContext $context): array
     {
-        $user = $context->record ?? throw new \LogicException('Account requires a user.');
-
-        return Form::make()->maxWidth(640)->schema([
-            Text::make('name')->label(__('Name'))->rules(['required', 'max:255']),
-            Text::make('email')->label(__('Email'))->rules([
-                'required', 'email', 'max:255',
-                Rule::unique($user::class, 'email')->ignore($user),
-            ]),
-            Text::make('company')->label(__('Company'))->rules(['nullable', 'max:255']),
-        ]);
+        return [
+            ProfileForm::make(),
+            AccountForm::make('work')->label(__('Work'))
+                ->form(Form::make()->maxWidth(null)->schema([
+                    Text::make('company')->label(__('Company'))->rules(['nullable', 'max:255']),
+                ]))
+                ->saveUsing(function (User $user, array $data): bool {
+                    if (array_key_exists('company', $data)) {
+                        $user->company = $data['company'];
+                    }
+                    return $user->save();
+                }),
+            PasswordForm::make(),
+            LanguageForm::make(),
+        ];
     }
 
     public function locales(): array
@@ -299,25 +303,37 @@ final class AppAccount extends Account
 }
 ```
 
-Return `AppAccount::make()` from the Panel. The host owns `company` and nullable `locale` columns
-or equivalent model attributes. Form definitions receive an edit FormContext with user, Request
-and Panel; Resource and Relation are absent. Existing Fields, compatible extensions and layouts
-are reused. This does not enable Resource-dependent BelongsTo lookups or CRUD `Form::actions()`
-inside Account. There are no Account save hooks or a section registry.
+Return `AppAccount::make()` from the Panel. The host owns the `company` and nullable `locale`
+attributes. The collection must be a nonempty list, with unique keys matching `[a-z][a-z0-9-]*`.
+Custom definitions require a nonempty label, a Form and a save callback. The callback receives
+the current authenticated model and only validated Field data; it owns persistence entirely.
+There is no implicit fill or save. Return `true` only after success, `false` for a failed save,
+or throw Laravel `ValidationException` for field errors. False saves do not produce success feedback.
 
-`profileForm(FormContext): Form`, `passwordForm(FormContext): Form` and
-`languageForm(FormContext): ?Form` are independent overrides. `locales(): array` defaults to `[]`:
-Language is absent and no locale attribute is read or written. A nonempty map enables the default
-required Select; an override must still provide its `locale` field. Inconsistent definitions fail
-as configuration errors. Only offered codes can be saved, even with a customized schema.
+`ProfileForm`, `PasswordForm` and `LanguageForm` keep their fixed keys and commands. Their
+`form(Form)` and `label(string)` can be customized; `saveUsing()` is rejected. Omitting a
+Form removes its GET/PATCH access (404), as does an unknown key. Defaults and custom Forms
+share the same generic controller and `laraloopAccount` error bag.
+
+Definitions receive an edit FormContext with user, Request and Panel, without Resource/Relation.
+Existing Fields, compatible extensions and layouts are reused, including root Tabs local to the
+active Form. Resource-dependent BelongsTo lookups and CRUD `Form::actions()` are rejected.
+There are no schema merges, handler registries or automatic custom persistence.
+
+`locales()` defaults to `[]`: Language is omitted and no locale attribute is read or written.
+A nonempty map adds Language to the default collection. An explicit collection can omit
+Language while retaining the user preference. An included LanguageForm requires offered locales
+and a `locale` Field; only offered codes can be saved, even with a customized schema.
 The effective locale is an allowed user preference, otherwise `Panel::locale()`; invalid stored
 preferences are not rewritten on reads. The initial Select uses an allowed preference or offered
 Panel fallback, otherwise stays unselected. Other Panels apply the preference only if they offer it.
 
-Each form has its own PATCH endpoint (`/account/profile`, `/account/password`, `/account/language`),
-validation, Save button and success feedback. Layout and `maxWidth` remain configurable per Form;
-root Tabs belong to that Form's header. Saving Password or Language preserves unsaved Profile data
-and its errors. Language updates the shared catalog without remounting the forms.
+Navigation uses native Astryx Tab links and Inertia GET visits. Only the active Form is serialized
+and mounted. Leaving a Form discards drafts and errors; no prompt or draft cache is added.
+PATCH returns to the same Form, preserving values on validation errors and confirming defaults
+after success. Language feedback uses the saved locale. `maxWidth(null)` imposes no additional
+width limit; a positive integer sets that Form's limit. Password inputs are cleared after each
+completed submission, including validation errors.
 
 Profile validates and fills only declared participating Fields. For `MustVerifyEmail` users,
 changing `getEmailForVerification()` calls `markEmailAsUnverified()` as the save operation, then

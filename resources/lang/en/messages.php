@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'account_profile_label' => 'Edit profile',
+    'account_profile_description' => 'Update your personal information and email address.',
+    'account_profile_save' => 'Save profile',
+    'account_password_label' => 'Change password',
+    'account_password_description' => 'Enter your current password and choose a new one.',
+    'account_password_save' => 'Update password',
+    'account_language_label' => 'Language',
+    'account_language_description' => 'Choose your preferred language.',
+    'account_language_save' => 'Save language',
+    'account_custom_save' => 'Save',
+    'account_custom_saved' => 'Saved',
     'widget_null_group' => 'Unspecified',
     'dashboard' => 'Dashboard',
     'widget_period' => 'Last :days days',

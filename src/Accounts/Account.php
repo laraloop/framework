@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Laraloop\Accounts;
 
-use Illuminate\Validation\Rule;
-use Laraloop\Forms\Fields\Password;
-use Laraloop\Forms\Fields\Select;
-use Laraloop\Forms\Fields\Text;
-use Laraloop\Forms\Form;
+use InvalidArgumentException;
 use Laraloop\Forms\FormContext;
 
 class Account
@@ -20,32 +16,33 @@ class Account
         return new static;
     }
 
-    public function profileForm(FormContext $context): Form
+    /**
+     * Declare a nonempty ordered list of AccountForm definitions.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function forms(FormContext $context): array
     {
-        $record = $context->record ?? throw new \InvalidArgumentException('Account profile requires a record.');
-
-        return Form::make()->schema([
-            Text::make('name')->label(__('laraloop::messages.account_name'))->rules(['required', 'max:255']),
-            Text::make('email')->label(__('laraloop::messages.account_email'))->rules([
-                'required', 'email', 'max:255', Rule::unique($record::class, 'email')->ignore($record),
-            ]),
-        ]);
+        return [ProfileForm::make(), PasswordForm::make(), ...($this->locales() === [] ? [] : [LanguageForm::make()])];
     }
 
-    public function passwordForm(FormContext $context): Form
+    /** @return non-empty-array<string, AccountForm> */
+    public function resolveForms(FormContext $context): array
     {
-        return Form::make()->schema([
-            Password::make('current_password')->label(__('laraloop::messages.account_current_password'))->autocomplete('current-password'),
-            Password::make('password')->label(__('laraloop::messages.account_new_password')),
-            Password::make('password_confirmation')->label(__('laraloop::messages.account_password_confirmation')),
-        ]);
-    }
+        $forms = $this->forms($context);
+        if ($forms === [] || ! array_is_list($forms)) {
+            throw new InvalidArgumentException('Account requires a nonempty ordered list of Forms.');
+        }
+        $resolved = [];
+        foreach ($forms as $form) {
+            if (! $form instanceof AccountForm || isset($resolved[$form->key])) {
+                throw new InvalidArgumentException('Account requires unique AccountForm definitions.');
+            }
+            $form->assertComplete($context, $this);
+            $resolved[$form->key] = $form;
+        }
 
-    public function languageForm(FormContext $context): ?Form
-    {
-        return $this->locales() === [] ? null : Form::make()->schema([
-            Select::make('locale')->label(__('laraloop::messages.account_language'))->options($this->locales())->rules(['required']),
-        ]);
+        return $resolved;
     }
 
     /** @return array<string, string> */

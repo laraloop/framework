@@ -2,48 +2,46 @@ import type { FormEvent } from 'react';
 import { useForm } from '@inertiajs/react';
 import { useFormLayout } from '../../forms/useFormLayout';
 import type { FieldValue, FormData } from '../../forms/types';
-import type { AccountPageProps, AccountFormName } from './AccountPage';
+import type { AccountPageProps } from './AccountPage';
 
 export type AccountFormData = {
+  key: string;
+  label: string;
+  description: string | null;
+  submitLabel: string;
+  clearOnFinish: string[];
   form: FormData;
   submit: { method: 'patch'; url: string };
 };
 
-export function useAccountForm(
-  name: AccountFormName,
-  definition: AccountFormData,
-  onInvalid: () => void,
-) {
+export function useAccountForm(panelKey: string, definition: AccountFormData) {
   const form = useForm<Record<string, FieldValue>>(definition.form.values);
   const { formRef, ...layout } = useFormLayout(definition.form.schema);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.processing) return;
     form.submit(definition.submit.method, definition.submit.url, {
-      errorBag: `laraloopAccount${name[0].toUpperCase()}${name.slice(1)}`,
+      errorBag: 'laraloopAccount',
       preserveScroll: true,
       onSuccess: (response) => {
-        const confirmed = (response.props as unknown as AccountPageProps).forms[
-          name
-        ];
-        if (confirmed) {
+        const page = response.props as unknown as AccountPageProps;
+        const confirmed = page.accountForm;
+        if (page.panel.key === panelKey && confirmed?.key === definition.key) {
           form.setData(confirmed.form.values);
           form.setDefaults(confirmed.form.values);
         }
       },
       onError: (errors) => {
-        onInvalid();
         layout.revealErrors(errors);
       },
       onFinish: () => {
-        if (name === 'password') {
-          form.setData((current) => ({
-            ...current,
-            current_password: '',
-            password: '',
-            password_confirmation: '',
-          }));
-        }
+        form.setData((current) => {
+          const values = { ...current };
+          for (const name of definition.clearOnFinish) {
+            if (name in values) values[name] = '';
+          }
+          return values;
+        });
       },
     });
   };

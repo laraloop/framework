@@ -60,7 +60,7 @@ class DashboardTest extends DashboardTestCase
         $this->getJson('/metrics/dashboard/widgets/mine', ['X-Locale' => 'it'])->assertOk()->assertJsonPath('periodLabel', 'Ultimi 14 giorni');
         Lang::addLines(['messages.widget_period' => 'Window :days'], 'en', 'laraloop');
         $this->getJson('/metrics/dashboard/widgets/mine')->assertJsonPath('periodLabel', 'Window 14');
-        $this->page('/metrics/account')->assertOk()->assertJsonPath('props.panel.activeNavigationKey', null);
+        $this->page('/metrics/account/profile')->assertOk()->assertJsonPath('props.panel.activeNavigationKey', null);
         $this->actingAs($this->user(), 'web')->page('/admin/posts')->assertOk()->assertJsonPath('props.panel.activeNavigationKey', PostResource::make()->key());
     }
 
