@@ -1,6 +1,29 @@
 import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
+  temporalDate(label: string) {
+    return this.page.getByRole('combobox', { name: label, exact: true });
+  }
+  temporalTime(label: string) {
+    return this.page
+      .getByRole('textbox', { name: label, exact: true })
+      .or(this.page.getByRole('combobox', { name: label, exact: true }));
+  }
+  async setTemporalDate(label: string, value: string) {
+    const input = this.temporalDate(label);
+    await input.fill(value);
+    await input.press('Tab');
+  }
+  async setTime(label: string, value: string) {
+    const input = this.temporalTime(label);
+    await input.fill(value);
+    await input.press('Tab');
+  }
+  async clearTemporal(label: string) {
+    await this.page
+      .getByRole('button', { name: `Clear ${label}`, exact: true })
+      .click();
+  }
   multiple(label: string) {
     return this.page.getByRole('combobox', { name: label, exact: true });
   }

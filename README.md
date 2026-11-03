@@ -1898,3 +1898,90 @@ portion. Close/Back cancel pending detail reads. The detail shows the public res
 dates and derived duration, without private invocation data or an Operation polling timer.
 Ordinary notifications and document links retain their existing behavior. Deleting a
 notification does not delete its Operation.
+
+## Temporal fields and filters
+
+```php
+use Laraloop\Forms\Fields\{Date, DateTime, Time};
+use Laraloop\Tables\Columns\{DateTimeColumn, TimeColumn};
+use Laraloop\Details\Entries\{DateTimeEntry, TimeEntry};
+use Laraloop\Tables\Filters\{DateFilter, DateTimeFilter, TimeFilter, Operator};
+
+Date::make('published_on')->min('2026-01-01')->max('2027-12-31')->rules(['nullable']);
+DateTime::make('published_at')->timezone('Europe/Zurich')
+    ->presentation('adaptive-bottom-sheet')->hourFormat('24h')
+    ->timeIncrement(5)->timeOptionInterval(15)->rules(['nullable']);
+Time::make('opens_at')->hasSeconds(false)->hourFormat('24h')
+    ->min('08:00')->max('20:00')->increment(15)->rules(['nullable']);
+
+DateTimeColumn::make('published_at')->timezone('Europe/Zurich');
+TimeColumn::make('opens_at');
+DateTimeEntry::make('published_at')->timezone('Europe/Zurich');
+TimeEntry::make('opens_at');
+
+DateFilter::make('published_on');
+DateTimeFilter::make('published_at')->timezone('Europe/Zurich')
+    ->operators([Operator::IS, Operator::IS_NOT, Operator::BEFORE, Operator::AFTER,
+        Operator::IS_NULL, Operator::IS_NOT_NULL]);
+TimeFilter::make('opens_at');
+```
+
+Declare an Eloquent `datetime` or `immutable_datetime` cast for `published_at`. Store `opens_at`
+as an ordinary time string. The Form uses `YYYY-MM-DD`, local `YYYY-MM-DDTHH:mm:ss`, and
+`HH:mm:ss`, respectively, or null. DateTime/Time also accept minute input, equivalent to
+seconds `00`. Years are 0001–9999; impossible dates, DST gaps, offsets/epochs in Form input
+and relative strings are rejected. DateTime input must remain within that year range after
+conversion to the application timezone, for both Fields and Filters. `required`/`nullable`
+remain host rules.
+
+DateTime converts from the Field timezone to `config('app.timezone')` **on the server**, then
+uses Eloquent `setAttribute()`, including casts/mutators. Database strings without an offset
+are read in the application timezone; an explicit offset preserves its instant. Date and
+Time never shift timezone. `timezone(null)` restores the application default at use time.
+Column and Entry timezones are independent of the Field. Their default server text is a
+localized date plus `H:i:s`, or only `H:i:s` for Time. The `<time>` machine value is ISO with
+an explicit offset, or the clock string. `formatUsing($originalValue, $model)` changes only
+text, not the machine value; null keeps the ordinary placeholder.
+
+Seconds are enabled by default for Laraloop DateTime/Time. Hiding them changes editing only:
+if the submitted local value equals the current prepared model value, fill does not rewrite
+the attribute. This preserves stored fractions and either instant in a repeated autumn hour.
+A real change at minute precision may reset seconds to zero. Missing keys are not filled.
+For a **new** repeated local hour, PHP/Carbon's timezone resolution applies; there is no offset
+selector. Store instants consistently (Laravel defaults to UTC): offset-free local database
+strings cannot distinguish both occurrences by themselves. Microseconds are not editable.
+
+`min()`/`max()` accept local strings or null and are inclusive server constraints, independent
+of setter order. Inverted limits are configuration errors, including circular overnight Time
+ranges. Limits do not distinguish repeated-hour offsets. Hour format defaults to `12h`;
+DateTime `timeIncrement` accepts 1/5/10/15/30, and optional `timeOptionInterval` accepts
+5/10/15/30/60 or null. Time `increment` accepts any positive integer. These UI steps/suggestions
+do **not** enforce divisibility: a suggested 15-minute cadence still permits `10:07`.
+
+Presentation defaults to Astryx `adaptive-native`; Date/DateTime also accept `popover`,
+`bottom-sheet`, `native`, `adaptive-bottom-sheet`. Time also accepts `text-input`; its
+`popover` is the native Astryx text control. Adaptation uses pointer capabilities, not the
+shell breakpoint. Native OS pickers have their own limits; adaptive controls can retain the
+Astryx surface for seconds/steps/suggestions. Forcing `native` does not guarantee every OS
+supports those features. Laraloop does not normalize on blur or manage another input draft.
+
+All three filters default to **IS only**; `operators()` enables the other comparisons shown
+above. Date compares calendar days with `whereDate`. DateTime compares the selected second
+(including stored fractions) and converts boundaries in PHP. Time uses native PowerSearch
+minute precision: `10:07` includes `[10:07:00, 10:08:00)`. `HH:mm:00` is equivalent; nonzero
+seconds in filter input are rejected. IS_NOT excludes null; BEFORE precedes the unit and
+AFTER starts at the next unit. AFTER `23:59` is empty; upper domain boundaries are open.
+`applyUsing()` receives a date string, a CarbonImmutable instant in the application timezone,
+or an `H:i` clock string, respectively. Query grouping and authorized scopes remain intact.
+
+Date/DateTime filters use native controls via the existing custom Filter registry; their
+canonical tokens never convert through the browser timezone. The control's visible label is
+hidden because PowerSearch already names the Field; its accessible name is retained.
+Time uses the native PowerSearch editor. These adapters offer no Quick capability.
+DateRangeFilter retains its existing contract.
+
+`Form::validate()` returns local strings without converting all callback data. Automatic CRUD
+and profile fill handle conversion; Action callbacks and custom Account `saveUsing()` that
+own persistence also own interpretation of their validated local values. No implicit conversion
+is added to those runners. PHP 8.3/Carbon and SQLite are the qualified local environment;
+other host databases and physical OS pickers need their own verification.

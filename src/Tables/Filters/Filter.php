@@ -93,6 +93,8 @@ abstract class Filter
         }
         $labels = [
             Operator::CONTAINS => __('laraloop::messages.contains'),
+            Operator::BEFORE => __('laraloop::messages.before'),
+            Operator::AFTER => __('laraloop::messages.after'),
             Operator::IS => __('laraloop::messages.is'),
             Operator::IS_NOT => __('laraloop::messages.is_not'),
             Operator::IS_ONE_OF => __('laraloop::messages.is_one_of'),

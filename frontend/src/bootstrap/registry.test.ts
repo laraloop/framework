@@ -7,6 +7,16 @@ import { describe, expect, it } from 'vitest';
 import { createRegistries } from './registry';
 const Component = () => null;
 describe('renderer registries', () => {
+  it('registers temporal Fields, Columns and Entries independently', () => {
+    const runtime = createRuntime();
+    for (const type of ['date-time', 'time']) {
+      expect(runtime.field(type)).toBeTypeOf('function');
+      expect(runtime.column(type)).toBeTypeOf('function');
+      expect(runtime.entry(type)).toBeTypeOf('function');
+      expect(runtime.field(type)).not.toBe(runtime.column(type));
+      expect(runtime.entry(type)).not.toBe(runtime.column(type));
+    }
+  });
   it('registers multi-value controls and independent BadgeList surfaces', () => {
     const runtime = createRuntime();
     expect(runtime.field('multi-select')).toBe(MultiSelectField);

@@ -1,20 +1,24 @@
 import { DateInput } from '@astryxdesign/core';
-import type { FieldRendererProps } from '../types';
 import type { DateInputProps } from '@astryxdesign/core/DateInput';
+import type { FieldRendererProps, DateFieldProps } from '../types';
+
 export function DateField({
   field,
   value,
   onChange,
   error,
   disabled,
-}: FieldRendererProps<string | null>) {
+}: FieldRendererProps<string | null, DateFieldProps>) {
   return (
     <DateInput
       label={field.label}
       description={field.props.description}
       labelTooltip={field.props.labelTooltip}
-      value={(value as DateInputProps['value']) ?? undefined}
-      onChange={(date) => onChange(date ?? null)}
+      value={(value ?? undefined) as DateInputProps['value']}
+      onChange={(next) => onChange(next ?? null)}
+      presentation={field.props.presentation}
+      min={(field.props.min ?? undefined) as DateInputProps['min']}
+      max={(field.props.max ?? undefined) as DateInputProps['max']}
       isDisabled={disabled}
       hasClear
       format="system_date"

@@ -12,6 +12,35 @@ class PrimitiveFieldsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_temporal_crud_validates_before_writes_converts_and_preserves_unmodified_seconds(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create());
+        $values = ['title' => 'Temporal', 'quantity' => 1, 'published_on' => '2026-11-03', 'published_at' => '2026-11-04T00:07:45', 'opens_at' => '10:07:45'];
+        $this->post('/admin/primitive-posts', $values)->assertRedirect();
+        $record = Post::sole();
+        $this->assertSame('2026-11-03 23:07:45', $record->getRawOriginal('published_at'));
+        $this->assertSame('10:07:45', $record->opens_at);
+        $url = '/admin/primitive-posts/'.$record->id;
+        $this->getJson($url.'/edit')->assertOk()->assertJsonPath('form.values.published_at', $values['published_at'])->assertJsonPath('form.values.opens_at', $values['opens_at']);
+        $this->getJson($url)->assertOk()->assertJsonPath('detail.schema.7.content.datetime', '2026-11-04T00:07:45+01:00')->assertJsonPath('detail.schema.8.content.datetime', '10:07:45');
+        foreach ([['published_on' => '2025-12-31'], ['published_on' => '2026-02-30'], ['published_at' => '2026-03-29T02:30'], ['published_at' => '2026-11-03T24:00'], ['published_at' => []], ['opens_at' => '24:00'], ['opens_at' => false]] as $invalid) {
+            $this->patchJson($url, [...$values, 'title' => 'Wrong', ...$invalid])->assertUnprocessable()->assertJsonValidationErrors(array_keys($invalid));
+            $this->assertSame('Temporal', $record->fresh()->title);
+            $this->assertSame('2026-11-03 23:07:45', $record->fresh()->getRawOriginal('published_at'));
+        }
+        $this->patchJson($url, $values)->assertOk();
+        $this->assertSame('10:07:45', $record->fresh()->opens_at);
+        $this->patchJson($url, ['title' => 'Other change', 'quantity' => 1])->assertOk();
+        $this->assertSame('2026-11-03 23:07:45', $record->fresh()->getRawOriginal('published_at'));
+        $this->patchJson($url, [...$values, 'published_at' => '2026-11-04T00:08', 'opens_at' => '10:08'])->assertOk();
+        $this->assertSame('2026-11-03 23:08:00', $record->fresh()->getRawOriginal('published_at'));
+        $this->assertSame('10:08:00', $record->fresh()->opens_at);
+        $this->patchJson($url, [...$values, 'published_on' => null, 'published_at' => null, 'opens_at' => null])->assertOk();
+        $this->assertNull($record->fresh()->published_at);
+        $this->assertNull($record->fresh()->opens_at);
+    }
+
     public function test_multi_value_fields_save_clear_and_reject_malformed_requests_without_writes(): void
     {
         $this->withoutVite();

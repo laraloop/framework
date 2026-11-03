@@ -21,7 +21,7 @@ final class PowerSearchValue
 
         return match ($type) {
             'empty' => true,
-            'string', 'enum', 'custom' => is_string($value['value'] ?? null),
+            'string', 'enum', 'custom', 'time' => is_string($value['value'] ?? null),
             'enum_list' => is_array($value['value'] ?? null)
                 && array_is_list($value['value'])
                 && count(array_filter($value['value'], 'is_string')) === count($value['value']),

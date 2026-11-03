@@ -8,6 +8,10 @@ final class Operator
 {
     public const CONTAINS = 'contains';
 
+    public const BEFORE = 'before';
+
+    public const AFTER = 'after';
+
     public const IS = 'is';
 
     public const IS_NOT = 'is_not';

@@ -1,3 +1,15 @@
+import { DateFilter } from '../filters/DateFilter';
+import { DateTimeFilter } from '../filters/DateTimeFilter';
+import {
+  dateFilterString,
+  dateTimeFilterString,
+} from '../filters/temporalFilterValue';
+import { TimeEntryContent } from '../details/entries/TimeEntryContent';
+import { TimeCell } from '../tables/columns/TimeCell';
+import { TimeField } from '../forms/fields/TimeField';
+import { DateTimeEntryContent } from '../details/entries/DateTimeEntryContent';
+import { DateTimeCell } from '../tables/columns/DateTimeCell';
+import { DateTimeField } from '../forms/fields/DateTimeField';
 import { MultiSelectField } from '../forms/fields/MultiSelectField';
 import { CheckboxListField } from '../forms/fields/CheckboxListField';
 import { BadgeListCell } from '../tables/columns/BadgeListCell';
@@ -58,6 +70,18 @@ export function createRuntime(
   registry.registerWidget('partition', { content: PartitionWidget });
   registry.registerWidget('chart', { content: ChartWidget });
   registry.registerWidget('table', { content: TableWidget });
+  registry.registerField('date-time', { form: DateTimeField });
+  registry.registerColumn('date-time', { cell: DateTimeCell });
+  registry.registerEntry('date-time', { content: DateTimeEntryContent });
+  registry.registerField('time', { form: TimeField });
+  registry.registerColumn('time', { cell: TimeCell });
+  registry.registerEntry('time', { content: TimeEntryContent });
+  registry.registerFilter('date', {
+    powerSearch: { component: DateFilter, getString: dateFilterString },
+  });
+  registry.registerFilter('date-time', {
+    powerSearch: { component: DateTimeFilter, getString: dateTimeFilterString },
+  });
   configure?.(registry);
   return registry;
 }

@@ -90,3 +90,27 @@ export type ResourceFormDialogData = {
   form: FormData;
   submit: { method: 'post' | 'patch'; url: string };
 };
+
+export type DateFieldProps = {
+  presentation?:
+    | 'popover'
+    | 'bottom-sheet'
+    | 'native'
+    | 'adaptive-bottom-sheet'
+    | 'adaptive-native';
+  min?: string | null;
+  max?: string | null;
+};
+export type DateTimeFieldProps = DateFieldProps & {
+  hasSeconds: boolean;
+  hourFormat: '12h' | '24h';
+  timeIncrement: 1 | 5 | 10 | 15 | 30;
+  timeOptionInterval?: 5 | 10 | 15 | 30 | 60 | null;
+  timezone: string;
+};
+export type TimeFieldProps = Omit<DateFieldProps, 'presentation'> & {
+  presentation?: DateFieldProps['presentation'] | 'text-input';
+  hasSeconds: boolean;
+  hourFormat: '12h' | '24h';
+  increment: number;
+};

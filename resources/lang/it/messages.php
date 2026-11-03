@@ -72,6 +72,8 @@ return [
     'all' => 'Tutti',
     'yes' => 'Sì',
     'no' => 'No',
+    'before' => 'prima di',
+    'after' => 'dopo',
     'contains' => 'contiene',
     'is' => 'è',
     'is_not' => 'non è',

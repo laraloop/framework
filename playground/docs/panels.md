@@ -326,3 +326,19 @@ record command and confirm that the value stays unchanged; then start the worker
 the Table, open the Bell and follow the result. Try global selection with one exclusion,
 Back/Close, and the controlled failure. An unsaved Create Form remains intact behind the
 Drawer. The spec report records the currently running worker PID/log and exact checks.
+
+### Temporal primitives
+
+Admin → **Primitive posts** (`/admin/primitive-posts`) includes Published on, Published at,
+and Opening time in Create/Edit, the existing Edit Dialog/panel, Table and Detail.
+Published at uses Europe/Zurich, seconds, 24h time and adaptive-bottom-sheet with 15-minute
+suggestions; Opening time hides seconds and keeps adaptive-native. Unchanged saves retain
+stored seconds. The server interprets application storage with its existing timezone; no
+`.env` change is needed. PowerSearch includes day, second and minute filters respectively.
+
+FoundationSeeder adds fixed temporal values to existing posts: #1 is `2026-11-03 23:07:45`
+in application storage (`4 November, 00:07:45` in Zurich); #3/#4/#5 straddle `10:07:45` local.
+Opening time #1/#3/#4 share `10:07` with different seconds, #5 is `10:08`, #6 midnight.
+Other rows include null. PlaygroundDemoSeeder composes these values with the existing demos;
+some integrated records have no Quantity and require that existing mandatory field before saving.
+Run the additive migration only in the verified isolated environment for this delivery.

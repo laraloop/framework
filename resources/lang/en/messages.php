@@ -72,6 +72,8 @@ return [
     'all' => 'All',
     'yes' => 'Yes',
     'no' => 'No',
+    'before' => 'before',
+    'after' => 'after',
     'contains' => 'contains',
     'is' => 'is',
     'is_not' => 'is not',

@@ -5,6 +5,7 @@ namespace Laraloop\Tests\Feature;
 use Illuminate\Support\Facades\DB;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Filters\DateTimeFilter;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Comment;
 use Laraloop\Tests\Fixtures\CommentResource;
@@ -13,6 +14,25 @@ use Laraloop\Tests\TestCase;
 
 class ResourceRelationQueryTest extends TestCase
 {
+    public function test_temporal_related_filter_keeps_scope_and_invalid_criteria_do_not_query_children(): void
+    {
+        $this->actingAs($this->user());
+        $this->record(['title' => 'parent-key']);
+        foreach ([['slug' => 'before', 'body' => '2026-11-03 09:07:44'], ['slug' => 'match', 'body' => '2026-11-03 09:07:45.123456'], ['slug' => 'after', 'body' => '2026-11-03 09:07:46'], ['slug' => 'other', 'body' => '2026-11-03 09:07:45', 'parent_title' => 'other'], ['slug' => 'foreign', 'body' => '2026-11-03 09:07:45', 'tenant' => 9]] as $attributes) {
+            Comment::create(['parent_title' => 'parent-key', 'tenant' => 1, 'approved' => true, ...$attributes]);
+        }
+        RelationResource::$definitions = [HasMany::make('comments')->resource(CommentResource::class, 'moderation')->table(fn (Table $table) => $table->filters([
+            DateTimeFilter::make('body')->timezone('Europe/Zurich'),
+        ]))];
+        $filter = ['field' => 'body', 'operator' => 'is', 'value' => ['type' => 'custom', 'value' => '"2026-11-03T10:07:45"']];
+        $this->page($this->url([$filter]))->assertOk()->assertJsonPath('props.table.pagination.total', 1)->assertJsonPath('props.table.rows.0.key', 'match')->assertJsonPath('props.tableQuery.filters', [$filter]);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $filter['value']['value'] = '"2026-03-29T02:30"';
+        $this->page($this->url([$filter]))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false);
+        $this->assertSame([], array_values(array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'from "comments"'))));
+    }
+
     public function test_related_table_keeps_the_common_column_sizing_metadata(): void
     {
         $this->actingAs($this->user());

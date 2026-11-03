@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'published_at' => 'Data e ora pubblicazione',
+    'opens_at' => 'Orario apertura',
+    'published_at_description' => 'Modifica e lettura nel fuso Europe/Zurich. I suggerimenti non limitano la digitazione.',
+    'opens_at_description' => 'Modifica al minuto; i valori invariati conservano i secondi memorizzati.',
+
     'channels' => 'Canali',
     'audiences' => 'Destinatari',
     'channels_description' => 'Scegli fino a cinque canali di distribuzione.',

@@ -6,6 +6,7 @@ use Illuminate\Validation\ValidationException;
 use Laraloop\Tables\Filters\BooleanFilter;
 use Laraloop\Tables\Filters\DateRangeFilter;
 use Laraloop\Tables\Filters\Operator;
+use Laraloop\Tables\Filters\PowerSearchValue;
 use Laraloop\Tables\Filters\SearchFilter;
 use Laraloop\Tables\Filters\SelectFilter;
 use Laraloop\Tables\Filters\TrashedFilter;
@@ -13,6 +14,18 @@ use Laraloop\Tests\TestCase;
 
 class FilterTest extends TestCase
 {
+    public function test_time_codec_accepts_only_strings_without_changing_the_other_native_types(): void
+    {
+        $codec = PowerSearchValue::class;
+        $this->assertTrue($codec::representable(['type' => 'time', 'value' => '10:07'], 'time'));
+        $this->assertSame('10:07', $codec::decode(['type' => 'time', 'value' => '10:07'], 'time'));
+        foreach ([null, [], 0, false] as $value) {
+            $this->assertFalse($codec::representable(['type' => 'time', 'value' => $value], 'time'));
+        }
+        $this->assertFalse($codec::representable(['type' => 'string', 'value' => '10:07'], 'time'));
+        $this->assertFalse($codec::representable(['type' => 'date_absolute', 'value' => 1], 'date_absolute'));
+    }
+
     public function test_quick_filter_uses_the_final_default_value_contract_and_setter_order_is_irrelevant(): void
     {
         $this->assertFalse(SelectFilter::make('status')->toData()['quickFilter']);

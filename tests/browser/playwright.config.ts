@@ -13,6 +13,7 @@ export default defineConfig({
     'panel-authentication.spec.ts',
     'textarea-number.spec.ts',
     'multi-value-fields.spec.ts',
+    'temporal-fields.spec.ts',
     'core-localization.spec.ts',
     'foundation.spec.ts',
     'resource-ui-integration.spec.ts',

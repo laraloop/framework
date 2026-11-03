@@ -1,3 +1,4 @@
+import { createRuntime } from '../bootstrap/runtime';
 import { describe, expect, it } from 'vitest';
 import { isValidElement } from 'react';
 import { createRegistries } from '../bootstrap/registry';
@@ -33,6 +34,42 @@ const config: SerializablePowerSearchConfig = {
   ],
 };
 describe('PowerSearch custom bridge', () => {
+  it('resolves temporal custom filters with no Quick capability or date translation', () => {
+    const runtime = createRuntime();
+    for (const renderer of ['date', 'date-time']) {
+      const definition: SerializablePowerSearchConfig = {
+        name: 'Temporal',
+        fields: [
+          {
+            key: 'value',
+            label: 'Value',
+            quickFilter: false,
+            operators: [
+              {
+                key: 'is',
+                label: 'is',
+                value: {
+                  type: 'custom',
+                  renderer,
+                  props: { label: 'Value', timezone: 'Europe/Zurich' },
+                },
+              },
+            ],
+          },
+        ],
+      };
+      const native = resolveConfig(definition, runtime).fields[0].operators[0]
+        .value;
+      if (native.type !== 'custom') throw Error('Expected custom');
+      expect(native.getString('"2026-11-03T10:07:45"')).toBe(
+        renderer === 'date' ? '2026-11-03T10:07:45' : '2026-11-03 10:07:45',
+      );
+      expect(native.getString('{')).toBe('');
+      expect(() => runtime.filter(renderer, 'quick')).toThrow(
+        'Missing quick capability',
+      );
+    }
+  });
   it('passes props and native callbacks, resolves the summary and preserves native operators', () => {
     const registry = createRegistries();
     registry.registerFilter('app:select', {
@@ -91,6 +128,7 @@ describe('PowerSearch custom bridge', () => {
             },
             { key: 'between', label: 'between', value: { type: 'date_range' } },
             { key: 'is_null', label: 'is null', value: { type: 'empty' } },
+            { key: 'before', label: 'before', value: { type: 'time' } },
           ],
         },
       ],

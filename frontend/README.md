@@ -385,3 +385,21 @@ cells using native Astryx/Recharts. PHP supplies aligned numeric data and displa
 Chart axis ticks format locally. Custom Columns registered through `registerColumn` work in
 TableWidget without a Resource, selection plugins or toolbar. The compiled package includes
 these renderers and styles; the host needs no internal source aliases or StyleX compiler.
+
+### Temporal renderer contracts
+
+The bootstrap registers `date-time` and `time` independently as Fields, Columns and Entries.
+`FieldValue` is unchanged: temporal Form values are local strings or null. `DateFieldProps`,
+`DateTimeFieldProps`, `TimeFieldProps` and `TemporalFilterProps` are exported from `@laraloop/core`.
+Date/DateTime/Time fields explicitly map supported props to the native Astryx inputs. Only
+undefined becomes null on change; the renderer does not convert timezones, round seconds or
+keep a second draft. PHP owns validation, conversion, unchanged-value fill and read formatting.
+Reading renderers reuse the `{text, datetime}` DateValue contract and semantic `<time>`.
+
+`date` and `date-time` Filter registrations provide **powerSearch only**. They use the current
+custom JSON string envelope and native DateInput/DateTimeInput, with the visible label hidden
+and the accessible name retained. The decoder safely handles malformed JSON; calendar validity
+remains server-owned. Tokens show the canonical date/local date-time without `new Date()` or
+browser timezone formatting. The native `time` descriptor needs no registry entry and has
+minute precision. No temporal Quick capability is implied. The compiled package includes all
+registrations; consuming hosts need no additional compiler or wrapper.

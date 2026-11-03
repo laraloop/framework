@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'published_at' => 'Published at',
+    'opens_at' => 'Opening time',
+    'published_at_description' => 'Edited and displayed in Europe/Zurich. Suggestions do not restrict typing.',
+    'opens_at_description' => 'Minute editing; unchanged values retain their stored seconds.',
+
     'channels' => 'Channels',
     'audiences' => 'Audiences',
     'channels_description' => 'Choose up to five distribution channels.',

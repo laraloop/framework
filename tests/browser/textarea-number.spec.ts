@@ -112,7 +112,9 @@ test('panel and Action parameters share numeric commit and validation', async ({
     .fill('');
   await actionDialog.submit('Set quantity');
   await expect(
-    dialog.getByText('The Quantity field is required.', { exact: true }),
+    dialog
+      .getByText('The Quantity field is required.', { exact: true })
+      .and(dialog.locator('.astryx-field-status')),
   ).toBeVisible();
   await dialog
     .getByRole('spinbutton', { name: 'Quantity', exact: true })

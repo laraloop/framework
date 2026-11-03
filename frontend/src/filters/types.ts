@@ -30,7 +30,7 @@ export type SelectFilterOptions = {
   options: { value: string; label: string }[];
 };
 export type SerializableFilterValue =
-  | { type: 'string' | 'date_range' | 'empty' }
+  | { type: 'string' | 'date_range' | 'empty' | 'time' }
   | { type: 'enum' | 'enum_list'; values: { value: string; label: string }[] }
   | { type: 'custom'; renderer: string; props: Record<string, unknown> };
 export type SerializablePowerSearchConfig = Pick<
@@ -56,3 +56,5 @@ export type TableQueryData = {
   valid: boolean;
   errors: TableQueryError[];
 };
+
+export type TemporalFilterProps = { label: string; timezone?: string };
