@@ -34,7 +34,9 @@ use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Columns\TimeColumn;
 use Laraloop\Tables\Filters\DateFilter;
 use Laraloop\Tables\Filters\DateTimeFilter;
+use Laraloop\Tables\Filters\NumberFilter;
 use Laraloop\Tables\Filters\Operator;
+use Laraloop\Tables\Filters\TextFilter;
 use Laraloop\Tables\Filters\TimeFilter;
 use Laraloop\Tables\Table;
 
@@ -73,7 +75,7 @@ class PrimitivePostResource extends PostResource
 
     public function table(): Table
     {
-        return Table::make()->standaloneActions([CreateAction::make()])
+        return Table::make()->searchable(['title', 'description'])->standaloneActions([CreateAction::make()])
             ->rowAction('edit-panel')->bulkActions([parent::table()->getBulkActions()['feature-selected']])
             ->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit'),
                 EditAction::make('edit-dialog')->label(__('demo.edit_dialog'))->placement('menu')->dialog(),
@@ -87,6 +89,9 @@ class PrimitivePostResource extends PostResource
                 DateTimeColumn::make('published_at')->label(__('demo.published_at'))->timezone('Europe/Zurich')->minWidth(200),
                 TimeColumn::make('opens_at')->label(__('demo.opens_at')),
             ])->filters([
+                TextFilter::make('title')->label(__('demo.title'))->operators([Operator::CONTAINS, Operator::NOT_CONTAINS, Operator::IS, Operator::IS_NOT, Operator::STARTS_WITH, Operator::ENDS_WITH, Operator::IS_NULL, Operator::IS_NOT_NULL]),
+                NumberFilter::make('quantity')->label(__('demo.quantity'))->integer()->min(0)->operators([Operator::IS, Operator::IS_NOT, Operator::GREATER_THAN, Operator::GREATER_THAN_OR_EQUAL, Operator::LESS_THAN, Operator::LESS_THAN_OR_EQUAL, Operator::IS_NULL, Operator::IS_NOT_NULL]),
+                NumberFilter::make('rating')->label(__('demo.rating'))->min(0)->max(5)->units(__('demo.rating_units'))->operators([Operator::IS, Operator::IS_NOT, Operator::GREATER_THAN, Operator::GREATER_THAN_OR_EQUAL, Operator::LESS_THAN, Operator::LESS_THAN_OR_EQUAL, Operator::IS_NULL, Operator::IS_NOT_NULL]),
                 DateFilter::make('published_on')->label(__('demo.published_on'))->operators([Operator::IS, Operator::IS_NOT, Operator::BEFORE, Operator::AFTER, Operator::IS_NULL, Operator::IS_NOT_NULL]),
                 DateTimeFilter::make('published_at')->label(__('demo.published_at'))->timezone('Europe/Zurich')->operators([Operator::IS, Operator::IS_NOT, Operator::BEFORE, Operator::AFTER, Operator::IS_NULL, Operator::IS_NOT_NULL]),
                 TimeFilter::make('opens_at')->label(__('demo.opens_at'))->operators([Operator::IS, Operator::IS_NOT, Operator::BEFORE, Operator::AFTER, Operator::IS_NULL, Operator::IS_NOT_NULL]),

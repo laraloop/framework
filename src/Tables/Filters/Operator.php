@@ -8,6 +8,20 @@ final class Operator
 {
     public const CONTAINS = 'contains';
 
+    public const NOT_CONTAINS = 'not_contains';
+
+    public const STARTS_WITH = 'starts_with';
+
+    public const ENDS_WITH = 'ends_with';
+
+    public const GREATER_THAN = 'greater_than';
+
+    public const GREATER_THAN_OR_EQUAL = 'greater_than_or_equal';
+
+    public const LESS_THAN = 'less_than';
+
+    public const LESS_THAN_OR_EQUAL = 'less_than_or_equal';
+
     public const BEFORE = 'before';
 
     public const AFTER = 'after';

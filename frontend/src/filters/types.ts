@@ -31,6 +31,12 @@ export type SelectFilterOptions = {
 };
 export type SerializableFilterValue =
   | { type: 'string' | 'date_range' | 'empty' | 'time' }
+  | {
+      type: 'integer' | 'float';
+      minValue?: number;
+      maxValue?: number;
+      units?: string;
+    }
   | { type: 'enum' | 'enum_list'; values: { value: string; label: string }[] }
   | { type: 'custom'; renderer: string; props: Record<string, unknown> };
 export type SerializablePowerSearchConfig = Pick<

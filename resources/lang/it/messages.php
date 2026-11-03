@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'not_contains' => 'non contiene',
+    'starts_with' => 'inizia con',
+    'ends_with' => 'finisce con',
+    'greater_than' => 'maggiore di',
+    'greater_than_or_equal' => 'maggiore o uguale a',
+    'less_than' => 'minore di',
+    'less_than_or_equal' => 'minore o uguale a',
     'account_profile_label' => 'Modifica profilo',
     'account_profile_description' => 'Aggiorna le tue informazioni personali e il tuo indirizzo email.',
     'account_profile_save' => 'Salva profilo',

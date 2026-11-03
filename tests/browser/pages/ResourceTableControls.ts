@@ -97,6 +97,20 @@ export class ResourceTableControls {
       .click();
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }
+  async textValue(value: string) {
+    await this.page
+      .getByRole('textbox', { name: 'Value', exact: true })
+      .fill(value);
+  }
+  async numberValue(value: string) {
+    const input = this.page.getByRole('spinbutton', {
+      name: 'Value',
+      exact: true,
+    });
+    await input.fill(value);
+    // NumberInput commits its draft on blur before PowerSearch can apply it.
+    await input.press('Tab');
+  }
   async selectValue(label: string) {
     await this.page
       .getByRole('combobox', { name: 'Value', exact: true })

@@ -21,6 +21,7 @@ final class PowerSearchValue
 
         return match ($type) {
             'empty' => true,
+            'integer', 'float' => (is_int($value['value'] ?? null) || is_float($value['value'] ?? null)) && is_finite((float) $value['value']),
             'string', 'enum', 'custom', 'time' => is_string($value['value'] ?? null),
             'enum_list' => is_array($value['value'] ?? null)
                 && array_is_list($value['value'])
@@ -60,6 +61,12 @@ final class PowerSearchValue
                     }
                 }];
             }
+        } elseif (in_array($type, ['integer', 'float'], true)) {
+            $rules['value'] = ['required', function (string $attribute, mixed $value, Closure $fail): void {
+                if ((! is_int($value) && ! is_float($value)) || ! is_finite((float) $value)) {
+                    $fail(__('validation.numeric', ['attribute' => $attribute]));
+                }
+            }];
         } elseif ($type === 'enum_list') {
             $rules += ['value' => ['present', 'array', 'list'], 'value.*' => ['string']];
         } else {

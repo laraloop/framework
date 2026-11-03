@@ -14,6 +14,7 @@ export default defineConfig({
     'textarea-number.spec.ts',
     'multi-value-fields.spec.ts',
     'temporal-fields.spec.ts',
+    'text-number-filters.spec.ts',
     'core-localization.spec.ts',
     'foundation.spec.ts',
     'resource-ui-integration.spec.ts',

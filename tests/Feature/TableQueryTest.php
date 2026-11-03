@@ -5,8 +5,10 @@ namespace Laraloop\Tests\Feature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Filters\NumberFilter;
 use Laraloop\Tables\Filters\Operator;
 use Laraloop\Tables\Filters\SelectFilter;
+use Laraloop\Tables\Filters\TextFilter;
 use Laraloop\Tables\Query\TableQuery;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Post;
@@ -15,6 +17,57 @@ use Laraloop\Tests\TestCase;
 
 class TableQueryTest extends TestCase
 {
+    public function test_text_numeric_conditions_intersect_search_and_existing_filters(): void
+    {
+        $a = $this->record(['title' => 'Alpha', 'creation_note' => 'Needle', 'status' => 'published']);
+        $b = $this->record(['title' => 'Alphabet', 'creation_note' => 'Needle', 'status' => 'published']);
+        $this->record(['title' => 'Other', 'creation_note' => 'Needle', 'status' => 'published']);
+        $this->record(['title' => 'Alpha', 'creation_note' => 'Different', 'status' => 'published']);
+        $this->record(['title' => 'Alpha', 'creation_note' => 'Needle', 'status' => 'draft']);
+        $this->record(['title' => 'Alpha', 'creation_note' => 'Needle', 'status' => 'published', 'user_id' => 2]);
+        $table = Table::make()->searchable(['title', 'creation_note'])->filters([
+            TextFilter::make('title'),
+            NumberFilter::make('id')->integer()->min(0)->operators([Operator::GREATER_THAN_OR_EQUAL, Operator::LESS_THAN_OR_EQUAL]),
+            SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published']),
+        ]);
+        $conditions = [$this->condition('__search', Operator::CONTAINS, 'Needle', 'string'), $this->condition('title', Operator::CONTAINS, 'Alpha', 'string'), $this->condition('status', Operator::IS, 'published'), $this->condition('id', Operator::GREATER_THAN_OR_EQUAL, $a->id, 'integer'), $this->condition('id', Operator::LESS_THAN_OR_EQUAL, $b->id, 'integer')];
+        $criteria = new TableQuery($table, ['filters' => json_encode($conditions)]);
+        $this->assertTrue($criteria->data->valid());
+        $query = Post::query()->where('user_id', 1);
+        $criteria->apply($query);
+        $this->assertSame([$a->id, $b->id], $query->pluck('id')->all());
+        $conditions[3]['value']['value'] = $b->id + 1;
+        $criteria = new TableQuery($table, ['filters' => json_encode($conditions)]);
+        $this->assertTrue($criteria->data->valid());
+        $query = Post::query()->where('user_id', 1);
+        $criteria->apply($query);
+        $this->assertSame([], $query->pluck('id')->all());
+    }
+
+    public function test_numeric_constraints_preserve_tokens_but_bad_shapes_and_operators_require_reset(): void
+    {
+        $table = Table::make()->filters([NumberFilter::make('amount')->integer()->min(0)->max(5)]);
+        foreach ([[-1, true], [6, true], [1.5, true], [9007199254740992, true], ['1', false], [false, false], [null, false], [[], false]] as [$value, $representable]) {
+            $condition = $this->condition('amount', Operator::IS, $value, 'integer');
+            $criteria = new TableQuery($table, ['filters' => json_encode([$condition])]);
+            $this->assertFalse($criteria->data->valid());
+            $this->assertSame($representable ? [$condition] : [], $criteria->data->filters);
+            $this->assertSame('filters', $criteria->data->errors[0]['source']);
+            $this->assertSame(0, $criteria->data->errors[0]['condition']);
+            try {
+                $criteria->apply(Post::query());
+                $this->fail('Invalid criteria applied');
+            } catch (\LogicException $error) {
+                $this->assertSame('Cannot apply invalid table criteria.', $error->getMessage());
+            }
+        }
+        foreach ([Operator::GREATER_THAN, Operator::BETWEEN, 'SQL'] as $operator) {
+            $criteria = new TableQuery($table, ['filters' => json_encode([$this->condition('amount', $operator, 1, 'integer')])]);
+            $this->assertFalse($criteria->data->valid());
+            $this->assertSame([], $criteria->data->filters);
+        }
+    }
+
     private function condition(string $field, string $operator, mixed $value = null, string $type = 'enum'): array
     {
         return ['field' => $field, 'operator' => $operator, 'value' => ['type' => $type, ...($type === 'empty' ? [] : ['value' => $value])]];

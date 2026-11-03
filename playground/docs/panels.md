@@ -342,3 +342,18 @@ Opening time #1/#3/#4 share `10:07` with different seconds, #5 is `10:08`, #6 mi
 Other rows include null. PlaygroundDemoSeeder composes these values with the existing demos;
 some integrated records have no Quantity and require that existing mandatory field before saving.
 Run the additive migration only in the verified isolated environment for this delivery.
+
+### Text and numeric filters
+
+Admin → **Primitive posts** (`/admin/primitive-posts`) offers Title, Quantity and Rating
+in Advanced search alongside the temporal filters. Free search targets title/description.
+Title includes exact, partial, prefix, suffix and negative comparisons; Quantity is integer
+with a minimum operand of zero; Rating permits decimals from zero through five and shows
+`points` in the native editor. Two Quantity conditions can define an inclusive interval.
+No custom filter renderer or new Panel is required.
+
+Apply a filter, change its operator/value, reload and remove its token. A number restored
+from the URL outside its constraint retains an editable token and a server error; malformed
+values offer Reset criteria. NumberInput commits typed input on blur or Enter. The automated
+Foundation fixture retains its known Quantity 0/2/10 and Rating null/0/1.3 examples; the
+integrated PlaygroundDemoSeeder has its own varied data and keeps all the other demos.

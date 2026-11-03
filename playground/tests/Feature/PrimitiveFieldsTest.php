@@ -5,12 +5,43 @@ namespace Tests\Feature;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PrimitiveFieldsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_native_filters_expose_demo_configuration_and_validate_before_index_queries(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $record = Post::factory()->create(['user_id' => $user->id, 'title' => 'Needle', 'description' => 'Other text', 'quantity' => 0, 'rating' => 1.3]);
+        Post::factory()->create(['user_id' => $user->id, 'title' => 'Other text', 'quantity' => 2, 'rating' => 0]);
+        Post::factory()->create(['title' => 'Needle', 'quantity' => 0, 'rating' => 1.3]);
+        $filters = [['field' => '__search', 'operator' => 'contains', 'value' => ['type' => 'string', 'value' => 'Other text']], ['field' => 'title', 'operator' => 'is', 'value' => ['type' => 'string', 'value' => 'Needle']], ['field' => 'quantity', 'operator' => 'is', 'value' => ['type' => 'integer', 'value' => 0]], ['field' => 'rating', 'operator' => 'is', 'value' => ['type' => 'float', 'value' => 1.3]]];
+        $url = fn (array $conditions) => '/admin/primitive-posts?'.http_build_query(['filters' => json_encode($conditions)]);
+        $response = $this->get($url($filters))->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page->where('table.pagination.total', 1)->where('table.rows.0.key', (string) $record->id)->where('tableQuery.filters', $filters)
+            ->where('tableQuery.config.fields', function ($fields): bool {
+                $indexed = collect($fields)->keyBy('key');
+                $this->assertCount(7, $indexed);
+                $this->assertSame(['type' => 'string'], $indexed['title']['operators'][0]['value']);
+                $this->assertSame(['type' => 'integer', 'minValue' => 0], $indexed['quantity']['operators'][0]['value']);
+                $this->assertSame(['type' => 'float', 'minValue' => 0, 'maxValue' => 5, 'units' => 'points'], $indexed['rating']['operators'][0]['value']);
+
+                return true;
+            }));
+        foreach ([[6, true], ['1.3', false]] as [$value, $representable]) {
+            $filters[3]['value']['value'] = $value;
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->get($url($filters))->assertInertia(fn (Assert $page) => $page->where('table', null)->where('tableQuery.valid', false)->where('tableQuery.filters', $representable ? $filters : [])->where('tableQuery.errors.0.condition', 3)->where('tableQuery.errors.0.source', 'filters'));
+            $this->assertSame([], array_values(array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'from "posts"'))));
+        }
+    }
 
     public function test_temporal_crud_validates_before_writes_converts_and_preserves_unmodified_seconds(): void
     {

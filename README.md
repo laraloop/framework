@@ -1181,6 +1181,49 @@ Missing values, empty lists, undeclared options and reversed ranges are errors. 
 Select choice and Boolean `"0"` becomes false. DATE endpoints are inclusive UTC calendar days;
 relative dates and application timestamps are outside this contract.
 
+### Text and number filters
+
+```php
+use Laraloop\Tables\Filters\{TextFilter, NumberFilter, Operator};
+
+TextFilter::make('title')->label(__('Title'))
+    ->operators([Operator::CONTAINS, Operator::NOT_CONTAINS, Operator::IS,
+        Operator::IS_NOT, Operator::STARTS_WITH, Operator::ENDS_WITH,
+        Operator::IS_NULL, Operator::IS_NOT_NULL]);
+NumberFilter::make('quantity')->label(__('Quantity'))->integer()->min(0)
+    ->operators([Operator::IS, Operator::GREATER_THAN_OR_EQUAL,
+        Operator::LESS_THAN_OR_EQUAL, Operator::IS_NULL]);
+NumberFilter::make('rating')->label(__('Rating'))->min(0)->max(5)->units(__('points'));
+```
+
+Without `operators()`, TextFilter exposes **CONTAINS only** and NumberFilter **IS only**.
+The first explicitly configured operator is the initial one. TextFilter supports the eight
+operators in the example. NumberFilter supports IS, IS_NOT, GREATER_THAN,
+GREATER_THAN_OR_EQUAL, LESS_THAN, LESS_THAN_OR_EQUAL, IS_NULL and IS_NOT_NULL.
+They work in Index and Related PowerSearch; Quick and column-header controls are not supported.
+There is no frontend registration: Astryx owns the native text/integer/float editors.
+
+TextFilter targets one qualified attribute and can coexist with `Table::searchable()`.
+Text must satisfy Laravel's `required`/`string` rules; the comparison value is not trimmed.
+Partial matches escape `%`, `_` and `!` as literal characters and bind the value; case matching
+follows the database collation. IS/IS_NOT use ordinary equality/inequality. Negative comparisons
+exclude SQL NULL; explicitly enable IS_NULL/IS_NOT_NULL to match null, without an operand.
+
+NumberFilter accepts finite JSON numbers in `[-9007199254740991, 9007199254740991]`.
+Numeric strings and booleans are rejected. `integer()` requires an integral value without
+rounding; `integer(false)` restores decimal input. `min()` and `max()` are inclusive limits
+on the **operand**, not implicit constraints on the dataset. Non-finite or inverted limits,
+and integer ranges containing no integer, are configuration errors at serialization/validation,
+independent of setter order. Passing null removes a limit or `units()`. Units only label the
+control; they do not convert values or change SQL. There is no step or numeric BETWEEN API.
+Use two enabled comparisons on the same attribute for an interval; conditions combine with AND.
+This is ordinary numeric filtering, not arbitrary-precision decimal arithmetic.
+
+PowerSearch receives `minValue`, `maxValue` and `units` only when configured. The server
+validates the numeric domain and constraints independently. A finite number outside a constraint
+keeps its editable token and server error without querying records; malformed native values
+use the existing Reset criteria flow. The native NumberInput commits its draft on blur or Enter.
+
 `defaultSort(attribute, direction)` accepts a trusted PHP attribute, including a hidden one.
 Quick filters are opt-in on existing definitions with `->quickFilter()`. Their fixed operator
 is the final `defaultOperator`, normally the first configured operator. Native `enum`, `enum_list` and custom values with a non-empty `renderer` string and a `props`

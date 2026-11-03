@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'rating_units' => 'punti',
     'published_at' => 'Data e ora pubblicazione',
     'opens_at' => 'Orario apertura',
     'published_at_description' => 'Modifica e lettura nel fuso Europe/Zurich. I suggerimenti non limitano la digitazione.',

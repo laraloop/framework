@@ -92,6 +92,13 @@ abstract class Filter
             }
         }
         $labels = [
+            Operator::NOT_CONTAINS => __('laraloop::messages.not_contains'),
+            Operator::STARTS_WITH => __('laraloop::messages.starts_with'),
+            Operator::ENDS_WITH => __('laraloop::messages.ends_with'),
+            Operator::GREATER_THAN => __('laraloop::messages.greater_than'),
+            Operator::GREATER_THAN_OR_EQUAL => __('laraloop::messages.greater_than_or_equal'),
+            Operator::LESS_THAN => __('laraloop::messages.less_than'),
+            Operator::LESS_THAN_OR_EQUAL => __('laraloop::messages.less_than_or_equal'),
             Operator::CONTAINS => __('laraloop::messages.contains'),
             Operator::BEFORE => __('laraloop::messages.before'),
             Operator::AFTER => __('laraloop::messages.after'),

@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'not_contains' => 'does not contain',
+    'starts_with' => 'starts with',
+    'ends_with' => 'ends with',
+    'greater_than' => 'greater than',
+    'greater_than_or_equal' => 'greater than or equal to',
+    'less_than' => 'less than',
+    'less_than_or_equal' => 'less than or equal to',
     'account_profile_label' => 'Edit profile',
     'account_profile_description' => 'Update your personal information and email address.',
     'account_profile_save' => 'Save profile',

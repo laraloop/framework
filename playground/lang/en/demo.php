@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'rating_units' => 'points',
     'published_at' => 'Published at',
     'opens_at' => 'Opening time',
     'published_at_description' => 'Edited and displayed in Europe/Zurich. Suggestions do not restrict typing.',

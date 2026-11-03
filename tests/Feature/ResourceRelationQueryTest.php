@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Filters\DateTimeFilter;
+use Laraloop\Tables\Filters\NumberFilter;
+use Laraloop\Tables\Filters\Operator;
+use Laraloop\Tables\Filters\TextFilter;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Comment;
 use Laraloop\Tests\Fixtures\CommentResource;
@@ -14,6 +17,31 @@ use Laraloop\Tests\TestCase;
 
 class ResourceRelationQueryTest extends TestCase
 {
+    public function test_text_number_filters_keep_related_scope_authorization_and_invalid_queries_empty(): void
+    {
+        $this->actingAs($this->user());
+        $this->record(['title' => 'parent-key']);
+        foreach ([['slug' => 'match', 'body' => 'Keep'], ['slug' => 'excluded', 'body' => 'Drop'], ['slug' => 'other', 'body' => 'Keep', 'parent_title' => 'other'], ['slug' => 'foreign', 'body' => 'Keep', 'tenant' => 9], ['slug' => 'local', 'body' => 'Keep', 'approved' => false]] as $extra) {
+            Comment::create(['parent_title' => 'parent-key', 'tenant' => 1, 'approved' => true, ...$extra]);
+        }
+        RelationResource::$definitions = [HasMany::make('comments')->resource(CommentResource::class, 'moderation')
+            ->query(fn ($query) => $query->where('approved', true))
+            ->table(fn (Table $table) => $table->filters([TextFilter::make('body')->operators([Operator::NOT_CONTAINS]), NumberFilter::make('id')->integer()->min(0)->operators([Operator::GREATER_THAN_OR_EQUAL])]))];
+        $filters = [['field' => 'body', 'operator' => 'not_contains', 'value' => ['type' => 'string', 'value' => 'Drop']], ['field' => 'id', 'operator' => 'greater_than_or_equal', 'value' => ['type' => 'integer', 'value' => 0]]];
+        $this->page($this->url($filters))->assertOk()->assertJsonPath('props.table.pagination.total', 1)->assertJsonPath('props.table.rows.0.key', 'match')->assertJsonPath('props.tableQuery.filters', $filters);
+        foreach ([[-1, true], ['0', false]] as [$value, $representable]) {
+            $filters[1]['value']['value'] = $value;
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->page($this->url($filters))->assertOk()->assertJsonPath('props.table', null)->assertJsonPath('props.tableQuery.valid', false)->assertJsonPath('props.tableQuery.filters', $representable ? $filters : [])->assertJsonPath('props.tableQuery.errors.0.source', 'filters')->assertJsonPath('props.tableQuery.errors.0.condition', 1);
+            $this->assertSame([], array_values(array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'from "comments"'))));
+        }
+        $this->actingAs($this->user(['view_comments' => false]));
+        DB::flushQueryLog();
+        $this->page($this->url($filters))->assertForbidden();
+        $this->assertSame([], array_values(array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'from "comments"'))));
+    }
+
     public function test_temporal_related_filter_keeps_scope_and_invalid_criteria_do_not_query_children(): void
     {
         $this->actingAs($this->user());

@@ -1,5 +1,5 @@
 import { createRuntime } from '../bootstrap/runtime';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isValidElement } from 'react';
 import { createRegistries } from '../bootstrap/registry';
 import { resolveConfig } from './resolveConfig';
@@ -129,13 +129,31 @@ describe('PowerSearch custom bridge', () => {
             { key: 'between', label: 'between', value: { type: 'date_range' } },
             { key: 'is_null', label: 'is null', value: { type: 'empty' } },
             { key: 'before', label: 'before', value: { type: 'time' } },
+            {
+              key: 'greater_than',
+              label: 'greater than',
+              value: { type: 'integer', minValue: 0 },
+            },
+            {
+              key: 'less_than',
+              label: 'less than',
+              value: {
+                type: 'float',
+                minValue: -2.5,
+                maxValue: 5,
+                units: 'points',
+              },
+            },
           ],
         },
       ],
     };
-    expect(
-      resolveConfig(native, createRegistries()).fields[0].operators,
-    ).toEqual(native.fields[0].operators);
+    const runtime = createRegistries();
+    const lookup = vi.spyOn(runtime, 'filter');
+    expect(resolveConfig(native, runtime).fields[0].operators).toEqual(
+      native.fields[0].operators,
+    );
+    expect(lookup).not.toHaveBeenCalled();
   });
   it('rejects missing and duplicate registrations and isolates runtimes', () => {
     const first = createRegistries();

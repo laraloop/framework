@@ -5,15 +5,49 @@ namespace Laraloop\Tests\Unit;
 use Illuminate\Validation\ValidationException;
 use Laraloop\Tables\Filters\BooleanFilter;
 use Laraloop\Tables\Filters\DateRangeFilter;
+use Laraloop\Tables\Filters\NumberFilter;
 use Laraloop\Tables\Filters\Operator;
 use Laraloop\Tables\Filters\PowerSearchValue;
 use Laraloop\Tables\Filters\SearchFilter;
 use Laraloop\Tables\Filters\SelectFilter;
+use Laraloop\Tables\Filters\TextFilter;
 use Laraloop\Tables\Filters\TrashedFilter;
 use Laraloop\Tests\TestCase;
 
 class FilterTest extends TestCase
 {
+    public function test_numeric_codec_checks_shape_independently_of_filter_constraints(): void
+    {
+        foreach (['integer', 'float'] as $type) {
+            foreach ([0, -2, 1.0, 1.5, 9007199254740992] as $value) {
+                $native = ['type' => $type, 'value' => $value];
+                $this->assertTrue(PowerSearchValue::representable($native, $type));
+                $this->assertSame($value, PowerSearchValue::decode($native, $type));
+            }
+            foreach (['0', '1.3', '1,3', false, true, [], null, INF, -INF, NAN] as $value) {
+                $native = ['type' => $type, 'value' => $value];
+                $this->assertFalse(PowerSearchValue::representable($native, $type));
+                $this->assertInvalid(fn () => PowerSearchValue::decode($native, $type));
+            }
+            $this->assertFalse(PowerSearchValue::representable(['type' => $type], $type));
+            $this->assertInvalid(fn () => PowerSearchValue::decode(['type' => $type], $type));
+            $this->assertInvalid(fn () => PowerSearchValue::decode(['type' => 'string', 'value' => 1], $type));
+        }
+    }
+
+    public function test_text_and_numeric_operator_labels_use_both_catalogs(): void
+    {
+        foreach (['en', 'it'] as $locale) {
+            app()->setLocale($locale);
+            foreach ([TextFilter::make('title')->operators([Operator::NOT_CONTAINS, Operator::STARTS_WITH, Operator::ENDS_WITH]), NumberFilter::make('amount')->operators([Operator::GREATER_THAN, Operator::GREATER_THAN_OR_EQUAL, Operator::LESS_THAN, Operator::LESS_THAN_OR_EQUAL])] as $filter) {
+                foreach ($filter->toData()['operators'] as $operator) {
+                    $this->assertSame(__('laraloop::messages.'.$operator['key']), $operator['label']);
+                    $this->assertNotSame('laraloop::messages.'.$operator['key'], $operator['label']);
+                }
+            }
+        }
+    }
+
     public function test_time_codec_accepts_only_strings_without_changing_the_other_native_types(): void
     {
         $codec = PowerSearchValue::class;
