@@ -1,6 +1,27 @@
 import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
+  multiple(label: string) {
+    return this.page.getByRole('combobox', { name: label, exact: true });
+  }
+  async toggleMultiple(label: string, options: string[]) {
+    const input = this.multiple(label);
+    await input.click();
+    for (const option of options) {
+      await this.page
+        .getByRole('option', { name: option, exact: true })
+        .click();
+    }
+    await input.press('Escape');
+  }
+  choices(label: string) {
+    return this.page.getByRole('group', { name: label, exact: true });
+  }
+  async setChoice(group: string, option: string, selected: boolean) {
+    await this.choices(group)
+      .getByRole('checkbox', { name: option, exact: true })
+      .setChecked(selected);
+  }
   number(label: string) {
     return this.page.getByRole('spinbutton', { name: label, exact: true });
   }

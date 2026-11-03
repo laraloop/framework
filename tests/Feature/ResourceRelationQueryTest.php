@@ -4,6 +4,7 @@ namespace Laraloop\Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
 use Laraloop\Relations\HasMany;
+use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\Comment;
 use Laraloop\Tests\Fixtures\CommentResource;
@@ -12,6 +13,19 @@ use Laraloop\Tests\TestCase;
 
 class ResourceRelationQueryTest extends TestCase
 {
+    public function test_related_table_keeps_the_common_column_sizing_metadata(): void
+    {
+        $this->actingAs($this->user());
+        $this->record(['title' => 'parent-key']);
+        RelationResource::$definitions = [HasMany::make('comments')->resource(CommentResource::class, 'moderation')->table(fn (Table $table) => $table->columns([
+            TextColumn::make('body')->width(240)->minWidth(120),
+            TextColumn::make('slug'),
+        ]))];
+        $this->page($this->url())->assertOk()->assertJsonPath('props.table.columns.0.width', 240)
+            ->assertJsonPath('props.table.columns.0.minWidth', 120)
+            ->assertJsonMissingPath('props.table.columns.1.width')->assertJsonMissingPath('props.table.columns.1.minWidth');
+    }
+
     private function url(array $filters = [], array $query = []): string
     {
         return '/admin/relation-posts/parent-key/comments?'.http_build_query(['filters' => json_encode($filters), ...$query]);

@@ -839,6 +839,51 @@ in required `subtitle` (`null` for Create). The subtitle stays unchanged while e
 the draft. Full-page titles, Detail JSON and BelongsTo lookup labels keep their own contracts;
 no invisible Form field or implicit title/name lookup is needed.
 
+### Multiple choices and badge lists
+
+`MultiSelect` and `CheckboxList` are ordinary Form Fields. Both accept an option map and
+persist ordered, distinct string codes through Eloquent `array` casts:
+
+```php
+use Laraloop\Forms\Fields\{MultiSelect, CheckboxList};
+use Laraloop\Tables\Columns\BadgeListColumn;
+use Laraloop\Details\Entries\BadgeListEntry;
+
+MultiSelect::make('channels')->options(['0' => 'Other', 'web' => 'Web', 'email' => 'Email'])
+    ->description('Choose distribution channels.')->rules(['max:3']);
+CheckboxList::make('audiences')->options(['readers' => 'Readers', 'members' => 'Members']);
+BadgeListColumn::make('channels')->options(['0' => 'Other', 'web' => 'Web', 'email' => 'Email'])
+    ->width(240)->overflow(maxVisibleItems: 2);
+BadgeListEntry::make('audiences')->options(['readers' => 'Readers', 'members' => 'Members']);
+// Model casts: ['channels' => 'array', 'audiences' => 'array']; nullable JSON columns.
+```
+
+Initial null is presented as `[]`; clearing persists `[]`. Missing input or a Field excluded
+from the operation does not overwrite an attribute. Explicit `nullable` allows submitted
+null; `required`, `min` and `max` keep their Laravel array semantics. Structural validation
+rejects scalars, associative arrays, nested/non-string values, duplicates and unknown codes,
+with errors on the Field itself. Invalid persisted data, including unknown option codes,
+raises a configuration exception instead of silently discarding choices. The code `"0"` is valid.
+MultiSelector and CheckboxList keep native Astryx behavior. Description works on both;
+labelTooltip is supported by MultiSelector only.
+
+BadgeListColumn and BadgeListEntry are independent of Form Fields. They prepare `{items: string[]}`
+on the server, map optional labels, preserve order and equal labels, and fall back to unknown
+codes as plain text. Null/empty lists display `—`; incompatible data fails explicitly.
+Default rendering wraps all neutral, read-only badges. `overflow(true, minVisibleItems: 0,
+maxVisibleItems: null, maxRows: 1)` opts into native OverflowList; `overflow(false)` restores
+wrapping. Limits are nonnegative integers, rows at least one; the native minimum takes
+precedence over a smaller maximum. `+N` opens a Popover containing only hidden items. It does
+not change the row selection or run the row Action. Colors, item icons and scalar formatters
+are not part of this API.
+
+All data Columns support `width(?int)` and `minWidth(?int)` in positive pixels; null removes
+that override. No override leaves Astryx's flexible default (native minimum 60px). Only
+minWidth maps to proportional sizing; width maps to fixed pixel sizing. A final minWidth
+larger than width is rejected at serialization, regardless of setter order. Index, Related
+and TableWidget share this mapping. Technical Action columns keep their own sizing;
+maxWidth, resize and persisted widths are not provided.
+
 ### Resource Forms in Dialog
 
 Create and Edit open a page by default. Opt in on the Table action:

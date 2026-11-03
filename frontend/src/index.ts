@@ -1,4 +1,8 @@
 import './style.css';
+export type {
+  BadgeListContent,
+  BadgeListProps,
+} from './presentation/BadgeListValue';
 export { createLaraloopApp } from './bootstrap/createLaraloopApp';
 export type { RegistryConfigurator } from './bootstrap/registry';
 export type {
@@ -6,6 +10,7 @@ export type {
   BelongsToProps,
   FieldData,
   FieldValue,
+  MultipleOptionsProps,
   FormData,
   FormNode,
   FormTabNode,

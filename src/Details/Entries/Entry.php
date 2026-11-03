@@ -35,8 +35,14 @@ abstract class Entry
     /** @return array<string, mixed> */
     abstract public function content(Model $record): array;
 
+    /** @return array<string, mixed> */
+    protected function props(): array
+    {
+        return [];
+    }
+
     public function toData(Model $record): EntryData
     {
-        return new EntryData($this->key, $this->type(), $this->label ?? $this->key, [], $this->content($record));
+        return new EntryData($this->key, $this->type(), $this->label ?? $this->key, $this->props(), $this->content($record));
     }
 }

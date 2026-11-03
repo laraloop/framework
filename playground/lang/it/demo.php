@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'channels' => 'Canali',
+    'audiences' => 'Destinatari',
+    'channels_description' => 'Scegli fino a cinque canali di distribuzione.',
+    'channels_tooltip' => 'Le scelte vengono salvate come codici stringa.',
+    'audiences_description' => 'Scegli fino a tre gruppi di destinatari.',
+    'channel_web' => 'Web',
+    'channel_email' => 'Email',
+    'channel_social' => 'Social',
+    'channel_print' => 'Stampa',
+    'channel_other' => 'Altro',
+    'channel_audio' => 'Audio',
+    'audience_readers' => 'Lettori',
+    'audience_members' => 'Iscritti',
+    'audience_partners' => 'Partner',
+    'audience_staff' => 'Personale',
+
     'clear_filter' => 'Rimuovi :label',
     'account_contact' => 'Contatti',
     'account_panel' => 'Demo Account',

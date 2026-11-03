@@ -22,6 +22,12 @@ use Laraloop\Tests\TestCase;
 
 class SurfacesTest extends TestCase
 {
+    public function test_existing_column_and_entry_metadata_stays_unchanged(): void
+    {
+        $this->assertEquals(['key' => 'title', 'type' => 'text', 'label' => 'Title', 'props' => (object) [], 'sortable' => true], TextColumn::make('title')->label('Title')->sortable()->toData()->toArray());
+        $this->assertEquals(['key' => 'title', 'type' => 'text', 'label' => 'Title', 'props' => (object) [], 'content' => (object) ['text' => 'Example']], TextEntry::make('title')->label('Title')->toData(new Post(['title' => 'Example']))->toArray());
+    }
+
     public function test_row_action_references_declared_navigation_independently_of_records(): void
     {
         $table = Table::make()->rowAction('edit')->rowActions([EditAction::make()->panel()]);

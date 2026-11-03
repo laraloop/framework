@@ -1,6 +1,7 @@
 <?php
 
 return [
+    '@laraloop.badge_list.more' => 'Mostra {count, plural, one {# altro elemento} other {# altri elementi}}',
     '@laraloop.search.label' => 'Cerca',
     '@laraloop.search.pages' => 'Pagine',
     '@laraloop.search.error' => 'Impossibile caricare i record.',

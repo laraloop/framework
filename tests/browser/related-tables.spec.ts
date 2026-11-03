@@ -388,10 +388,10 @@ test.describe('Related reader permissions', () => {
   });
 });
 
-test('Related sticky cells keep the native inset at origin and during scroll in both themes', async ({
+test('Related sticky cells keep the native inset and flexible columns fit in both themes', async ({
   page,
 }) => {
-  // Two data columns fit at 980px; keep desktop navigation but narrow the actual table.
+  // The native 60px floors now allow these two data columns to fit at 780px.
   await page.setViewportSize({ width: 780, height: 800 });
   await page.goto(comments);
   const view = new TableViewOptions(page);
@@ -430,9 +430,7 @@ test('Related sticky cells keep the native inset at origin and during scroll in 
     await scroller.evaluate((el) => {
       el.scrollLeft = el.scrollWidth;
     });
-    await expect
-      .poll(() => scroller.evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBe(0);
     expect((await first.boundingBox())!.x).toBeCloseTo(left, 0);
     await scroller.evaluate((el) => {
       el.scrollLeft = 0;

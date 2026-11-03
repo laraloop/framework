@@ -44,7 +44,7 @@ class TableWidgetTest extends DashboardTestCase
                 return ['count' => $record->comments_count, 'text' => $record->comments->pluck('body')->join(',')];
             }
         };
-        $table = Table::make()->columns([TextColumn::make('title')->sortable(), NumberColumn::make('doubled'), DateColumn::make('created_at'), $local])->pagination(100, [100]);
+        $table = Table::make()->columns([TextColumn::make('title')->sortable()->width(240)->minWidth(120), NumberColumn::make('doubled'), DateColumn::make('created_at'), $local])->pagination(100, [100]);
         $widget = TableWidget::make('top')->query($query)->table($table)->periods([3])->link('All posts', fn () => '/metrics/posts');
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -57,6 +57,9 @@ class TableWidgetTest extends DashboardTestCase
         $this->assertSame([], $data['rows'][0]['actions']);
         $this->assertArrayNotHasKey('pagination', $data);
         $this->assertSame('local:comments', $data['columns'][3]['type']);
+        $this->assertSame(240, $data['columns'][0]['width']);
+        $this->assertSame(120, $data['columns'][0]['minWidth']);
+        $this->assertArrayNotHasKey('width', $data['columns'][1]);
         $this->assertSame($sql, $query->toSql());
         $this->assertSame($bindings, $query->getBindings());
         $resource = $table->toData($query->get(), ['page' => 1, 'perPage' => 100, 'total' => 4])->toArray();

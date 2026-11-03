@@ -12,6 +12,38 @@ class PrimitiveFieldsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_multi_value_fields_save_clear_and_reject_malformed_requests_without_writes(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $values = ['title' => 'Multiple', 'quantity' => 0, 'channels' => ['email', '0', 'web'], 'audiences' => ['partners', 'readers']];
+        $this->post('/admin/primitive-posts', $values)->assertRedirect();
+        $post = Post::sole();
+        $this->assertSame($values['channels'], $post->channels);
+        $this->assertSame($values['audiences'], $post->audiences);
+        $this->getJson('/admin/primitive-posts/'.$post->id.'/edit')->assertJsonPath('form.values.channels', $values['channels'])->assertJsonPath('form.values.audiences', $values['audiences']);
+        $this->get('/admin/primitive-posts')->assertInertia(fn (Assert $page) => $page->where('table.rows.0.cells.channels.items', ['Email', 'Other', 'Web']));
+        $this->getJson('/admin/primitive-posts/'.$post->id)->assertJsonPath('detail.schema.4.content.items', ['Email', 'Other', 'Web']);
+        foreach (['channels', 'audiences'] as $name) {
+            foreach (['web', ['bad'], ['key' => 'web'], [0], [false], [[]], [$values[$name][0], $values[$name][0]]] as $invalid) {
+                $this->patchJson('/admin/primitive-posts/'.$post->id, [...$values, 'title' => 'Wrong', $name => $invalid])->assertUnprocessable()->assertJsonValidationErrors($name);
+                $this->assertSame('Multiple', $post->fresh()->title);
+                $this->assertSame($values[$name], $post->fresh()->getAttribute($name));
+            }
+        }
+        $this->patchJson('/admin/primitive-posts/'.$post->id, ['title' => 'Multiple', 'quantity' => 1])->assertOk();
+        $this->assertSame($values['channels'], $post->fresh()->channels);
+        // A Resource without these Fields must preserve both attributes even if supplied.
+        $this->patchJson('/admin/posts/'.$post->id, ['title' => 'Multiple', 'status' => 'draft', 'channels' => [], 'audiences' => []])->assertOk();
+        $this->assertSame($values['channels'], $post->fresh()->channels);
+        $this->assertSame($values['audiences'], $post->fresh()->audiences);
+        $this->patchJson('/admin/primitive-posts/'.$post->id, [...$values, 'channels' => [], 'audiences' => []])->assertOk();
+        $this->assertSame([], $post->fresh()->channels);
+        $this->assertSame([], $post->fresh()->audiences);
+        $this->getJson('/admin/primitive-posts/'.$post->id.'/edit')->assertJsonPath('form.values.channels', [])->assertJsonPath('form.values.audiences', []);
+    }
+
     public function test_create_update_validation_and_action_use_the_ordinary_save_path(): void
     {
         $this->withoutVite();

@@ -23,6 +23,21 @@ Panel classes live in `app/Laraloop/Panels/Demo`; the single host list is
 | AccountPanel        | `/account-demo/account`                  | Base Profile/Password, intentionally no Language form.                                                                                                                                                                                 |
 | CustomAccountPanel  | `/account-custom/account`                | Profile with Tabs, custom Work/company, Password and Language.                                                                                                                                                                         |
 
+## Multi-value review
+
+Open `/admin/primitive-posts` in Admin → Content. `Playground post 01` has five Channels
+(including code `"0"` / Other) and three Audiences. Channels use a 240px Column with at most
+two visible badges; `+N` reveals the remainder. Audiences wrap without overflow and have a
+180px minimum. Quantity and Rating demonstrate the native flexible width; Title uses a
+180px minimum. View options still control local ordering, visibility and sticky edges.
+
+Create/Edit exposes the native MultiSelector and CheckboxList, with application limits of
+five Channels and three Audiences. Try exceeding the limits, correcting, saving and clearing.
+View reads the same choices. The row menu also offers Edit in dialog/panel; clicking the row
+opens the existing Edit panel. The existing Feature selected command enables selection checks.
+The isolated demo includes the nullable JSON migration and array casts; the manual database
+is deliberately not migrated by this delivery.
+
 ## Fixtures
 
 Classes in `app/Laraloop/Panels/Fixtures` are registered only in the environments below.

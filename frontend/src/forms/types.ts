@@ -1,7 +1,10 @@
 import type { GridAlign, GridColumns } from '../layouts/types';
 
+export type MultipleOptionsProps = {
+  options: { value: string; label: string }[];
+};
 export type FieldMetadata = { description?: string; labelTooltip?: string };
-export type FieldValue = string | number | boolean | null;
+export type FieldValue = string | number | boolean | string[] | null;
 export type FieldData<TProps = Record<string, unknown>> = {
   name: string;
   type: string;

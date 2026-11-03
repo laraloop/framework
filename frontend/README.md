@@ -70,6 +70,25 @@ Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowDa
 links; page actions provide resolved header/bulk groups while the structural Index link remains separate. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
+## Multiple values and badge lists
+
+`FieldValue` also includes `string[]`. Core registers `multi-select` (MultiSelector) and
+`checkbox-list` (CheckboxList/CheckboxListItem) separately from Filter renderers. Their
+`MultipleOptionsProps` contains `options: {value: string; label: string}[]`; changes flow
+through the existing Form state and validation transport.
+
+`BadgeListContent` (`{items: string[]}`) and `BadgeListProps` (optional `overflow` with
+minVisibleItems, nullable maxVisibleItems and maxRows) are exported for compatible extensions.
+The core `badge-list` Column and Entry registrations share a presentation component;
+labels are already prepared by PHP. Each overflow trigger owns its native Popover, so the
+inert measurement copy never opens with the visible trigger. There is no extra fetch or
+list state. Only hidden badges appear in the Popover.
+
+`ColumnData.width?` and `minWidth?` are optional positive pixel metadata, outside renderer
+props. The shared builder omits width by default, uses proportional sizing for a minimum,
+and pixel sizing for width. It does not impose a global 140px minimum. These contracts are
+also checked by the standalone tarball consumer, without a host StyleX compiler.
+
 ## Filter renderers
 
 `configure` exposes `registerFilter<TValue = string, TProps = Record<string, unknown>>()`:
@@ -270,7 +289,7 @@ child route keys come from PHP; no dedicated Related dialog or client protocol i
 Action parameters remain separate from preserved, unsaved CRUD input. The parent header still
 uses the parent's ordinary commands and origin.
 
-See the [PHP guide](../README.md#structured-detail-and-read-only-relations) for declarations,
+See the [PHP guide](../README.md#structured-detail-and-hasmany-relations) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through
 `registerEntry`, using the same typed Entry contract as core renderers.
 

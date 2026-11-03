@@ -1,7 +1,21 @@
+import { createRuntime } from './runtime';
+import { MultiSelectField } from '../forms/fields/MultiSelectField';
+import { CheckboxListField } from '../forms/fields/CheckboxListField';
+import { BadgeListCell } from '../tables/columns/BadgeListCell';
+import { BadgeListEntryContent } from '../details/entries/BadgeListEntryContent';
 import { describe, expect, it } from 'vitest';
 import { createRegistries } from './registry';
 const Component = () => null;
 describe('renderer registries', () => {
+  it('registers multi-value controls and independent BadgeList surfaces', () => {
+    const runtime = createRuntime();
+    expect(runtime.field('multi-select')).toBe(MultiSelectField);
+    expect(runtime.field('checkbox-list')).toBe(CheckboxListField);
+    expect(runtime.column('badge-list')).toBe(BadgeListCell);
+    expect(runtime.entry('badge-list')).toBe(BadgeListEntryContent);
+    expect(() => runtime.field('badge-list')).toThrow('Missing field');
+    expect(() => runtime.column('multi-select')).toThrow('Missing column');
+  });
   it('rejects missing and duplicate types on all registered surfaces', () => {
     const runtime = createRegistries();
     expect(() => runtime.field('unknown')).toThrow(

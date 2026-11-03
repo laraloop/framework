@@ -5,6 +5,8 @@ export type ColumnData<TProps = Record<string, unknown>> = {
   label: string;
   props: TProps;
   sortable: boolean;
+  width?: number;
+  minWidth?: number;
 };
 export type CellProps<TCell = unknown, TProps = Record<string, unknown>> = {
   column: ColumnData<TProps>;

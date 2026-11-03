@@ -61,7 +61,7 @@ it('keeps technical keys, sizing, sort metadata and extension cell props in the 
   const built = buildTableColumns(columns, runtime.column);
   expect(built[0].key).toBe('data:laraloop:actions');
   expect(built[0].sortable).toEqual({ sortKey: 'laraloop:actions' });
-  expect(built[0].width).toBeDefined();
+  expect(built[0]).not.toHaveProperty('width');
   const row = { key: '1', cells: { 'laraloop:actions': 'Local' }, actions: [] };
   expect(renderToStaticMarkup(built[0].renderCell!(row))).toContain('Local!');
 });

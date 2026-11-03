@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'channels' => 'Channels',
+    'audiences' => 'Audiences',
+    'channels_description' => 'Choose up to five distribution channels.',
+    'channels_tooltip' => 'These choices are saved as string codes.',
+    'audiences_description' => 'Choose up to three audiences.',
+    'channel_web' => 'Web',
+    'channel_email' => 'Email',
+    'channel_social' => 'Social',
+    'channel_print' => 'Print',
+    'channel_other' => 'Other',
+    'channel_audio' => 'Audio',
+    'audience_readers' => 'Readers',
+    'audience_members' => 'Members',
+    'audience_partners' => 'Partners',
+    'audience_staff' => 'Staff',
+
     'clear_filter' => 'Clear :label',
     'account_contact' => 'Contact',
     'account_panel' => 'Account demo',

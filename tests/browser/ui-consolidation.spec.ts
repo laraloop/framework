@@ -157,9 +157,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     await scroller.hover();
     await page.mouse.wheel(450, 0);
     if (width === 980) {
-      await expect
-        .poll(() => scroller.evaluate((el) => el.scrollLeft))
-        .toBeGreaterThan(0);
+      await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBe(0);
       expect(
         (await page.locator('th[data-column-key="data:title"]').boundingBox())!
           .x,

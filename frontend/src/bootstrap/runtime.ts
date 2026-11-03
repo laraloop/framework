@@ -1,3 +1,7 @@
+import { MultiSelectField } from '../forms/fields/MultiSelectField';
+import { CheckboxListField } from '../forms/fields/CheckboxListField';
+import { BadgeListCell } from '../tables/columns/BadgeListCell';
+import { BadgeListEntryContent } from '../details/entries/BadgeListEntryContent';
 import { SelectFilter } from '../filters/SelectFilter';
 import { MultiSelectFilter } from '../filters/MultiSelectFilter';
 import { NumberEntryContent } from '../details/entries/NumberEntryContent';
@@ -27,6 +31,10 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerField('multi-select', { form: MultiSelectField });
+  registry.registerField('checkbox-list', { form: CheckboxListField });
+  registry.registerColumn('badge-list', { cell: BadgeListCell });
+  registry.registerEntry('badge-list', { content: BadgeListEntryContent });
   registry.registerFilter('enum', { quick: SelectFilter });
   registry.registerFilter('enum_list', { quick: MultiSelectFilter });
   registry.registerField('belongs-to', { form: BelongsToField });

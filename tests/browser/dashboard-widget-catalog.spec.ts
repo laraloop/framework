@@ -151,7 +151,7 @@ test('charts keep server tooltip values, actual previous dates and null gaps wit
 
 test.describe('touch viewport', () => {
   test.use({ hasTouch: true });
-  test('catalog is responsive in both themes and table scrolling stays local on mobile', async ({
+  test('catalog is responsive in both themes and native flexible columns fit on mobile', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -177,13 +177,11 @@ test.describe('touch viewport', () => {
       client: element.clientWidth,
       scroll: element.scrollWidth,
     }));
-    expect(dimensions.scroll).toBeGreaterThan(dimensions.client);
+    expect(dimensions.scroll).toBe(dimensions.client);
     await scrollport.evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
     });
-    expect(
-      await scrollport.evaluate((element) => element.scrollLeft),
-    ).toBeGreaterThan(0);
+    expect(await scrollport.evaluate((element) => element.scrollLeft)).toBe(0);
     await expect(
       dashboard
         .table('Top posts')
