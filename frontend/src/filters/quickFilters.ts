@@ -6,11 +6,13 @@ export function quickOperator(field: Field) {
   const operator = field.operators.find(
     (item) => item.key === field.defaultOperator,
   );
-  return field.quickFilter &&
-    operator &&
-    (operator.value.type === 'enum' || operator.value.type === 'enum_list')
-    ? operator
-    : undefined;
+  if (!field.quickFilter) return undefined;
+  if (
+    !operator ||
+    !['enum', 'enum_list', 'custom'].includes(operator.value.type)
+  )
+    throw new Error(`Unsupported quick filter default: "${field.key}".`);
+  return operator;
 }
 
 export function quickValue(
@@ -26,6 +28,8 @@ export function quickValue(
     filter.value.type !== operator.value.type
   )
     return undefined;
+  if (operator.value.type === 'custom' && filter.value.type === 'custom')
+    return filter.value;
   if (operator.value.type !== 'enum' && operator.value.type !== 'enum_list')
     return undefined;
   const allowed = new Set(operator.value.values.map((item) => item.value));

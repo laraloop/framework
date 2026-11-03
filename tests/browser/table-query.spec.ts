@@ -198,14 +198,14 @@ test('native dates, recoverable server errors and malformed document URLs', asyn
   ).toHaveCount(0);
 });
 
-test('segmented custom editor keeps native confirmation, summary and mobile keyboard access', async ({
+test('segmented custom filter keeps native confirmation, summary and mobile keyboard access', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const extended = new ResourceIndexPage(page, '/admin/extended-posts');
   await extended.goto();
   await extended.addFilter('Status');
-  const draft = page.getByRole('radio', { name: 'Draft', exact: true });
+  const draft = extended.segmentedOption('Draft');
   await expect(draft).toBeFocused();
   await draft.press('Space');
   expect(new URL(page.url()).search).toBe('');
@@ -241,4 +241,65 @@ test('segmented custom editor keeps native confirmation, summary and mobile keyb
   await extended.removeFilter('Status: is');
   await expect(extended.rows).toHaveCount(25);
   expect(extended.criteria()).toHaveLength(0);
+});
+
+test('custom quick filter shares PowerSearch criteria and clears only its field in mobile overflow', async ({
+  page,
+}) => {
+  const extended = new ResourceIndexPage(page, '/admin/extended-posts');
+  await extended.goto();
+  await extended.quickValue('Featured', 'No');
+  const featured = {
+    field: 'is_featured',
+    operator: 'is',
+    value: { type: 'enum', value: '0' },
+  };
+  await expect.poll(() => extended.criteria()).toEqual([featured]);
+  await extended.segmentedOption('Draft').click();
+  await expect(extended.rows).toHaveCount(5);
+  const draftCriteria = extended.criteria();
+  expect(draftCriteria).toEqual([
+    featured,
+    {
+      field: 'status',
+      operator: 'is',
+      value: { type: 'custom', value: '"draft"' },
+    },
+  ]);
+  await extended.editFilter('Status: is');
+  await expect(extended.segmentedOption('Draft')).toBeChecked();
+  await extended.segmentedOption('Draft').press('ArrowRight');
+  expect(extended.criteria()).toEqual(draftCriteria);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(extended.rows).toHaveCount(5);
+  await extended.editFilter('Status: is');
+  await extended.segmentedOption('Published').click();
+  await extended.apply.click();
+  await expect(extended.rows).toHaveCount(9);
+  expect(extended.criteria()).toEqual([
+    featured,
+    {
+      field: 'status',
+      operator: 'is',
+      value: { type: 'custom', value: '"published"' },
+    },
+  ]);
+  await extended.toggleFilters();
+  await expect(extended.segmentedOption('Published')).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const trigger = page.getByRole('button', {
+    name: 'Show filters',
+    exact: true,
+  });
+  await trigger.click();
+  await expect(extended.segmentedOption('Published')).toBeChecked();
+  await extended.segmentedOption('Published').press('ArrowLeft');
+  await expect.poll(() => extended.criteria()).toEqual(draftCriteria);
+  await extended.clearQuickFilter('Status');
+  await expect.poll(() => extended.criteria()).toEqual([featured]);
+  await expect(extended.segmentedOption('Draft')).not.toBeChecked();
+  await expect(extended.quickFilter('Featured')).toHaveText('No');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(trigger).toBeFocused();
+  await expect(extended.rows).toHaveCount(14);
 });

@@ -1,3 +1,4 @@
+import { SegmentedSelectQuickFilter } from './extensions/SegmentedSelectQuickFilter';
 import { PostStatusCell } from './extensions/PostStatusCell';
 import { PublishingSummaryWidget } from './extensions/PublishingSummaryWidget';
 import { Newspaper, Send, Undo2 } from 'lucide-react';
@@ -6,10 +7,10 @@ import '@laraloop/core/style.css';
 import { PostStatusEntry } from './extensions/PostStatusEntry';
 import { ParagraphTitle } from './extensions/ParagraphTitle';
 import {
-  SegmentedSelectEditor,
+  SegmentedSelectFilter,
   readValue,
   type SegmentedSelectOptions,
-} from './extensions/SegmentedSelectEditor';
+} from './extensions/SegmentedSelectFilter';
 void createLaraloopApp({
   theme: {
     icons: {
@@ -29,11 +30,14 @@ void createLaraloopApp({
     registerWidget('app:publishing-summary', {
       content: PublishingSummaryWidget,
     });
-    registerFilter<SegmentedSelectOptions>('app:segmented-select', {
-      Editor: SegmentedSelectEditor,
-      getString: (value, props) =>
-        props.options.find((option) => option.value === readValue(value))
-          ?.label ?? value,
+    registerFilter<string, SegmentedSelectOptions>('app:segmented-select', {
+      powerSearch: {
+        component: SegmentedSelectFilter,
+        getString: (value, props) =>
+          props.options.find((option) => option.value === readValue(value))
+            ?.label ?? value,
+      },
+      quick: SegmentedSelectQuickFilter,
     });
     registerEntry('app:post-status', { content: PostStatusEntry });
     registerField('playground:paragraph-title', { form: ParagraphTitle });

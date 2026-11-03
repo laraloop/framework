@@ -27,6 +27,32 @@ describe('renderer registries', () => {
       runtime.registerEntry('local', { content: Component }),
     ).toThrow('Duplicate entry');
   });
+  it('registers Filter capabilities independently and reuses a compatible component', () => {
+    const first = createRegistries();
+    const second = createRegistries();
+    const powerSearch = {
+      component: Component,
+      getString: (value: string) => value,
+    };
+    expect(() => first.registerFilter('empty', {})).toThrow(
+      'Filter renderer "empty" requires powerSearch or quick capability',
+    );
+    first.registerFilter('both', { powerSearch, quick: Component });
+    expect(first.filter('both', 'quick')).toBe(
+      first.filter('both', 'powerSearch').component,
+    );
+    expect(() => first.registerFilter('both', { quick: Component })).toThrow(
+      'Duplicate filter',
+    );
+    expect(() => second.filter('both', 'quick')).toThrow('Missing filter');
+    first.registerFilter('advanced', { powerSearch });
+    expect(first.filter('advanced', 'powerSearch')).toBe(powerSearch);
+    expect(() => first.filter('advanced', 'quick')).toThrow(
+      'Missing quick capability for filter renderer: "advanced"',
+    );
+    first.registerFilter('quick-only', { quick: Component });
+    expect(first.filter('quick-only', 'quick')).toBe(Component);
+  });
   it('keeps bootstraps isolated and accepts an extension through the same API', () => {
     const first = createRegistries();
     const second = createRegistries();

@@ -16,13 +16,13 @@ export function resolveConfig(
       operators: field.operators.map((operator) => {
         const value = operator.value;
         if (value.type !== 'custom') return { ...operator, value };
-        const registration = registry.filter(value.editor);
+        const registration = registry.filter(value.renderer, 'powerSearch');
         return {
           ...operator,
           value: {
             type: 'custom' as const,
             Editor: (editorProps) =>
-              createElement(registration.Editor, {
+              createElement(registration.component, {
                 ...editorProps,
                 props: value.props,
               }),

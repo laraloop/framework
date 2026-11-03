@@ -67,14 +67,14 @@ describe('quick criteria projection', () => {
   });
   it('does not promote incompatible controls or collapse multiple conditions into one', () => {
     expect(quickOperator({ ...field, quickFilter: false })).toBeUndefined();
-    expect(
+    expect(() =>
       quickOperator({
         ...field,
         operators: [
           { key: 'is_not', label: 'is not', value: { type: 'empty' } },
         ],
       }),
-    ).toBeUndefined();
+    ).toThrow('Unsupported quick filter default: "status"');
     const multi = {
       ...field,
       operators: [
@@ -96,6 +96,64 @@ describe('quick criteria projection', () => {
     expect(
       quickValue(multi, [{ ...one, value: { type: 'enum_list', value: [] } }]),
     ).toBeUndefined();
+  });
+  it('preserves custom JSON as an opaque string, including null-like values', () => {
+    const custom = {
+      ...field,
+      operators: [
+        {
+          ...field.operators[0],
+          value: { type: 'custom' as const, renderer: 'app:select', props: {} },
+        },
+      ],
+    };
+    for (const value of ['"draft"', 'null', '0', '{', '']) {
+      const condition: PowerSearchFilter = {
+        ...one,
+        value: { type: 'custom', value },
+      };
+      expect(quickValue(custom, [condition, other])).toEqual(condition.value);
+      expect(
+        advancedFilterCount({ ...config, fields: [custom] }, [
+          condition,
+          other,
+        ]),
+      ).toBe(1);
+      expect(quickValue(custom, [condition, condition])).toBeUndefined();
+      expect(
+        quickValue(custom, [{ ...condition, operator: 'is' }]),
+      ).toBeUndefined();
+      expect(replaceField([condition, other], custom.key, null)).toEqual([
+        other,
+      ]);
+    }
+    expect(quickValue(custom, [one])).toBeUndefined();
+  });
+  it('keeps Boolean No as a selected value', () => {
+    const boolean = {
+      ...field,
+      key: 'featured',
+      defaultOperator: 'is',
+      operators: [
+        {
+          key: 'is',
+          label: 'is',
+          value: {
+            type: 'enum' as const,
+            values: [
+              { value: '0', label: 'No' },
+              { value: '1', label: 'Yes' },
+            ],
+          },
+        },
+      ],
+    };
+    const no: PowerSearchFilter = {
+      ...other,
+      value: { type: 'enum', value: '0' },
+    };
+    expect(quickValue(boolean, [no])).toEqual(no.value);
+    expect(advancedFilterCount({ ...config, fields: [boolean] }, [no])).toBe(0);
   });
   it('recognizes only a single native content-search condition', () => {
     const searchConfig = {

@@ -48,7 +48,7 @@ class ExtendedPostResource extends PostResource
 
     protected function statusFilter(): SelectFilter
     {
-        return SegmentedSelectFilter::make('status')->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->operators([Operator::IS, Operator::IS_NOT]);
+        return SegmentedSelectFilter::make('status')->label(__('demo.status'))->options(['draft' => __('demo.draft'), 'published' => __('demo.published')])->operators([Operator::IS, Operator::IS_NOT])->quickFilter();
     }
 
     protected function titleField(): Text

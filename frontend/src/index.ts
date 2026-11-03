@@ -20,7 +20,7 @@ export type {
   DetailNode,
 } from './details/types';
 
-export type { FilterEditorProps, FilterRegistration } from './filters/types';
+export type { FilterRendererProps, FilterRegistration } from './filters/types';
 
 export type { LaraloopTheme } from './bootstrap/theme';
 export type {

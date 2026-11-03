@@ -52,6 +52,14 @@ export class ResourceTableControls {
     await this.quickFilter(label).click();
     await this.page.getByRole('option', { name: option, exact: true }).click();
   }
+  segmentedOption(option: string) {
+    return this.page.getByRole('radio', { name: option, exact: true });
+  }
+  async clearQuickFilter(label: string) {
+    await this.page
+      .getByRole('button', { name: `Clear ${label}`, exact: true })
+      .click();
+  }
   async clearFilters() {
     await this.page
       .getByRole('button', { name: 'Clear filters', exact: true })

@@ -1,9 +1,5 @@
+import { QuickFilter } from '../filters/QuickFilter';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import * as stylex from '@stylexjs/stylex';
-import {
-  colorVars,
-  fontWeightVars,
-} from '@astryxdesign/core/theme/tokens.stylex';
 import { FilterOverflow } from './FilterOverflow';
 import { useMemo, useState } from 'react';
 import {
@@ -14,10 +10,8 @@ import {
   IconButton,
   HStack,
   Icon,
-  MultiSelector,
   OverflowList,
   PowerSearch,
-  Selector,
   StackItem,
   TextInput,
   VStack,
@@ -28,20 +22,11 @@ import { useRuntime } from '../bootstrap/context';
 import { resolveConfig } from '../filters/resolveConfig';
 import {
   advancedFilterCount,
-  quickOperator,
-  quickValue,
   replaceField,
   simpleSearch,
 } from '../filters/quickFilters';
 import type { TableQueryData } from '../filters/types';
 
-// Keep the input variant's native border/focus; only mark an active filter.
-const styles = stylex.create({
-  active: {
-    backgroundColor: colorVars['--color-neutral'],
-    fontWeight: fontWeightVars['--font-weight-semibold'],
-  },
-});
 export function TableFilters({
   query,
   filters,
@@ -67,62 +52,17 @@ export function TableFilters({
   const errors = query.errors.filter((error) => error.source === 'filters');
   const count = advancedFilterCount(query.config, filters);
   const search = simpleSearch(query.config, filters);
-  const controls = query.config.fields.flatMap((field) => {
-    const operator = quickOperator(field);
-    if (
-      !operator ||
-      (operator.value.type !== 'enum' && operator.value.type !== 'enum_list')
-    )
-      return [];
-    const value = quickValue(field, filters);
-    const label = field.label;
-    const props = {
-      label,
-      placeholder: label,
-      isLabelHidden: true,
-      size: 'sm' as const,
-      hasClear: true as const,
-      isDisabled: disabled,
-      options: operator.value.values,
-      variant: 'input' as const,
-      controlXstyle: value ? styles.active : undefined,
-    };
-    const replace = (value: PowerSearchFilter['value'] | null) =>
-      onChange(
-        replaceField(
-          filters,
-          field.key,
-          value ? { field: field.key, operator: operator.key, value } : null,
-        ),
-      );
-    return [
-      operator.value.type === 'enum' ? (
-        <Selector
-          key={field.key}
-          {...props}
-          value={value?.type === 'enum' ? value.value : null}
-          onChange={(next: string | null) =>
-            replace(next === null ? null : { type: 'enum', value: next })
-          }
-        />
-      ) : (
-        <MultiSelector
-          key={field.key}
-          {...props}
-          value={value?.type === 'enum_list' ? [...value.value] : []}
-          triggerDisplay="labels"
-          formatValue={(items) =>
-            items.length > 1
-              ? `${items[0].label}, +${items.length - 1}`
-              : (items[0]?.label ?? field.label)
-          }
-          onChange={(next) =>
-            replace(next.length ? { type: 'enum_list', value: next } : null)
-          }
-        />
-      ),
-    ];
-  });
+  const controls = query.config.fields
+    .filter((field) => field.quickFilter)
+    .map((field) => (
+      <QuickFilter
+        key={field.key}
+        field={field}
+        filters={filters}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    ));
   return (
     <VStack gap={2} width="100%">
       <HStack gap={2} vAlign="center" width="100%">

@@ -1,7 +1,8 @@
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
-import type { FilterEditorProps } from '@laraloop/core';
+import type { FilterRendererProps } from '@laraloop/core';
 export type SegmentedSelectOptions = {
   label: string;
+  clearLabel: string;
   options: readonly { value: string; label: string }[];
 };
 export function readValue(value: string | null): string | null {
@@ -13,12 +14,12 @@ export function readValue(value: string | null): string | null {
     return null;
   }
 }
-export function SegmentedSelectEditor({
+export function SegmentedSelectFilter({
   value,
   onChange,
   isDisabled,
   props,
-}: FilterEditorProps<SegmentedSelectOptions>) {
+}: FilterRendererProps<string, SegmentedSelectOptions>) {
   return (
     <SegmentedControl
       label={props.label}

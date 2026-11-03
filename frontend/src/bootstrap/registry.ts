@@ -24,7 +24,8 @@ function registry<T>(surface: string) {
 }
 export function createRegistries() {
   const widgets = registry<ComponentType<WidgetRendererProps>>('widget');
-  const filters = registry<FilterRegistration>('filter');
+  const filters =
+    registry<FilterRegistration<string | readonly string[]>>('filter');
   const fields = registry<ComponentType<FieldRendererProps>>('field');
   const columns = registry<ComponentType<CellProps>>('column');
   const entries = registry<ComponentType<EntryRendererProps>>('entry');
@@ -39,13 +40,32 @@ export function createRegistries() {
       );
     },
     widget: widgets.resolve,
-    registerFilter<TProps>(
+    registerFilter<TValue = string, TProps = Record<string, unknown>>(
       type: string,
-      registration: FilterRegistration<TProps>,
+      registration: FilterRegistration<TValue, TProps>,
     ) {
-      filters.register(type, registration as unknown as FilterRegistration);
+      if (!registration.powerSearch && !registration.quick)
+        throw new Error(
+          `Filter renderer "${type}" requires powerSearch or quick capability.`,
+        );
+      filters.register(
+        type,
+        registration as unknown as FilterRegistration<
+          string | readonly string[]
+        >,
+      );
     },
-    filter: filters.resolve,
+    filter<TCapability extends keyof FilterRegistration>(
+      type: string,
+      capability: TCapability,
+    ) {
+      const renderer = filters.resolve(type)[capability];
+      if (!renderer)
+        throw new Error(
+          `Missing ${capability} capability for filter renderer: "${type}".`,
+        );
+      return renderer;
+    },
     registerField<TValue, TProps>(
       type: string,
       renderer: { form: ComponentType<FieldRendererProps<TValue, TProps>> },

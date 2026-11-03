@@ -1138,9 +1138,8 @@ relative dates and application timestamps are outside this contract.
 
 `defaultSort(attribute, direction)` accepts a trusted PHP attribute, including a hidden one.
 Quick filters are opt-in on existing definitions with `->quickFilter()`. Their fixed operator
-is the final `defaultOperator`, normally the first configured operator. Only native `enum` and
-`enum_list` values are supported; unsupported opt-ins fail during final serialization, independent
-of setter order. Boolean and Trashed use their existing native enum values.
+is the final `defaultOperator`, normally the first configured operator. Native `enum`, `enum_list` and custom values with a non-empty `renderer` string and a `props`
+array are supported; unsupported opt-ins fail during final serialization, independent of setter order. Boolean and Trashed use their existing native enum values.
 
 ```php
 SelectFilter::make('status')->options(['draft' => __('Draft'), 'published' => __('Published')])
@@ -1193,16 +1192,28 @@ Native EmptyState presents Reset criteria for invalid input or Clear filters for
 empty search. A list without filters has distinct empty text and no filter-removal prompt.
 Empty tables render EmptyState within the available content width, retaining the page-size selector.
 
-For a custom editor, subclass a Filter and override protected `valueDefinition(string $operator)`
-to return `['type' => 'custom', 'editor' => 'app:my-filter', 'props' => [...]]` for selected operators.
-The host registers `{ Editor, getString }` through `configure({ registerFilter })`.
-`FilterEditorProps<TProps>` preserves the native custom editor props and adds the PHP `props`;
-`FilterRegistration<TProps>` types the registration. Values are JSON strings; the backend decodes
-them before the inherited `validationRules()` and normalization. `getString(value, props)` renders
-the token summary. Native controls require no frontend registry entry.
-See the [segmented PHP filter](../../apps/playground/app/Laraloop/Filters/SegmentedSelectFilter.php)
-and [React editor](../../apps/playground/resources/js/extensions/SegmentedSelectEditor.tsx).
-No editor is loaded from a browser-supplied module name; registrations belong to each app runtime.
+For a custom renderer, subclass a Filter and override protected `valueDefinition(string $operator)`
+to return `['type' => 'custom', 'renderer' => 'app:my-filter', 'props' => [...]]` for selected operators.
+The host registers `powerSearch: { component, getString }` and/or `quick: Component` through
+`configure({ registerFilter })`; at least one capability is required. Missing requested capabilities
+and duplicate registrations produce explicit errors. A PowerSearch-only extension remains valid
+without `quickFilter()`.
+`FilterRendererProps<TValue = string, TProps = Record<string, unknown>>` exposes nullable `value`,
+`onChange`, optional `isDisabled`, `placeholder` and PHP configuration in `props`.
+`FilterRegistration<TValue, TProps>` types both capabilities. Custom values remain opaque JSON
+strings on the client; the backend decodes them before inherited validation and normalization.
+`getString(value, props)` supplies the PowerSearch token summary; its native Editor bridge retains
+Apply/Cancel. Quick applies immediately, and `onChange(null)` removes only that field's conditions.
+The bootstrap registers core `enum`/`enum_list` Quick controls; native PowerSearch controls remain
+with Astryx. Boolean and Trashed reuse `enum`. Filter renderers do not use Form Field contracts.
+
+See the [segmented PHP filter](../../apps/playground/app/Laraloop/Filters/SegmentedSelectFilter.php),
+[shared React control](../../apps/playground/resources/js/extensions/SegmentedSelectFilter.tsx) and
+[Quick wrapper](../../apps/playground/resources/js/extensions/SegmentedSelectQuickFilter.tsx).
+The wrapper adds a native clear button using `clearLabel` translated by PHP. PowerSearch keeps
+its own Cancel and token removal: Astryx 0.7.5 does not forward null from its custom Editor.
+No renderer is loaded from a browser-supplied module name; registrations belong to each app runtime.
+Inline/popover column-header filters are not implemented.
 
 ## Resource actions
 

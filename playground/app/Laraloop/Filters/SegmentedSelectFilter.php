@@ -13,8 +13,8 @@ final class SegmentedSelectFilter extends SelectFilter
         $definition = parent::valueDefinition($operator);
 
         return $definition['type'] === 'enum' ? [
-            'type' => 'custom', 'editor' => 'app:segmented-select',
-            'props' => ['label' => $this->getLabel(), 'options' => $definition['values']],
+            'type' => 'custom', 'renderer' => 'app:segmented-select',
+            'props' => ['label' => $this->getLabel(), 'options' => $definition['values'], 'clearLabel' => __('demo.clear_filter', ['label' => $this->getLabel()])],
         ] : $definition;
     }
 }

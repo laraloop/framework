@@ -43,6 +43,41 @@ class FilterTest extends TestCase
         }
     }
 
+    public function test_custom_quick_filter_requires_a_complete_final_descriptor(): void
+    {
+        $filter = new class('status') extends SelectFilter
+        {
+            public array $descriptor = ['type' => 'custom', 'renderer' => 'test:select', 'props' => []];
+
+            protected function valueDefinition(string $operator): array
+            {
+                return $this->descriptor;
+            }
+        };
+        foreach ([(clone $filter)->quickFilter()->operators([Operator::IS_NOT, Operator::IS]), (clone $filter)->operators([Operator::IS_NOT, Operator::IS])->quickFilter()] as $configured) {
+            $data = $configured->toData();
+            $this->assertTrue($data['quickFilter']);
+            $this->assertSame(Operator::IS_NOT, $data['defaultOperator']);
+            $this->assertSame($filter->descriptor, $data['operators'][0]['value']);
+        }
+        foreach ([
+            ['type' => 'custom', 'props' => []],
+            ['type' => 'custom', 'renderer' => ' ', 'props' => []],
+            ['type' => 'custom', 'renderer' => 1, 'props' => []],
+            ['type' => 'custom', 'renderer' => 'test:select'],
+            ['type' => 'custom', 'renderer' => 'test:select', 'props' => 'invalid'],
+        ] as $descriptor) {
+            $invalid = clone $filter;
+            $invalid->descriptor = $descriptor;
+            try {
+                $invalid->quickFilter()->toData();
+                $this->fail('Incomplete custom quick filter accepted');
+            } catch (\InvalidArgumentException $error) {
+                $this->assertStringContainsString('status', $error->getMessage());
+            }
+        }
+    }
+
     public function test_select_catalog_lists_zero_and_explicit_initial_operator(): void
     {
         $filter = SelectFilter::make('status')->options(['0' => 'Zero', 'draft' => 'Draft']);
@@ -70,7 +105,7 @@ class FilterTest extends TestCase
         {
             protected function valueDefinition(string $operator): array
             {
-                return ['type' => 'custom', 'editor' => 'test:select', 'props' => []];
+                return ['type' => 'custom', 'renderer' => 'test:select', 'props' => []];
             }
         };
         $custom->options(['draft' => 'Draft']);

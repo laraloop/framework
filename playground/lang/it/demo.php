@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'clear_filter' => 'Rimuovi :label',
     'account_contact' => 'Contatti',
     'account_panel' => 'Demo Account',
     'custom_account_panel' => 'Demo Account personalizzato',

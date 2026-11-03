@@ -284,6 +284,9 @@ test('multi-value filters replace duplicate advanced conditions without changing
         value: { type: 'enum_list', value: ['draft'] },
       },
     ]);
+  await index.quickValue('Status', 'Draft');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => index.criteria()).toEqual([featured]);
 });
 
 test('Trashed quick filter and Related boolean use their native values', async ({

@@ -1,21 +1,38 @@
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import type {
-  CustomOperatorValue,
   PowerSearchConfig,
   PowerSearchField,
   PowerSearchFilter,
 } from '@astryxdesign/core/PowerSearch';
 
-export type FilterEditorProps<TProps = Record<string, unknown>> =
-  ComponentProps<CustomOperatorValue['Editor']> & { props: TProps };
-export type FilterRegistration<TProps = Record<string, unknown>> = {
-  Editor: ComponentType<FilterEditorProps<TProps>>;
-  getString: (value: string, props: TProps) => string;
+export type FilterRendererProps<
+  TValue = string,
+  TProps = Record<string, unknown>,
+> = {
+  value: TValue | null;
+  onChange: (value: TValue | null) => void;
+  isDisabled?: boolean;
+  placeholder: string;
+  props: TProps;
+};
+export type FilterRegistration<
+  TValue = string,
+  TProps = Record<string, unknown>,
+> = {
+  powerSearch?: {
+    component: ComponentType<FilterRendererProps<string, TProps>>;
+    getString: (value: string, props: TProps) => string;
+  };
+  quick?: ComponentType<FilterRendererProps<TValue, TProps>>;
+};
+export type SelectFilterOptions = {
+  label: string;
+  options: { value: string; label: string }[];
 };
 export type SerializableFilterValue =
   | { type: 'string' | 'date_range' | 'empty' }
   | { type: 'enum' | 'enum_list'; values: { value: string; label: string }[] }
-  | { type: 'custom'; editor: string; props: Record<string, unknown> };
+  | { type: 'custom'; renderer: string; props: Record<string, unknown> };
 export type SerializablePowerSearchConfig = Pick<
   PowerSearchConfig,
   'name' | 'contentSearchFieldKey'

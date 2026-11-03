@@ -1,3 +1,5 @@
+import { SelectFilter } from '../filters/SelectFilter';
+import { MultiSelectFilter } from '../filters/MultiSelectFilter';
 import { NumberEntryContent } from '../details/entries/NumberEntryContent';
 import { NumberCell } from '../tables/columns/NumberCell';
 import { NumberField } from '../forms/fields/NumberField';
@@ -25,6 +27,8 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerFilter('enum', { quick: SelectFilter });
+  registry.registerFilter('enum_list', { quick: MultiSelectFilter });
   registry.registerField('belongs-to', { form: BelongsToField });
   registry.registerField('text', { form: TextField });
   registry.registerField('password', { form: PasswordField });

@@ -70,14 +70,38 @@ Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowDa
 links; page actions provide resolved header/bulk groups while the structural Index link remains separate. The [PHP package](../README.md) describes
 server configuration, authorization and value semantics.
 
-## Custom filter editors
+## Filter renderers
 
-`configure` also exposes `registerFilter<TProps>(key, { Editor, getString })` for PowerSearch
-custom values. `FilterEditorProps<TProps>` includes the native `value`, `onChange`, `isDisabled`
-and `placeholder` plus the PHP configuration in `props`. `FilterRegistration<TProps>` types the
-whole registration; `getString(value, props)` supplies the token summary. Values retain their
-native JSON-string representation. Native filter controls do not require registration.
-See the [Table query API and segmented example](../README.md#table-search-sorting-and-filters).
+`configure` exposes `registerFilter<TValue = string, TProps = Record<string, unknown>>()`:
+
+```tsx
+registerFilter('app:segmented-select', {
+  powerSearch: {
+    component: SegmentedSelectFilter,
+    getString: (value, props) =>
+      props.options.find((option) => option.value === readValue(value))
+        ?.label ?? value,
+  },
+  quick: SegmentedSelectQuickFilter,
+});
+```
+
+These components and `readValue` belong to the [Playground extension](../../../apps/playground/resources/js/extensions/SegmentedSelectFilter.tsx).
+`FilterRendererProps<TValue, TProps>` includes `value: TValue | null`, `onChange`, optional
+`isDisabled`, `placeholder` and PHP configuration in `props`. `FilterRegistration<TValue, TProps>`
+types the registration. Both capabilities are optional, but at least one is required. One compatible
+component may serve both; a Quick-only wrapper may add clear without changing PowerSearch.
+Duplicate keys and requested missing capabilities throw. Registrations remain local to each bootstrap.
+
+Quick core uses `string | null` for enum and `readonly string[] | null` for enum_list; an empty
+list clears the condition. Custom values remain opaque JSON strings on both surfaces; string
+`"null"` is distinct from null. PHP custom descriptors use `{ type: 'custom', renderer, props }`.
+Quick uses the final default operator; repeated or incompatible conditions remain advanced until
+a choice replaces only that field's conditions. `getString` formats the PowerSearch token.
+Native PowerSearch controls do not require registration; bootstrap registers core Quick controls
+as `enum` and `enum_list`. The registry and props remain separate from Form Fields.
+See the [Table query API](../README.md#table-search-sorting-and-filters) for the PHP definition.
+Column-header filter surfaces remain future work.
 
 ## Build and qualify
 

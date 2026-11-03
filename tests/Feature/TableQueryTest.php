@@ -192,7 +192,7 @@ class TableQueryTest extends TestCase
 
             protected function valueDefinition(string $operator): array
             {
-                return ['type' => 'custom', 'editor' => 'test:select', 'props' => []];
+                return ['type' => 'custom', 'renderer' => 'test:select', 'props' => []];
             }
         };
         $table = Table::make()->columns([TextColumn::make('title')])->filters([$custom->options(['draft' => 'Draft'])->operators(['matches'])]);

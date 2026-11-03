@@ -83,8 +83,13 @@ abstract class Filter
     public function toData(): array
     {
         $default = $this->getOperators()[0];
-        if ($this->quickFilter && ! in_array($this->valueDefinition($default)['type'], ['enum', 'enum_list'], true)) {
-            throw new InvalidArgumentException('Filter ['.$this->name.'] quickFilter requires an enum or enum_list default operator.');
+        if ($this->quickFilter) {
+            $value = $this->valueDefinition($default);
+            $custom = $value['type'] === 'custom' && is_string($value['renderer'] ?? null)
+                && trim($value['renderer']) !== '' && is_array($value['props'] ?? null);
+            if (! in_array($value['type'], ['enum', 'enum_list'], true) && ! $custom) {
+                throw new InvalidArgumentException('Filter ['.$this->name.'] quickFilter requires enum, enum_list or a custom renderer with props.');
+            }
         }
         $labels = [
             Operator::CONTAINS => __('laraloop::messages.contains'),
