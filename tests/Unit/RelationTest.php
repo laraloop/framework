@@ -5,12 +5,16 @@ namespace Laraloop\Tests\Unit;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Laraloop\Actions\Action;
+use Laraloop\Actions\AttachAction;
 use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\DetachAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Panels\PanelRegistry;
+use Laraloop\Relations\BelongsToMany;
 use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Filters\SelectFilter;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\Fixtures\ActionResource;
 use Laraloop\Tests\Fixtures\Comment;
@@ -96,5 +100,32 @@ class RelationTest extends TestCase
         RelationResource::$definitions = [HasMany::make('comments')->resource(CommentResource::class), HasMany::make('comments')->resource(CommentResource::class)];
         $this->expectExceptionMessage('Duplicate relation name: comments');
         RelationResource::make()->resource->relationDefinitions();
+    }
+
+    public function test_many_to_many_configuration_is_copied_and_attach_presets_reject_incompatible_options(): void
+    {
+        $config = ActionResource::make();
+        $table = Table::make()->columns([TextColumn::make('title')]);
+        $definition = BelongsToMany::make('tags')->resource(ActionResource::class)->table($table);
+        $definition->tableDefinition($config)->columns([]);
+        $this->assertCount(1, $definition->tableDefinition($config)->getColumns());
+        $this->assertCount(1, $table->getColumns());
+        $invalid = [
+            fn () => AttachAction::make()->table(Table::make()->rowActions([ViewAction::make()])),
+            fn () => AttachAction::make()->table(Table::make()->rowAction('view')),
+            fn () => AttachAction::make()->table(Table::make()->filters([SelectFilter::make('state')->options(['a' => 'A'])])),
+            fn () => Table::make()->rowActions([AttachAction::make()])->getRowActions(),
+            fn () => Table::make()->standaloneActions([DetachAction::make()])->getStandaloneActions(),
+            fn () => Table::make()->standaloneActions([AttachAction::make()->action(fn () => null)])->getStandaloneActions(),
+            fn () => AttachAction::make()->assertContext(null),
+        ];
+        foreach ($invalid as $check) {
+            try {
+                $check();
+                $this->fail('Expected incompatible configuration');
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 }

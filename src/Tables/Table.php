@@ -122,6 +122,21 @@ final class Table
         return $this;
     }
 
+    /** @internal
+     * @return list<string> */
+    public function searchAttributes(): array
+    {
+        return $this->searchAttributes;
+    }
+
+    /** @internal */
+    public function assertAttachCompatible(): void
+    {
+        if ($this->rowAction !== null || $this->standaloneActions !== [] || $this->rowActions !== [] || $this->bulkActions !== [] || $this->filters !== []) {
+            throw new InvalidArgumentException('Attach Table supports only columns, search, sort and pagination.');
+        }
+    }
+
     public function getDefaultPerPage(): int
     {
         return $this->defaultPerPage;

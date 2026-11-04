@@ -7,6 +7,7 @@ namespace Laraloop\Http;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laraloop\Actions\Action;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Reading\ResourceReadContext;
 use Laraloop\Relations\RelationContext;
@@ -39,9 +40,12 @@ final class ResourceRelationController
         $table = null;
         if ($criteria->data->valid()) {
             $query = $this->queries->configured($origin->relationship, $relation, $child, $request);
-            $criteria->apply($query);
+            $criteria->apply($query->getQuery());
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
             $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new ResourceReadContext($panel, $child, $request, 'table', $origin));
+            if ($origin->isManyToMany() && ! isset(Action::forRelated($rowActions, $origin)[$table->rowAction ?? ''])) {
+                $table->rowAction = null;
+            }
             foreach ($records->items() as $index => $item) {
                 $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $child, $item, $origin);
             }

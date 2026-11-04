@@ -1,7 +1,8 @@
+import { TableSearchInput } from './TableSearchInput';
 import { QuickFilter } from '../filters/QuickFilter';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { FilterOverflow } from './FilterOverflow';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Banner,
   Badge,
@@ -13,7 +14,6 @@ import {
   OverflowList,
   PowerSearch,
   StackItem,
-  TextInput,
   VStack,
 } from '@astryxdesign/core';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
@@ -88,7 +88,7 @@ export function TableFilters({
             <HStack gap={2} vAlign="center">
               {search && (
                 <StackItem size="static">
-                  <SearchDraft
+                  <TableSearchInput
                     key={search.field.key}
                     value={search.value}
                     label={search.field.label}
@@ -181,46 +181,5 @@ export function TableFilters({
         />
       )}
     </VStack>
-  );
-}
-
-function SearchDraft({
-  value,
-  label,
-  width,
-  disabled,
-  onApply,
-}: {
-  value: string;
-  label: string;
-  width: number;
-  disabled: boolean;
-  onApply: (value: string) => void;
-}) {
-  const [draft, setDraft] = useState({ source: value, value });
-  const current = draft.source === value ? draft.value : value;
-  if (draft.source !== value) setDraft({ source: value, value });
-  return (
-    <TextInput
-      label={label}
-      isLabelHidden
-      placeholder={label}
-      startIcon="search"
-      size="sm"
-      width={width}
-      value={current}
-      isDisabled={disabled}
-      hasClear
-      onChange={(next) => {
-        setDraft({ source: value, value: next });
-        if (!next) onApply('');
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          onApply(current);
-        }
-      }}
-    />
   );
 }

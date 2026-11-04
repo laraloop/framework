@@ -101,4 +101,8 @@ return [
     'file_type' => 'Il tipo di file di :attribute non è consentito.',
     'file_size' => 'Il file :attribute non deve superare :size byte.',
     'invalid_file_change' => 'La modifica del file non è valida.',
+    'attach' => 'Collega',
+    'detach' => 'Scollega',
+    'detach_confirmation' => 'Scollegare i record selezionati? I record non saranno eliminati.',
+    'invalid_selection' => 'La selezione non è valida.',
 ];

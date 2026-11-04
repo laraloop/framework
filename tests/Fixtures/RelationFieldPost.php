@@ -19,6 +19,11 @@ class RelationFieldPost extends Post
         return $this->belongsToMany(RelationTag::class, 'relation_post_tag', 'post_id', 'tag_code', 'id', 'code')->withPivot('note')->withTimestamps();
     }
 
+    public function softTags(): BelongsToMany
+    {
+        return $this->belongsToMany(SoftRelationTag::class, 'relation_post_tag', 'post_id', 'tag_code', 'id', 'code')->withPivot('note')->withTimestamps();
+    }
+
     public function otherTags(): BelongsToMany
     {
         return $this->belongsToMany(RelationTag::class, 'relation_post_other_tag', 'post_id', 'tag_code', 'id', 'code');

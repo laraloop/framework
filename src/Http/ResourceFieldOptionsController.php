@@ -17,6 +17,7 @@ final class ResourceFieldOptionsController
     public function __invoke(Request $request): JsonResponse
     {
         $relation = $request->route('relation') === null ? null : RelationContext::resolve($request);
+        $relation?->hasMany();
         [$panel, $config] = $relation === null ? $this->resources->resolve($request) : [$relation->panel, $relation->resource];
         $recordParameter = $relation === null ? 'record' : 'related_record';
         $input = $request->validate([

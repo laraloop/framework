@@ -1,6 +1,10 @@
 <?php
 
 return [
+    '@laraloop.attach.candidates' => 'Record disponibili',
+    '@laraloop.attach.empty' => 'Nessun record disponibile',
+    '@laraloop.attach.empty_description' => 'Nessun record da collegare con la ricerca corrente.',
+
     '@laraloop.badge_list.more' => 'Mostra {count, plural, one {# altro elemento} other {# altri elementi}}',
     '@laraloop.search.label' => 'Cerca',
     '@laraloop.search.pages' => 'Pagine',

@@ -6,6 +6,8 @@ namespace Laraloop\Http;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Laraloop\Actions\AttachAction;
+use Laraloop\Actions\AttachCatalog;
 use Laraloop\Forms\FormContext;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
@@ -17,7 +19,8 @@ final class ResourceFileController
 {
     public function __invoke(Request $request): StreamedResponse
     {
-        $surface = (string) $request->route('surface');
+        $attachKey = $request->route('action');
+        $surface = $attachKey !== null ? 'table' : (string) $request->route('surface');
         $purpose = (string) $request->route('purpose');
         abort_unless(in_array($surface, ['table', 'detail', 'form'], true) && in_array($purpose, ['download', 'preview'], true), 404);
         $resources = app(ResourceContext::class);
@@ -26,12 +29,24 @@ final class ResourceFileController
         [$panel,$config] = $relation !== null ? [$relation->panel, $relation->resource] : $resources->resolve($request);
         $key = (string) $request->route($relation === null ? 'record' : 'relatedRecord');
         $component = (string) $request->route('component');
+        abort_if($relation?->isManyToMany() && $surface !== 'table', 404);
         if ($surface === 'table') {
             $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
-            $query = $relation !== null ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request) : $config->newQuery($request, true);
+            if ($attachKey !== null) {
+                abort_unless($relation !== null && $relation->isManyToMany(), 404);
+                abort_unless(is_string($attachKey), 404);
+                $actions = $table->getStandaloneActions();
+                $action = $actions[$attachKey] ?? null;
+                abort_unless($action instanceof AttachAction, 404);
+                $action->assertContext($relation);
+                $table = $action->tableDefinition($config);
+                $query = (new AttachCatalog($relation, $action))->query();
+            } else {
+                $query = $relation !== null ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request) : $config->newQuery($request, true);
+            }
             $trashed = false;
             foreach ($table->getFilters() as $filter) {
-                $filter->validateModel($query->getModel());
+                $filter->validateModel(new ($config->resource->model()));
                 $trashed = $trashed || $filter instanceof TrashedFilter;
             }
             $record = $resources->recordFromQuery($query, $key, $trashed);

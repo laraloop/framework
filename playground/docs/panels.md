@@ -362,3 +362,16 @@ Admin's Relations group also includes Relation posts, Tags and Authors. These re
 same English Panel, registered target Resources and demo login; see
 [Relation Fields and readings](resources.md#relation-fields-and-readings) for paths and scenarios.
 No additional Panel is needed for relation selection.
+
+### Related Tags with Attach and Detach
+
+Admin → **Relation posts** (`/admin/relation-posts`) → View → **Tags** provides the
+many-to-many Related table. In the integrated isolated demo, **D Attach review** starts
+with Catalog tag 01/02, **E Shared tags** shares 01 and has 03, and **F Empty tags** has none.
+Attach opens a searchable, sortable, paginated candidate table; choose across pages and
+confirm, or cancel without changes. Detach is available in row and bulk actions and never
+deletes a Tag. View navigates to the ordinary Tag Detail.
+
+`BelongsToManyRelationsSeeder` adds 24 Catalog tags and these three parents independently
+of the Relation Fields fixture. It is composed into `PlaygroundDemoSeeder`; the demo login
+is unchanged. See [isolated testing](testing.md) before resetting disposable data.

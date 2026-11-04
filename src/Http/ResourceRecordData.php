@@ -11,7 +11,7 @@ use Laraloop\Actions\Data\ActionData;
 use Laraloop\Details\Detail;
 use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
-use Laraloop\Relations\HasMany;
+use Laraloop\Relations\Related;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 
@@ -20,7 +20,7 @@ final class ResourceRecordData
 {
     public function __construct(private readonly ResourcePageData $pages, private readonly ResourceContext $context, private readonly ResourceAccess $access, private readonly PanelRegistry $panels, private readonly ActionPresenter $actions) {}
 
-    /** @param array<string, HasMany> $relations
+    /** @param array<string, Related> $relations
      * @return array<string, mixed> */
     public function forRecord(Panel $panel, ResourceConfiguration $config, Model $record, Detail $detail, array $relations, ?string $active = null, ?RelationContext $origin = null): array
     {

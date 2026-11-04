@@ -15,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Laraloop\Http\AccountController;
 use Laraloop\Http\ActionExecuteController;
 use Laraloop\Http\ActionFormController;
+use Laraloop\Http\AttachCandidatesController;
 use Laraloop\Http\Auth\ForgotPasswordController;
 use Laraloop\Http\Auth\RedirectAuthenticated;
 use Laraloop\Http\Auth\ResetPasswordController;
@@ -155,7 +156,7 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_resource', $resource->key())
                             ->name($resource->routeName($panel->key(), $action));
                     }
-                    foreach ([['GET', '/_files/{relatedRecord}/{surface}/{component}/{purpose}', ResourceFileController::class, 'files'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
+                    foreach ([['GET', '/_actions/{action}/candidates', AttachCandidatesController::class, 'actions.candidates'], ['GET', '/_actions/{action}/_files/{relatedRecord}/{component}/{purpose}', ResourceFileController::class, 'actions.files'], ['GET', '/_files/{relatedRecord}/{surface}/{component}/{purpose}', ResourceFileController::class, 'files'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
                         Route::match([$verb], $base.'/{record}/{relation}'.$suffix, $controller)
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())

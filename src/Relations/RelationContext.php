@@ -6,6 +6,7 @@ namespace Laraloop\Relations;
 
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany as EloquentBelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany as EloquentHasMany;
 use Illuminate\Http\Request;
 use Laraloop\Forms\Fields\BelongsTo;
@@ -17,18 +18,18 @@ use Laraloop\Panels\Panel;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Resources\ResourceConfiguration;
 
-/** @internal One resolved HasMany origin, shared by reads, forms and navigation. */
+/** @internal One resolved Related origin, shared by reads, forms and navigation. */
 final readonly class RelationContext
 {
-    /** @param EloquentHasMany<Model, Model> $relationship */
+    /** @param EloquentHasMany<Model, Model>|EloquentBelongsToMany<Model, Model> $relationship */
     private function __construct(
         public Request $request,
         public Panel $panel,
         public ResourceConfiguration $parentResource,
         public Model $parent,
-        public HasMany $definition,
+        public Related $definition,
         public ResourceConfiguration $resource,
-        public EloquentHasMany $relationship,
+        public EloquentHasMany|EloquentBelongsToMany $relationship,
     ) {}
 
     public static function resolve(Request $request): self
@@ -54,14 +55,27 @@ final readonly class RelationContext
         return app(ResourceContext::class)->recordFromQuery($query, $key, $includeTrashed);
     }
 
+    public function isManyToMany(): bool
+    {
+        return $this->relationship instanceof EloquentBelongsToMany;
+    }
+
+    /** @return EloquentHasMany<Model, Model> */
+    public function hasMany(): EloquentHasMany
+    {
+        abort_unless($this->relationship instanceof EloquentHasMany, 404);
+
+        return $this->relationship;
+    }
+
     public function make(): Model
     {
-        return $this->relationship->make();
+        return $this->hasMany()->make();
     }
 
     public function save(Model $record): bool
     {
-        return $this->relationship->save($record) !== false;
+        return $this->hasMany()->save($record) !== false;
     }
 
     /** @param array<string, mixed> $extra */
@@ -94,8 +108,8 @@ final readonly class RelationContext
         return $this->parent instanceof ($model::class)
             && $this->parent->getTable() === $model->getTable()
             && $this->parent->getConnection()->getName() === $model->getConnection()->getName()
-            && $inverse->getForeignKeyName() === $this->relationship->getForeignKeyName()
-            && $inverse->getOwnerKeyName() === $this->relationship->getLocalKeyName();
+            && $inverse->getForeignKeyName() === $this->hasMany()->getForeignKeyName()
+            && $inverse->getOwnerKeyName() === $this->hasMany()->getLocalKeyName();
     }
 
     /** @return list<BelongsTo> */
@@ -133,7 +147,7 @@ final readonly class RelationContext
     public function normalize(Form $form, FormContext $context, array $input): array
     {
         foreach ($this->inverseFields($form, $context) as $field) {
-            $input[$field->name] = (string) $this->relationship->getParentKey();
+            $input[$field->name] = (string) $this->hasMany()->getParentKey();
         }
 
         return $input;

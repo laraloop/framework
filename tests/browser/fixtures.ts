@@ -28,7 +28,8 @@ type Fixtures = {
     | 'RecordDeletionSeeder'
     | 'RelatedTablesSeeder'
     | 'FileUploadsSeeder'
-    | 'RelationFieldsSeeder';
+    | 'RelationFieldsSeeder'
+    | 'BelongsToManyRelationsSeeder';
   seeded: void;
   consumeOperations: () => Promise<string>;
   searchPalette: GlobalSearchPalette;

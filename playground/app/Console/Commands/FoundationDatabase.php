@@ -18,7 +18,7 @@ class FoundationDatabase extends Command
     {
         if ($this->option('reset')) {
             $seeder = $this->option('seeder');
-            if (! in_array($seeder, ['PlaygroundDemoSeeder', 'GlobalSearchSeeder', 'OperationsSeeder', 'DatabaseNotificationsSeeder', 'DashboardWidgetsSeeder', 'AccountSettingsSeeder', 'AuthenticationSeeder', 'FoundationSeeder', 'TableQuerySeeder', 'ResourceActionsSeeder', 'ResponsiveShellSeeder', 'DetailRelationsSeeder', 'BelongsToSeeder', 'HasManyActionsSeeder', 'RecordDeletionSeeder', 'RelatedTablesSeeder', 'FileUploadsSeeder', 'RelationFieldsSeeder'], true)) {
+            if (! in_array($seeder, ['PlaygroundDemoSeeder', 'GlobalSearchSeeder', 'OperationsSeeder', 'DatabaseNotificationsSeeder', 'DashboardWidgetsSeeder', 'AccountSettingsSeeder', 'AuthenticationSeeder', 'FoundationSeeder', 'TableQuerySeeder', 'ResourceActionsSeeder', 'ResponsiveShellSeeder', 'DetailRelationsSeeder', 'BelongsToSeeder', 'HasManyActionsSeeder', 'RecordDeletionSeeder', 'RelatedTablesSeeder', 'FileUploadsSeeder', 'RelationFieldsSeeder', 'BelongsToManyRelationsSeeder'], true)) {
                 $this->error('Unknown browser seeder.');
 
                 return self::FAILURE;

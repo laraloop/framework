@@ -20,15 +20,21 @@ final class ActionPresenter
      * @return list<ActionData> */
     public function present(array $definitions, Panel $panel, ResourceConfiguration $config, ?Model $record = null, ?RelationContext $relation = null): array
     {
-        $definitions = $relation === null ? $definitions : Action::forRelated($definitions);
+        foreach ($definitions as $definition) {
+            $definition->assertContext($relation);
+        }
+        $definitions = $relation === null ? $definitions : Action::forRelated($definitions, $relation);
         $result = [];
         foreach ($definitions as $action) {
             if ($record !== null && ! $action->appliesTo($record)) {
                 continue;
             }
-            $decision = $action->target() === 'bulk' ? null : $this->access->decision($action->ability($record), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $action->target() === 'bulk' || ($action instanceof AttachAction || $action instanceof DetachAction) ? null : $this->access->decision($action->ability($record), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
             if ($relation !== null && $action instanceof CreateAction) {
                 $decision = $relation->createDecision();
+            }
+            if ($action instanceof DetachAction && $record !== null && $relation !== null) {
+                $decision = $this->access->relationshipDecision('detach', $relation->parent, $record);
             }
             $denied = $decision?->denied() ?? false;
             if ($denied && (! $action->showsUnauthorized() || $decision->status() !== null)) {
@@ -37,7 +43,11 @@ final class ActionPresenter
             $presentation = $action->presentation($record);
             // Record Forms are definitions only here; values and fields are prepared on demand.
             $hasForm = $record !== null ? $action->parameterForm($record) !== null : $action->hasForm();
-            if ($action->isLink()) {
+            if ($action instanceof AttachAction && $relation !== null) {
+                $behavior = ['kind' => 'attach', 'candidatesUrl' => $relation->url('actions.candidates', extra: ['action' => $action->name]), 'submitUrl' => $relation->url('actions.execute', extra: ['action' => $action->name]), 'dialog' => $action->dialogData(hasForm: true)];
+            } elseif ($relation?->isManyToMany() && $action instanceof ViewAction) {
+                $behavior = ['kind' => 'link', 'url' => $this->context->url($panel, $config, 'show', $record), 'visit' => 'inertia'];
+            } elseif ($action->isLink()) {
                 $url = $action->navigation() === null ? $action->destination($record) : ($relation?->url($action->navigation(), $record) ?? $this->context->url($panel, $config, $action->navigation(), $record));
                 $behavior = $action->resourcePresentation() !== 'page'
                     ? ($action->navigation() === 'show' ? ['presentation' => $action->resourcePresentation(), 'kind' => 'resource-detail', 'detailUrl' => $url] : ['presentation' => $action->resourcePresentation(), 'kind' => 'resource-form', 'formUrl' => $url])

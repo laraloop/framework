@@ -28,7 +28,7 @@ export function useActions({
   } | null>(null);
   const isPanel =
     active !== null &&
-    active.kind !== 'command' &&
+    (active.kind === 'resource-form' || active.kind === 'resource-detail') &&
     active.action.behavior.presentation === 'panel';
   const panelRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -94,8 +94,8 @@ export function useActions({
     // Reopening the same resource after Discard must mount a fresh form.
     setInteractionId((id) => id + 1);
     trigger.current =
-      action.behavior.kind !== 'link' &&
-      action.behavior.kind !== 'command' &&
+      (action.behavior.kind === 'resource-form' ||
+        action.behavior.kind === 'resource-detail') &&
       action.behavior.presentation === 'panel'
         ? opener
         : null;
@@ -115,6 +115,17 @@ export function useActions({
       setActive({
         kind: 'resource-form',
         action: { ...action, behavior: action.behavior },
+      });
+      return;
+    }
+    if (origin && action.behavior.kind === 'attach') {
+      direct.clearErrors();
+      setActive({
+        kind: 'attach',
+        context: {
+          action: { ...action, behavior: action.behavior },
+          invocation: { target: { kind: 'standalone' }, origin },
+        },
       });
       return;
     }

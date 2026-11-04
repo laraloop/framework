@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Laraloop\Details\Detail;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
-use Laraloop\Relations\HasMany;
+use Laraloop\Relations\Related;
 use Laraloop\Search\GlobalSearch;
 use Laraloop\Tables\Table;
 
@@ -47,13 +47,13 @@ abstract class Resource
         return static::$model;
     }
 
-    /** @return list<HasMany> */
+    /** @return list<Related> */
     public function relations(): array
     {
         return [];
     }
 
-    /** @return array<string, HasMany> */
+    /** @return array<string, Related> */
     final public function relationDefinitions(): array
     {
         $relations = [];

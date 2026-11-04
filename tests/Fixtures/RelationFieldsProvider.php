@@ -17,6 +17,7 @@ class RelationFieldsProvider extends ServiceProvider
     public function boot(PanelRegistry $panels): void
     {
         self::$connection = null;
+        RelationFieldResource::$related = [];
         self::$targetQuery = self::$title = null;
         RelationFieldResource::$definition = RelationFieldResource::$before = RelationFieldResource::$after = null;
         Gate::policy(RelationFieldPost::class, PostPolicy::class);

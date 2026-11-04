@@ -2,6 +2,7 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { ResourceDetailDialog } from '../details/ResourceDetailDialog/ResourceDetailDialog';
 import { ResourceFormDialog } from '../forms/ResourceFormDialog/ResourceFormDialog';
 import { AlertDialog } from '@astryxdesign/core';
+import { AttachDialog } from './AttachDialog/AttachDialog';
 import { ActionDialog } from './ActionDialog/ActionDialog';
 import { selectionSummary } from './selection';
 import type { Actions } from './useActions';
@@ -55,6 +56,16 @@ export function ActionSurface({
         presentation={actions.active.action.behavior.presentation}
         originUrl={originUrl}
         onClose={close}
+      />
+    );
+  if (actions.active?.kind === 'attach')
+    return (
+      <AttachDialog
+        key={actions.interactionId}
+        active={actions.active.context}
+        onClose={close}
+        onSuccess={success}
+        onProcessing={setParameterProcessing}
       />
     );
   const active = actions.active?.context;

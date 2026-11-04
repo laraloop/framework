@@ -101,4 +101,8 @@ return [
     'file_type' => 'The :attribute file type is not allowed.',
     'file_size' => 'The :attribute must not exceed :size bytes.',
     'invalid_file_change' => 'The file change is invalid.',
+    'attach' => 'Attach',
+    'detach' => 'Detach',
+    'detach_confirmation' => 'Detach the selected records? The records will not be deleted.',
+    'invalid_selection' => 'The selection is invalid.',
 ];

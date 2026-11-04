@@ -57,7 +57,13 @@ final class ActionRunner
 
                 return redirect($origin);
             }
-            $response = $action->run($subject, $data);
+            if ($action instanceof AttachAction || $action instanceof DetachAction) {
+                app(RelationCommand::class)->execute($invocation);
+                $excluded = $invocation->excluded;
+                $response = null;
+            } else {
+                $response = $action->run($subject, $data);
+            }
             if ($response !== null && ! $response instanceof RedirectResponse) {
                 throw new \LogicException('An action must return null or a RedirectResponse.');
             }
@@ -65,6 +71,9 @@ final class ActionRunner
             // Remove only feedback produced by this attempt, including before a partial failure.
             Inertia::pullFlashed();
             Inertia::flash($flash);
+            if ($exception instanceof ActionRejected) {
+                return redirect($origin)->withErrors(['_action' => $exception->getMessage()], 'laraloopAction');
+            }
             if ($exception instanceof ValidationException) {
                 return redirect($origin)->withErrors($exception->validator, 'laraloopAction');
             }
@@ -84,7 +93,7 @@ final class ActionRunner
     {
         try {
             $invocation = $this->resolver->definition($request);
-            if (! $invocation->action->isQueued() || $invocation->selection === null) {
+            if (! ($invocation->action instanceof AttachAction || $invocation->action instanceof DetachAction) && (! $invocation->action->isQueued() || $invocation->selection === null)) {
                 $this->resolver->target($invocation);
             }
 

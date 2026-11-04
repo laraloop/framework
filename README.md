@@ -705,6 +705,73 @@ the host query uses `withTrashed()`. Only SoftDeletingScope is removed for View 
 presets that resolve trashed records; explicit WHERE
 conditions, other scopes and native relation constraints remain authoritative.
 
+## Related BelongsToMany: Attach and Detach
+
+Declare `Laraloop\Relations\BelongsToMany` in `Resource::relations()` for an existing
+Eloquent many-to-many relationship. This is distinct from the Form Field of the same name.
+The target must be registered in the same Panel and use the parent's database connection.
+
+```php
+use Laraloop\Actions\{AttachAction, DetachAction, ViewAction};
+use Laraloop\Relations\BelongsToMany;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Table;
+
+public function relations(): array
+{
+    return [
+        BelongsToMany::make('tags')->label('Tags')->resource(TagResource::class)
+            ->table(fn (Table $table) => $table
+                ->standaloneActions([
+                    AttachAction::make()->primary()
+                        ->table(Table::make()
+                            ->columns([TextColumn::make('name')->sortable()])
+                            ->searchable(['name'])->defaultSort('name')
+                            ->pagination(10, [10, 25]))
+                        ->query(fn ($query) => $query->where('active', true)),
+                ])
+                ->rowActions([ViewAction::make(), DetachAction::make()])
+                ->bulkActions([DetachAction::make()->skipUnauthorizedRecords()])),
+    ];
+}
+```
+
+The Related page reuses its Table, filters, View Options and selection. Only View, Attach
+and Detach are supported here; inherited unsupported actions and their row activation are
+omitted. Direct requests to unsupported actions or contextual Create/Edit are rejected.
+View always opens the target's ordinary Detail, even if its inherited declaration uses an overlay.
+HasMany keeps its existing CRUD and custom Action behavior.
+
+The default Attach table has one column using the target Resource's `recordTitle()` and
+inherits only its declared searchable attributes. Override it with `table(Table)` for custom
+columns, sorting and pagination. Filters, row activation and Action groups are rejected in
+the picker. Column extensions and protected File/Image columns use their existing serializers,
+registry and authorization, including when declared only in the Attach table.
+
+Related reads and Detach use the cloned native relation, target common query and local
+relation query. Attach uses the target common query plus `AttachAction::query()`, excluding
+current pivot membership in SQL. Neither path inherits `indexQuery()`. Callbacks mutate the
+supplied Eloquent builder and must group OR conditions; their return value is ignored.
+Native relation reads retain pivot hydration, eager loading, counts and removed global scopes.
+
+The Dialog selects explicit route keys across pages. Sort and page size preserve the choice;
+applying search clears it. Cancel writes nothing and reopening starts empty. A failed submission
+keeps the choice and criteria; success closes and refreshes the Related page. Selection is
+independent of the underlying Table, with no global selection or nested resource dialogs.
+
+Attach validates every submitted route key against the candidate catalog, maps it to the
+relationship key and calls `syncWithoutDetaching` for new links only. Existing pivot attributes
+remain unchanged. Detach resolves records in the parent's Related dataset and calls `detach`
+with explicit keys; it never deletes the target models. Resolution, permissions and writes
+run in one transaction on the parent connection, without Resource save hooks.
+
+Both operations reuse the relationship permission matrix: for a Post–Tag pair, check
+`PostPolicy::attachTag` / `TagPolicy::attachPost` or the corresponding `detach` methods.
+A missing policy denies; a missing method on an existing policy allows unless Gate supplies
+a denial. No update/delete fallback is added. Detach bulk blocks by default; the existing
+`skipUnauthorizedRecords()` option excludes denied pairs and reports the count. An empty
+authorized set is an error. Attach always validates the entire new selection.
+
 ## Resource icons and table presentation
 
 Override the optional Resource method to add a navigation icon:

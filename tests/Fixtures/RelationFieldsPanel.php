@@ -24,6 +24,12 @@ class RelationFieldsPanel extends Panel
                     (RelationFieldsProvider::$targetQuery)($q);
                 }
             })->indexQuery(fn ($q) => $q->whereRaw('0=1')),
-            RelationTagResource::make('other')->routeSlug('other-tags')];
+            RelationTagResource::make('other')->routeSlug('other-tags'),
+            SoftRelationTagResource::make()->query(function ($q, $r) {
+                $q->where('tenant', $r->user()->id);
+                if (RelationFieldsProvider::$targetQuery !== null) {
+                    (RelationFieldsProvider::$targetQuery)($q);
+                }
+            })];
     }
 }

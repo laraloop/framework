@@ -36,6 +36,7 @@ final class ResourceController
     {
         if ($request->route('relation') !== null) {
             $relation = RelationContext::resolve($request);
+            $relation->hasMany();
 
             return [$relation->panel, $relation->resource, $relation];
         }

@@ -14,6 +14,13 @@ class RelationFieldResource extends PostResource
 
     protected static string $model = RelationFieldPost::class;
 
+    public static array $related = [];
+
+    public function relations(): array
+    {
+        return self::$related;
+    }
+
     public static ?Form $definition = null;
 
     public static ?Closure $before = null;

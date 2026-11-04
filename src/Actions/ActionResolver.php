@@ -6,6 +6,7 @@ namespace Laraloop\Actions;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
@@ -59,7 +60,7 @@ final class ActionResolver
         if ($page !== 'index' && $target !== 'record') {
             $this->invalidInvocation(['Record pages require a record target.']);
         }
-        abort_if($relation !== null && $target === 'standalone', 404);
+        abort_if($relation !== null && (($target === 'standalone' && ! $relation->isManyToMany()) || ($relation->isManyToMany() && $page !== 'index')), 404);
         $subject = null;
         $table = null;
         if ($page === 'index') {
@@ -79,7 +80,10 @@ final class ActionResolver
             $context = new FormContext('edit', $subject, $request, $panel, $config, $relation);
             $definitions = $config->resource->editForm($context)->getActions($context);
         }
-        $definitions = $relation === null ? $definitions : Action::forRelated($definitions);
+        foreach ($definitions as $definition) {
+            $definition->assertContext($relation);
+        }
+        $definitions = $relation === null ? $definitions : Action::forRelated($definitions, $relation);
         $action = $definitions[(string) $request->route('action')] ?? null;
         abort_if($action === null || $action->isLink(), 404);
         $selection = null;
@@ -113,7 +117,7 @@ final class ActionResolver
             }
             $origin = ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')).'?'.http_build_query($parameters);
         }
-        if ($target === 'record' && $subject === null) {
+        if ($target === 'record' && $subject === null && ! $action instanceof DetachAction) {
             $subject = $relation?->record($validated['target']['recordKey'], $action->includesTrashed())
                 ?? $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
         }
@@ -152,11 +156,25 @@ final class ActionResolver
         $selection = $invocation->selection;
         $criteria = $invocation->criteria;
         $excluded = 0;
+        if ($action instanceof AttachAction) {
+            return;
+        }
+        if ($action instanceof DetachAction && $selection === null) {
+            $context = $relation ?? throw new \LogicException('Detach requires a relation.');
+            $query = app(RelationQuery::class)->configured($context->relationship, $context->definition, $config, $request);
+            $model = $query->getRelated();
+            $subject = $query->where($model->qualifyColumn($model->getRouteKeyName()), $invocation->input['target']['recordKey'])->firstOrFail();
+        }
         if ($selection !== null) {
             $query = $relation !== null
                 ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request)
                 : $config->newQuery($request, true);
-            $records = $selection->query($query, $criteria ?? throw new \LogicException('Bulk criteria are required.'))->get();
+            if ($query instanceof Relation) {
+                $selection->query($query->getQuery(), $criteria ?? throw new \LogicException('Bulk criteria are required.'));
+                $records = $query->get();
+            } else {
+                $records = $selection->query($query, $criteria ?? throw new \LogicException('Bulk criteria are required.'))->get();
+            }
             $resolvedKeys = $records->map(fn (Model $record) => (string) $record->getRouteKey())->all();
             abort_if(array_diff($selection->requiredKeys(), $resolvedKeys) !== [], 404);
             $records = $records->filter(fn (Model $record) => $action->appliesTo($record));
@@ -165,7 +183,7 @@ final class ActionResolver
             }
             $allowed = [];
             foreach ($records as $record) {
-                if ($this->access->allows($action->ability($record), $record, $action->usesDefaultAuthorization())) {
+                if (($action instanceof DetachAction && $relation !== null ? $this->access->relationshipDecision('detach', $relation->parent, $record) : $this->access->decision($action->ability($record), $record, $action->usesDefaultAuthorization()))->allowed()) {
                     $allowed[] = $record;
                 } else {
                     $excluded++;
@@ -182,7 +200,7 @@ final class ActionResolver
             if ($subject instanceof Model && ! $action->appliesTo($subject)) {
                 $this->reject($origin, __('laraloop::messages.no_records'), 422);
             }
-            $decision = $this->access->decision($action->ability($subject instanceof Model ? $subject : null), $subject instanceof Model ? $subject : $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $action instanceof DetachAction && $relation !== null && $subject instanceof Model ? $this->access->relationshipDecision('detach', $relation->parent, $subject) : $this->access->decision($action->ability($subject instanceof Model ? $subject : null), $subject instanceof Model ? $subject : $config->resource->model(), $action->usesDefaultAuthorization());
             if ($decision->denied()) {
                 if ($decision->status() !== null) {
                     $decision->authorize();

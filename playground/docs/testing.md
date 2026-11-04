@@ -117,3 +117,13 @@ origin, readings/overflow, multipart upload and compact Light/Dark touch emulati
 After qualification restore `PlaygroundDemoSeeder`, server 8011 and the identified Operations
 worker. Package PHP tests use their own SQLite databases and Storage fake; the manual DB
 and storage are never fixtures. Demo details are in the [resource guide](resources.md#relation-fields-and-readings).
+
+### Related BelongsToMany scenario
+
+`BelongsToManyRelationsSeeder` is allowlisted by the verified reset command and browser
+fixture. It supplies 24 candidates, shared/distinct links and an empty parent; it leaves
+`RelationFieldsSeeder` unchanged. `belongstomany-relations.spec.ts` covers six journeys:
+Related/View, search/cancel/loading, choices across pages, rejected submission, Detach,
+and compact Light/Dark keyboard/footer behavior. Regressions reuse the 042, HasMany and
+Related suites. Restore `PlaygroundDemoSeeder`, server 8011 and its Operations worker after
+qualification, using the same identity checks above.

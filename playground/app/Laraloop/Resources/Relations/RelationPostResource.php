@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Laraloop\Resources\Relations;
 
 use App\Laraloop\Resources\Posts\PostResource;
+use Laraloop\Actions\AttachAction;
 use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\DetachAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
@@ -63,6 +65,19 @@ class RelationPostResource extends PostResource
                 File::make('document')->label('Document')->disk('post_media')->directory('relations')->acceptedFileTypes(['text/plain', 'application/pdf'])->maxSize(2 * 1024 * 1024)->rules(['nullable']),
             ]),
         ])]);
+    }
+
+    public function relations(): array
+    {
+        return [\Laraloop\Relations\BelongsToMany::make('tags')->label('Tags')->resource(TagResource::class)
+            ->table(fn (Table $table) => $table->searchable(['name'])->pagination(10, [10, 25])
+                ->standaloneActions([AttachAction::make()->primary()->table(Table::make()->columns([
+                    TextColumn::make('name')->label('Name')->sortable(),
+                    TextColumn::make('description')->label('Description'),
+                ])->searchable(['name'])->defaultSort('name')->pagination(10, [10, 25]))
+                    ->query(fn ($query) => $query->where('active', true))])
+                ->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), DetachAction::make()])
+                ->bulkActions([DetachAction::make()->skipUnauthorizedRecords()]))];
     }
 
     public function detail(): Detail

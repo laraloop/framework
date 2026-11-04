@@ -13,6 +13,12 @@ export type ActionData = {
   target: 'record' | 'bulk' | 'standalone';
   recordKey?: string;
   behavior:
+    | {
+        kind: 'attach';
+        candidatesUrl: string;
+        submitUrl: string;
+        dialog: ActionDialogData;
+      }
     | { kind: 'link'; url: string; visit: 'inertia' | 'document' }
     | {
         kind: 'resource-form';
@@ -74,7 +80,15 @@ export type ActiveAction = {
   invocation: ActionInvocation;
 };
 
+export type ActiveAttach = {
+  action: ActionData & {
+    behavior: Extract<ActionData['behavior'], { kind: 'attach' }>;
+  };
+  invocation: ActionInvocation;
+};
+
 export type ActiveInteraction =
+  | { kind: 'attach'; context: ActiveAttach }
   | { kind: 'command'; context: ActiveAction }
   | {
       kind: 'resource-form';

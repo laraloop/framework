@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Laraloop\Forms\Form;
+use Laraloop\Relations\RelationContext;
 
 class Action
 {
@@ -54,9 +55,21 @@ class Action
     /** @internal Related supports navigation presets and record/bulk commands, but no generic links.
      * @param array<string, Action> $actions
      * @return array<string, Action> */
-    public static function forRelated(array $actions): array
+    public static function forRelated(array $actions, ?RelationContext $relation = null): array
     {
+        if ($relation?->isManyToMany()) {
+            return array_filter($actions, fn (Action $action) => $action instanceof AttachAction || $action instanceof DetachAction || $action instanceof ViewAction);
+        }
+
         return array_filter($actions, fn (Action $action) => $action->navigation !== null || (! $action->isLink() && in_array($action->target, ['record', 'bulk'], true)));
+    }
+
+    /** @internal Relational presets cannot be used outside their supported context. */
+    public function assertContext(?RelationContext $relation): void
+    {
+        if (($this instanceof AttachAction || $this instanceof DetachAction) && ! $relation?->isManyToMany()) {
+            $this->invalid('Attach/Detach require a BelongsToMany Related context.');
+        }
     }
 
     private bool $queued = false;
@@ -341,6 +354,12 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
+        if ($this instanceof AttachAction || $this instanceof DetachAction) {
+            $validGroup = $this instanceof AttachAction ? $this->group === 'Table.standaloneActions' : in_array($this->group, ['Table.rowActions', 'Table.bulkActions'], true);
+            if (! $validGroup || $this->queued || $this->callback !== null || $this->url !== null || $this->form !== null || $this->ability !== null || $this->applicability !== null || $this->presentation !== 'page') {
+                $this->invalid('Unsupported relational action configuration.');
+            }
+        }
         if ($this->queued && ($this->isLink() || $this->presentation !== 'page')) {
             $this->invalid('Only commands may be queued.');
         }
@@ -371,7 +390,7 @@ class Action
             if ($this->ability !== $this->modelOperation || ! $this->confirmation) {
                 $this->invalid('Model operations require their own ability and confirmation.');
             }
-        } elseif (($this->callback === null) === ($this->url === null)) {
+        } elseif (! ($this instanceof AttachAction || $this instanceof DetachAction) && (($this->callback === null) === ($this->url === null))) {
             $this->invalid('Declare exactly one of action() or url().');
         }
         if ($this->isLink()) {
@@ -394,7 +413,7 @@ class Action
         if ($this->values !== null && $this->form === null) {
             $this->invalid('fillForm() requires a parameter Form.');
         }
-        if ($this->target === 'standalone' && $this->ability === null) {
+        if ($this->target === 'standalone' && $this->ability === null && ! $this instanceof AttachAction) {
             $this->invalid('Standalone commands require an explicit authorization ability.');
         }
         if (is_string($this->ability) && trim($this->ability) === '') {
