@@ -7,11 +7,11 @@ namespace Laraloop\Tables;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Laraloop\Actions\Action;
+use Laraloop\Reading\ResourceReadContext;
 use Laraloop\Tables\Columns\Column;
 use Laraloop\Tables\Data\TableData;
 use Laraloop\Tables\Filters\Filter;
 use Laraloop\Tables\Filters\SearchFilter;
-use Laraloop\Uploads\FileReadContext;
 
 final class Table
 {
@@ -215,7 +215,7 @@ final class Table
 
     /** @param iterable<Model> $records
      * @param array{page:int, perPage:int, total:int} $pagination */
-    public function toData(iterable $records, array $pagination, ?FileReadContext $context = null): TableData
+    public function toData(iterable $records, array $pagination, ?ResourceReadContext $context = null): TableData
     {
         $this->getRowActions();
 

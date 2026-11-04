@@ -5,7 +5,7 @@ import type {
   BelongsToProps,
   FieldRendererProps,
 } from '../types';
-import { useBelongsToOptions } from './useBelongsToOptions';
+import { useRelationOptions } from './useRelationOptions';
 
 export function BelongsToField({
   field,
@@ -14,7 +14,7 @@ export function BelongsToField({
   error,
   disabled,
 }: FieldRendererProps<string | null, BelongsToProps>) {
-  const source = useBelongsToOptions(field.props.optionsUrl);
+  const source = useRelationOptions(field.props.optionsUrl);
   const [choice, setChoice] = useState<BelongsToOption | null>(null);
   const selected =
     choice?.id === value

@@ -1,3 +1,8 @@
+import { BelongsToManyField } from '../forms/fields/BelongsToManyField';
+import { BelongsToCell } from '../tables/columns/BelongsToCell';
+import { BelongsToEntryContent } from '../details/entries/BelongsToEntryContent';
+import { BelongsToManyCell } from '../tables/columns/BelongsToManyCell';
+import { BelongsToManyEntryContent } from '../details/entries/BelongsToManyEntryContent';
 import { FileField } from '../forms/fields/FileField';
 import { ImageField } from '../forms/fields/ImageField';
 import { FileCell } from '../tables/columns/FileCell';
@@ -56,6 +61,14 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerField('belongs-to-many', { form: BelongsToManyField });
+  registry.registerColumn('belongs-to', { cell: BelongsToCell });
+  registry.registerEntry('belongs-to', { content: BelongsToEntryContent });
+  registry.registerColumn('belongs-to-many', { cell: BelongsToManyCell });
+  registry.registerEntry('belongs-to-many', {
+    content: BelongsToManyEntryContent,
+  });
+
   registry.registerField('file', { form: FileField });
   registry.registerField('image', { form: ImageField });
   registry.registerColumn('file', { cell: FileCell });

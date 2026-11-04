@@ -8,10 +8,10 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laraloop\Actions\ActionPresenter;
+use Laraloop\Reading\ResourceReadContext;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
 use Laraloop\Tables\Query\TableQuery;
-use Laraloop\Uploads\FileReadContext;
 
 final class ResourceRelationController
 {
@@ -41,7 +41,7 @@ final class ResourceRelationController
             $query = $this->queries->configured($origin->relationship, $relation, $child, $request);
             $criteria->apply($query);
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
-            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new FileReadContext($panel, $child, 'table', $origin));
+            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new ResourceReadContext($panel, $child, $request, 'table', $origin));
             foreach ($records->items() as $index => $item) {
                 $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $child, $item, $origin);
             }

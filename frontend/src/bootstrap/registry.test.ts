@@ -7,6 +7,17 @@ import { describe, expect, it } from 'vitest';
 import { createRegistries } from './registry';
 const Component = () => null;
 describe('renderer registries', () => {
+  it('keeps relation surfaces separate and accepts an extension on the ordinary registry', () => {
+    const runtime = createRuntime((registry) =>
+      registry.registerColumn('local-related', { cell: Component }),
+    );
+    for (const type of ['belongs-to', 'belongs-to-many']) {
+      expect(runtime.field(type)).not.toBe(runtime.column(type));
+      expect(runtime.column(type)).not.toBe(runtime.entry(type));
+    }
+    expect(runtime.column('local-related')).toBe(Component);
+    expect(() => runtime.field('local-related')).toThrow('Missing field');
+  });
   it('registers readonly presentations independently from Fields', () => {
     const runtime = createRuntime();
     for (const type of ['badge', 'link', 'image', 'timestamp']) {

@@ -12,7 +12,7 @@ use Laraloop\Details\Entries\Entry;
 use Laraloop\Layouts\Card;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
-use Laraloop\Uploads\FileReadContext;
+use Laraloop\Reading\ResourceReadContext;
 
 final class Detail
 {
@@ -49,7 +49,7 @@ final class Detail
         return $this;
     }
 
-    public function toData(Model $record, ?FileReadContext $context = null): DetailData
+    public function toData(Model $record, ?ResourceReadContext $context = null): DetailData
     {
         $entries = [];
 
@@ -69,7 +69,7 @@ final class Detail
     /** @param array<mixed> $nodes
      * @param array<string, Entry> $entries
      * @return list<array<string, mixed>> */
-    private function prepare(array $nodes, Model $record, string $path, array &$entries, ?FileReadContext $context = null, bool $serialize = true): array
+    private function prepare(array $nodes, Model $record, string $path, array &$entries, ?ResourceReadContext $context = null, bool $serialize = true): array
     {
         if (! array_is_list($nodes)) {
             throw new InvalidArgumentException("{$path} must be an ordered list.");

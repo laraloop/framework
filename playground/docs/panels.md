@@ -357,3 +357,8 @@ from the URL outside its constraint retains an editable token and a server error
 values offer Reset criteria. NumberInput commits typed input on blur or Enter. The automated
 Foundation fixture retains its known Quantity 0/2/10 and Rating null/0/1.3 examples; the
 integrated PlaygroundDemoSeeder has its own varied data and keeps all the other demos.
+
+Admin's Relations group also includes Relation posts, Tags and Authors. These reuse the
+same English Panel, registered target Resources and demo login; see
+[Relation Fields and readings](resources.md#relation-fields-and-readings) for paths and scenarios.
+No additional Panel is needed for relation selection.

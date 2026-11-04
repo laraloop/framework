@@ -91,7 +91,7 @@ return [
     'is_null' => 'is null',
     'is_not_null' => 'is not null',
     'invalid_selected' => 'The selected :attribute is invalid.',
-    'record_unavailable' => 'Record unavailable',
+    'record_unavailable' => 'Record inaccessible',
     'search_placeholder' => 'Search…',
     'invalid_page_size' => 'Invalid page size. Reset criteria to recover.',
     'invalid_page' => 'Invalid page. Reset criteria to recover.',

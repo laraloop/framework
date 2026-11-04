@@ -169,7 +169,7 @@ class BelongsToFieldTest extends TestCase
         $this->post('/lookup/comments', ['body' => 'Fake original', 'post' => 'Draft current', 'selectedOption' => ['id' => 'Draft current']])->assertSessionHasErrors('post', errorBag: 'laraloopResource');
         Post::where('title', 'Draft current')->update(['user_id' => 2]);
         $option = $this->page($url.'/edit')->assertOk()->json('props.form.schema.0.schema.1.schema.0.props.selectedOption');
-        $this->assertSame(['id' => 'Draft current', 'label' => 'Record unavailable'], $option);
+        $this->assertSame(['id' => 'Draft current', 'label' => 'Record inaccessible'], $option);
         $this->patch($url, ['body' => 'Keep unavailable', 'post' => 'Draft current'])->assertRedirect();
         $this->assertSame('Draft current', $comment->fresh()->parent_title);
         $this->patch($url, ['body' => 'Replace', 'post' => 'Published new'])->assertRedirect();
@@ -191,7 +191,7 @@ class BelongsToFieldTest extends TestCase
             $this->getJson($this->lookup())->assertForbidden();
         }
         $url = '/lookup/comments/'.$comment->slug;
-        $this->page($url.'/edit')->assertOk()->assertJsonPath('props.form.schema.0.schema.1.schema.0.props.selectedOption.label', 'Record unavailable');
+        $this->page($url.'/edit')->assertOk()->assertJsonPath('props.form.schema.0.schema.1.schema.0.props.selectedOption.label', 'Record inaccessible');
         $this->patch($url, ['body' => 'Allowed unchanged', 'post' => 'A'])->assertRedirect();
         $this->post('/lookup/comments', ['body' => 'Denied target', 'post' => 'A'])->assertSessionHasErrors('post', errorBag: 'laraloopResource');
         $this->actingAs($this->user(['read_posts' => false, 'manage_posts' => false]));
@@ -281,7 +281,7 @@ class BelongsToFieldTest extends TestCase
         $gate->policy(LookupComment::class, LookupPolicy::class);
         Gate::swap($gate);
         $this->getJson($this->lookup(['q' => 'A']))->assertForbidden();
-        $this->page('/lookup/comments/'.$comment->slug.'/edit')->assertOk()->assertJsonPath('props.form.schema.0.schema.1.schema.0.props.selectedOption', ['id' => 'A', 'label' => 'Record unavailable']);
+        $this->page('/lookup/comments/'.$comment->slug.'/edit')->assertOk()->assertJsonPath('props.form.schema.0.schema.1.schema.0.props.selectedOption', ['id' => 'A', 'label' => 'Record inaccessible']);
         $this->patch('/lookup/comments/'.$comment->slug, ['post' => 'A', 'body' => 'Kept'])->assertRedirect();
         $this->assertSame('A', $comment->fresh()->parent_title);
     }

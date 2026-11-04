@@ -106,3 +106,14 @@ After qualification, restore `PlaygroundDemoSeeder` through the same verified en
 start `node tests/browser/server.mjs`, and restore the database queue worker on
 `laraloop-operations-demo` with `--tries=1 --timeout=60 --sleep=1` and the same browser env.
 No manual DB migration, .env edit or public storage symlink is needed.
+
+### Relation Fields scenario
+
+`RelationFieldsSeeder` is allowlisted by `foundation:database --reset --seeder=RelationFieldsSeeder`
+and the browser fixture. Use it only with the verified browser-testing environment and
+its existing database/upload-root identity checks. `relation-fields.spec.ts` covers eight
+journeys: successive remote choices, validation/clear, Dialog, panel discard/save, HasMany
+origin, readings/overflow, multipart upload and compact Light/Dark touch emulation.
+After qualification restore `PlaygroundDemoSeeder`, server 8011 and the identified Operations
+worker. Package PHP tests use their own SQLite databases and Storage fake; the manual DB
+and storage are never fixtures. Demo details are in the [resource guide](resources.md#relation-fields-and-readings).

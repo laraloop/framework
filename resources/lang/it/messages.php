@@ -91,7 +91,7 @@ return [
     'is_null' => 'è vuoto',
     'is_not_null' => 'non è vuoto',
     'invalid_selected' => 'Il valore selezionato per :attribute non è valido.',
-    'record_unavailable' => 'Record non disponibile',
+    'record_unavailable' => 'Record non accessibile',
     'search_placeholder' => 'Cerca…',
     'invalid_page_size' => 'Dimensione pagina non valida. Reimposta i criteri.',
     'invalid_page' => 'Pagina non valida. Reimposta i criteri.',

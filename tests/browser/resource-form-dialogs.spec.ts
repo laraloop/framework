@@ -63,7 +63,7 @@ test('Create and Edit retain list criteria and use one write, reload and feedbac
   await expect(dialogForm.root.getByText(title, { exact: true })).toBeVisible();
   await expect(dialogForm.field('Title')).toHaveValue(title);
   await page.screenshot({
-    path: 'apps/playground/storage/app/023-dialog-edit.png',
+    path: test.info().outputPath('023-dialog-edit.png'),
     animations: 'disabled',
   });
   const updated = `${title} edited`;
@@ -421,7 +421,7 @@ test.describe('adaptive CRUD Form', () => {
     );
     await expect(dialogForm.banner).toHaveCount(1);
     await page.screenshot({
-      path: 'apps/playground/storage/app/023-touch-validation.png',
+      path: test.info().outputPath('023-touch-validation.png'),
     });
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(dialogForm.sheet).toBeVisible();

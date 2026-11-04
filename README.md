@@ -2165,3 +2165,73 @@ not turn an already successful save into an error. The host must not opt into pr
 shared files. There is no crash recovery, general garbage collector or pruneAtDelete.
 Account/Action parameters, storage-backed Widgets, multiple uploads, SVG uploads and remote
 imports are not supported.
+
+## Many-to-many selection and relation readings
+
+Declare ordinary Eloquent `tags()` / `author()` relationships on the source model and
+register the destination Resources in the same Panel:
+
+```php
+use Laraloop\Forms\Fields\BelongsToMany;
+use Laraloop\Tables\Columns\{BelongsToColumn, BelongsToManyColumn};
+use Laraloop\Details\Entries\{BelongsToEntry, BelongsToManyEntry};
+
+BelongsToMany::make('tags')->resource(TagResource::class)
+    ->titleAttribute('name')->descriptionAttribute('description')
+    ->query(fn ($query) => $query->where('active', true))
+    ->rules(['nullable', 'max:12']);
+
+BelongsToColumn::make('author')->resource(UserResource::class);
+BelongsToManyColumn::make('tags')->resource(TagResource::class)
+    ->width(320)->overflow(maxVisibleItems: 2);
+BelongsToEntry::make('author')->resource(UserResource::class);
+BelongsToManyEntry::make('tags')->resource(TagResource::class)->overflow(maxVisibleItems: 3);
+```
+
+Pass the registration key as the second `resource()` argument when the target Resource
+is registered more than once. The model and ordinary relationship must match. The selector
+uses the existing options endpoint, `Tokenizer` and `TypeaheadItem`; it cannot create Tags.
+Lookup defaults are `minQueryLength(1)`, `debounceMs(150)`, `optionsLimit(10)` and
+`hasEntriesOnFocus(false)`. Options use `titleAttribute`/`descriptionAttribute`; readings
+use the destination Resource's `recordTitle()`. Neither uses `indexQuery()`.
+
+Form values are lists of distinct nonempty **string association keys**, not route keys,
+labels or model objects. `[]` explicitly clears; nullable `null` also clears. Standard Laravel `TrimStrings` and
+`ConvertEmptyStringsToNull` middleware run first: empty or whitespace-only strings
+therefore follow the nullable clear path, including ordinary detach authorization.
+Validation checks the resulting values, not the raw HTTP payload. Omission
+validates the current selection but does not sync it, including under `required`.
+Nonparticipating Fields do neither. The Resource multipart path preserves empty arrays.
+Searches and token changes do not write until Save.
+
+The Resource common query and `viewAny` protect candidates and current labels. The Field
+query further narrows new candidates; it does not invalidate an unchanged association or
+prevent removing a still-consultable current record. An unavailable current association
+keeps its key with a neutral label; removal is rejected while it cannot be consulted.
+Group host `orWhere` clauses explicitly. Native scopes, eager loads and counts are preserved.
+
+Only the association delta is authorized: `attachTag($user, $post, $tag)` / `detachTag(...)`
+on the Post policy, and `attachPost($user, $tag, $post)` / `detachPost(...)` on the Tag policy.
+Names follow model class basenames. A missing policy denies; a missing method on an existing
+policy allows unless Gate decides otherwise. Existing explicit denials and Gate responses
+are respected; target `update` is not required. Unchanged associations are not reauthorized.
+
+Participating relationship Fields use one transaction on the source connection for
+`fill`, `beforeSave`, model save and all relationship syncs. `afterSave` runs only after
+success and sees refreshed associations; it is not an `afterCommit` hook for host-owned
+transactions. Upload storage precedes model persistence; no old file is pruned on rollback,
+and a new file is retained if database persistence is uncertain. This does not make the
+filesystem transactional.
+
+Readings work independently of the Form. They batch native memberships and common queries
+per page, ignore partially loaded relations and sort by string association key. A missing
+relationship displays a dash; an existing inaccessible one displays “Record inaccessible”.
+`view` controls only the link to the correct registration and route key. Multiple readings use neutral, non-removable Astryx Tokens: real links when authorized,
+non-interactive tokens otherwise. Lists wrap by default, with optional native overflow; relational `sortable(true)` is rejected.
+
+Supported writes require one database connection, a unique ordinary pivot pair and a
+pivot that accepts native ID-only `sync`. Unchanged pivot attributes/timestamps are retained.
+Pivot editors, partitions, required extra pivot values, polymorphic/through relationships,
+inline creation, relation Fields in Action/Account forms and relation TableWidgets are not
+part of this API. Concurrent editing follows the host application's normal database policy;
+there is no additional optimistic lock or retry layer.

@@ -556,3 +556,25 @@ scenario explicitly points it to `storage/framework/testing/uploads`; never rese
 normal root for browser qualification. FileUploadsSeeder creates small local files and
 its own records; PlaygroundDemoSeeder composes it with the other demos. Sign in to the
 isolated preview as `editor@example.test` / `password`.
+
+## Relation Fields and readings
+
+Admin → Relations → **Relation posts** (`/admin/relation-posts`) demonstrates the ordinary
+Post–Tag pivot and optional author (`author_id`, separate from ownership `user_id`).
+`/admin/relation-tags` and `/admin/relation-users` are destination registrations with
+read-only views. Author Detail includes Authored posts for the HasMany create path.
+
+Use the isolated preview at `http://127.0.0.1:8011`, `editor@example.test` / `password`.
+Create or edit on a page, in a Dialog or in a panel. The Content tab has title/author;
+Tags and file has remote multi-selection and a private document upload. Search “Design”
+and then “Engineering”, save, and inspect the linked titles in Index and Detail.
+
+`A Relation field review` includes several tags and an inactive Legacy tag: it remains
+selected, cannot be found as a new choice, and may be removed. Research is readable but
+has no Detail link. `B Unavailable relation` has a protected association shown by a
+placeholder. `C Empty relation` demonstrates no author/tags. Tag titles in readings are
+prefixed “Tag:”; lookup labels use names. Overflow is available in Column and Entry.
+
+`RelationFieldsSeeder` is an autonomous browser scenario included by `PlaygroundDemoSeeder`.
+Its reset and files are restricted to the verified browser-testing database/uploads root
+in the testing guide. It does not change historic fixtures or the manual environment.

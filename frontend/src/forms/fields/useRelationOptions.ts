@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { useHttp } from '@inertiajs/react';
 import type { SearchSource } from '@astryxdesign/core';
-import type { BelongsToOption } from '../types';
+import type { RelationOption } from '../types';
 
-export function useBelongsToOptions(optionsUrl: string) {
+export function useRelationOptions(optionsUrl: string) {
   const { get, cancel } = useHttp<
     Record<string, never>,
-    { items: BelongsToOption[] }
+    { items: RelationOption[] }
   >({});
-  return useMemo<SearchSource<BelongsToOption>>(() => {
+  return useMemo<SearchSource<RelationOption>>(() => {
     const search = async (query: string) => {
       const url = new URL(optionsUrl, window.location.origin);
       url.searchParams.set('q', query);

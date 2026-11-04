@@ -15,12 +15,13 @@ use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Forms\ResourceRelationships;
 use Laraloop\Notifications\Notification;
 use Laraloop\Panels\Panel;
+use Laraloop\Reading\ResourceReadContext;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
-use Laraloop\Uploads\FileReadContext;
 use Laraloop\Uploads\ResourceUploads;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -68,7 +69,7 @@ final class ResourceController
             $query = $config->newQuery($request, true);
             $criteria->apply($query);
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
-            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new FileReadContext($panel, $config, 'table'));
+            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new ResourceReadContext($panel, $config, $request, 'table'));
             foreach ($records->items() as $index => $record) {
                 $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $config, $record);
             }
@@ -84,7 +85,7 @@ final class ResourceController
         $record = $this->record($request, $config, 'view', $relation);
         $detail = $config->resource->detail();
 
-        $data = $detail->toData($record, new FileReadContext($panel, $config, 'detail', $relation))->toArray();
+        $data = $detail->toData($record, new ResourceReadContext($panel, $config, $request, 'detail', $relation))->toArray();
         if ($this->isJsonResource($request)) {
             return response()->json([
                 'title' => $config->resource->label().' · #'.$record->getRouteKey(),
@@ -190,21 +191,36 @@ final class ResourceController
             $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
             try {
                 $uploads = new ResourceUploads($form, $context);
-                $validated = $form->validate($context, $uploads->normalize($input));
+                $relationships = new ResourceRelationships($form, $context);
+                $validated = $form->validate($context, $relationships->normalize($uploads->normalize($input)));
                 try {
-                    $form->fill($context, $uploads->store($validated));
-                    $config->resource->beforeSave($context);
+                    $values = $uploads->store($validated);
                 } catch (Throwable $exception) {
                     $uploads->discardNew();
                     throw $exception;
                 }
+                $persist = function () use ($form, $context, $values, $config, $record, $relation, $uploads, $relationships, $validated): void {
+                    try {
+                        $form->fill($context, $values);
+                        $config->resource->beforeSave($context);
+                    } catch (Throwable $exception) {
+                        $uploads->discardNew();
+                        throw $exception;
+                    }
+                    $saved = $relation !== null ? $relation->save($record) : $record->save();
+                    if (! $saved) {
+                        $uploads->discardNew();
+                        throw new RuntimeException('Resource persistence was cancelled.');
+                    }
+                    $relationships->persist($validated);
+                };
+                if ($relationships->participates()) {
+                    $record->getConnection()->transaction($persist);
+                } else {
+                    $persist();
+                }
             } catch (ValidationException $exception) {
                 throw $exception->errorBag('laraloopResource');
-            }
-            $saved = $relation !== null ? $relation->save($record) : $record->save();
-            if (! $saved) {
-                $uploads->discardNew();
-                throw new RuntimeException('Resource persistence was cancelled.');
             }
             $config->resource->afterSave($context);
             $uploads->prune();

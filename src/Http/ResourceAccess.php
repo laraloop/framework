@@ -58,6 +58,30 @@ final class ResourceAccess
         return method_exists($policy, $ability) ? Response::deny(__('laraloop::messages.not_allowed')) : Response::allow();
     }
 
+    /** Authorize both directions without reauthorizing unchanged associations. */
+    public function relationshipDecision(string $operation, Model $source, Model $target): Response
+    {
+        if (! in_array($operation, ['attach', 'detach'], true)) {
+            throw new \InvalidArgumentException('Expected attach or detach.');
+        }
+        foreach ([[$source, $target], [$target, $source]] as [$subject, $related]) {
+            $policy = $this->gate->getPolicyFor($subject);
+            if ($policy === null) {
+                return Response::deny(__('laraloop::messages.not_allowed'));
+            }
+            $ability = $operation.class_basename($related);
+            $result = $this->gate->raw($ability, [$subject, $related]);
+            $decision = $result instanceof Response ? $result : ($result === null
+                ? (method_exists($policy, $ability) ? Response::deny() : Response::allow())
+                : ($result ? Response::allow() : Response::deny()));
+            if ($decision->denied()) {
+                return $decision;
+            }
+        }
+
+        return Response::allow();
+    }
+
     public static function message(Response $decision): string
     {
         $message = $decision->message();

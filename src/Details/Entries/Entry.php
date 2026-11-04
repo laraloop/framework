@@ -6,8 +6,8 @@ namespace Laraloop\Details\Entries;
 
 use Illuminate\Database\Eloquent\Model;
 use Laraloop\Details\Data\EntryData;
-use Laraloop\Uploads\FileReadContext;
-use Laraloop\Uploads\StoredFilePresentation;
+use Laraloop\Reading\Contracts\PreparesReadValues;
+use Laraloop\Reading\ResourceReadContext;
 
 abstract class Entry
 {
@@ -43,8 +43,8 @@ abstract class Entry
         return [];
     }
 
-    public function toData(Model $record, ?FileReadContext $context = null): EntryData
+    public function toData(Model $record, ?ResourceReadContext $context = null): EntryData
     {
-        return new EntryData($this->key, $this->type(), $this->label ?? $this->key, $this->props(), $this instanceof StoredFilePresentation ? $this->contentFor($record, $context) : $this->content($record));
+        return new EntryData($this->key, $this->type(), $this->label ?? $this->key, $this->props(), $this instanceof PreparesReadValues ? $this->prepareReadValues([$record], $context)[0] : $this->content($record));
     }
 }

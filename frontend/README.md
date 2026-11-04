@@ -437,3 +437,25 @@ useForm/useHttp remain responsible for transport, validation errors and dirty st
 helper selects multipart and POST method spoofing only for new files and preserves empty
 lists with the reserved Resource marker. It is not a public extension API. FileInput's
 native validation, labels, tooltip, description and layout behavior are preserved.
+
+## Relation selection and readings
+
+`belongs-to-many` is registered independently as a Field, Column and Entry; `belongs-to`
+keeps its existing Field and adds Column/Entry renderers. The multi-select Field uses native
+Astryx Tokenizer/TypeaheadItem and the existing `useHttp` options transport. Its Form value
+is `string[]`; `selectedOptions` and locally selected options provide labels separately.
+Selections from successive searches survive validation, removal and Form reset. It does
+not expose free-text creation or add a remote source to the ordinary `tokenizer` Field.
+
+Public types: `RelationOption`, `BelongsToManyProps`, `RelationReadItem` (`label`, nullable
+`url`), `RelationListContent` (`items`) and `RelationListProps` (optional overflow).
+`BelongsToOption` remains available. Register specializations through the ordinary
+Field/Column/Entry registries; no coordinator type switch is required.
+
+Single readings use text or a link; multiple readings use neutral Astryx Tokens without
+remove controls, in the native list/overflow composition shared with BadgeList. Authorized
+Tokens have real links, preserving modified clicks and opening in a new tab; Tokens
+without a URL are non-interactive. BadgeList keeps its existing presentation. Relation links stop row-click propagation. A null
+single value or empty list renders a dash. The server owns query scope, titles, link
+permissions and placeholder values. See the package README for the PHP and persistence
+contracts; host compilers or CSS patches are not required.

@@ -28,6 +28,9 @@ use App\Laraloop\Resources\Relations\FilePostResource;
 use App\Laraloop\Resources\Relations\HorizontalFileAttachmentResource;
 use App\Laraloop\Resources\Relations\RelatedPostResource;
 use App\Laraloop\Resources\Relations\RelatedTablesPostResource;
+use App\Laraloop\Resources\Relations\RelationPostResource;
+use App\Laraloop\Resources\Relations\TagResource;
+use App\Laraloop\Resources\Relations\UserResource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Laraloop\Navigation\NavigationItem;
@@ -71,6 +74,9 @@ class AdminPanel extends Panel
                 NavigationItem::resource(NoteResource::class),
             ]),
             NavigationSection::make('relations')->label('Relations')->items([
+                NavigationItem::resource(RelationPostResource::class),
+                NavigationItem::resource(TagResource::class),
+                NavigationItem::resource(UserResource::class),
                 NavigationItem::resource(RelatedPostResource::class),
                 NavigationItem::resource(RelatedTablesPostResource::class),
                 NavigationItem::resource(CommentResource::class, 'moderation'),
@@ -103,7 +109,10 @@ class AdminPanel extends Panel
     {
         $scope = fn (Builder $query, Request $request) => $query->where('user_id', $request->user()?->getAuthIdentifier());
 
-        return [PresentationPostResource::make()->query($scope), PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
+        return [RelationPostResource::make()->query($scope),
+            TagResource::make()->query($scope),
+            UserResource::make()->query(fn ($query) => $query->where('can_access_panel', true)),
+            PresentationPostResource::make()->query($scope), PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
             RelatedPostResource::make()->query($scope),
             RelatedTablesPostResource::make()->query($scope),
             NoteResource::make()->query($scope),

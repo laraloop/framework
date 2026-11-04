@@ -13,6 +13,21 @@ export class ResourceFormPage {
     await input.fill(query);
     await this.page.getByRole('option', { name: option, exact: true }).click();
   }
+  async addRelatedToken(label: string, query: string, option = query) {
+    const input = this.tokenizer(label).getByRole('combobox', {
+      name: label,
+      exact: true,
+    });
+    await input.click();
+    await input.fill(query);
+    await this.chooseRelation(option);
+  }
+  async clearTokens(label: string) {
+    const remove = this.tokenizer(label).getByRole('button', {
+      name: /^Remove /,
+    });
+    while (await remove.count()) await remove.first().click();
+  }
   async removeToken(label: string, token: string) {
     await this.tokenizer(label)
       .getByRole('button', { name: `Remove ${token}`, exact: true })

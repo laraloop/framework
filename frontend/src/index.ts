@@ -78,3 +78,10 @@ export type {
 
 export type { FileDraft, CurrentFile, FileFieldProps } from './forms/types';
 export type { FileContent } from './presentation/FileValue';
+
+export type { RelationOption, BelongsToManyProps } from './forms/types';
+export type { RelationReadItem } from './presentation/RelationValue';
+export type {
+  RelationListContent,
+  RelationListProps,
+} from './presentation/RelationListValue';

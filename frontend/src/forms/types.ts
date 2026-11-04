@@ -81,10 +81,14 @@ export type FieldRendererProps<
   disabled: boolean;
 };
 
-export type BelongsToOption = {
+export type RelationOption = {
   id: string;
   label: string;
   auxiliaryData?: { description: string };
+};
+export type BelongsToOption = RelationOption;
+export type BelongsToManyProps = Omit<BelongsToProps, 'selectedOption'> & {
+  selectedOptions: RelationOption[];
 };
 export type BelongsToProps = {
   isDisabled?: boolean;
