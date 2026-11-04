@@ -7,6 +7,20 @@ import { describe, expect, it } from 'vitest';
 import { createRegistries } from './registry';
 const Component = () => null;
 describe('renderer registries', () => {
+  it('registers readonly presentations independently from Fields', () => {
+    const runtime = createRuntime();
+    for (const type of ['badge', 'link', 'image', 'timestamp']) {
+      expect(runtime.column(type)).toBeTypeOf('function');
+      expect(runtime.entry(type)).toBeTypeOf('function');
+      expect(runtime.entry(type)).not.toBe(runtime.column(type));
+      expect(() => runtime.field(type)).toThrow('Missing field');
+    }
+  });
+  it('registers Tokenizer only as a Field', () => {
+    const runtime = createRuntime();
+    expect(runtime.field('tokenizer')).toBeTypeOf('function');
+    expect(() => runtime.column('tokenizer')).toThrow('Missing column');
+  });
   it('registers temporal Fields, Columns and Entries independently', () => {
     const runtime = createRuntime();
     for (const type of ['date-time', 'time']) {

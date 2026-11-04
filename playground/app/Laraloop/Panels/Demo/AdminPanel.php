@@ -19,6 +19,7 @@ use App\Laraloop\Resources\FormExamples\VerticalPostResource;
 use App\Laraloop\Resources\Notes\NoteResource;
 use App\Laraloop\Resources\Posts\ExtendedPostResource;
 use App\Laraloop\Resources\Posts\PostResource;
+use App\Laraloop\Resources\Posts\PresentationPostResource;
 use App\Laraloop\Resources\Posts\PrimitivePostResource;
 use App\Laraloop\Resources\Relations\AttachmentResource;
 use App\Laraloop\Resources\Relations\CommentResource;
@@ -63,6 +64,7 @@ class AdminPanel extends Panel
                 NavigationItem::resource(PostResource::class),
                 NavigationItem::resource(ExtendedPostResource::class),
                 NavigationItem::resource(PrimitivePostResource::class),
+                NavigationItem::resource(PresentationPostResource::class),
                 NavigationItem::resource(NoteResource::class),
             ]),
             NavigationSection::make('relations')->label('Relations')->items([
@@ -93,7 +95,7 @@ class AdminPanel extends Panel
     {
         $scope = fn (Builder $query, Request $request) => $query->where('user_id', $request->user()?->getAuthIdentifier());
 
-        return [PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
+        return [PresentationPostResource::make()->query($scope), PrimitivePostResource::make()->query($scope), PostResource::make()->query($scope), ExtendedPostResource::make()->query($scope),
             RelatedPostResource::make()->query($scope),
             RelatedTablesPostResource::make()->query($scope),
             NoteResource::make()->query($scope),

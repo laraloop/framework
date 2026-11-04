@@ -32,7 +32,7 @@ class PlaygroundNavigationTest extends TestCase
         }
         $this->get('/admin/posts')->assertInertia(fn (Assert $page) => $page
             ->has('panel.navigation', 4)
-            ->where('panel.navigation.0.label', 'Content')->has('panel.navigation.0.items', 4)
+            ->where('panel.navigation.0.label', 'Content')->has('panel.navigation.0.items', 5)
             ->where('panel.navigation.1.label', 'Relations')->has('panel.navigation.1.items', 5)
             ->where('panel.navigation.2.label', 'Form layouts')->has('panel.navigation.2.items', 8)
             ->where('panel.navigation.3.label', 'Detail presentation')->has('panel.navigation.3.items', 2));

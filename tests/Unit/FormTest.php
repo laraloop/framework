@@ -11,6 +11,7 @@ use Laraloop\Forms\Fields\Date;
 use Laraloop\Forms\Fields\Select;
 use Laraloop\Forms\Fields\Text;
 use Laraloop\Forms\Fields\Textarea;
+use Laraloop\Forms\Fields\Tokenizer;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
 use Laraloop\Layouts\Card;
@@ -24,6 +25,26 @@ use Laraloop\Tests\TestCase;
 
 class FormTest extends TestCase
 {
+    public function test_tokenizer_reuses_form_preparation_validation_fill_and_participation(): void
+    {
+        $record = new Post;
+        $record->mergeCasts(['tags' => 'array']);
+        $field = Tokenizer::make('tags')->hasCreate()->rules(['nullable']);
+        $form = Form::make()->schema([$field]);
+        foreach (['create', 'edit', 'action'] as $operation) {
+            $context = new FormContext($operation, $record);
+            $form->fill($context, $form->validate($context, ['tags' => ['0', 'free']]));
+            $this->assertSame(['0', 'free'], $form->toData($context)->values['tags']);
+            $form->fill($context, $form->validate($context, []));
+            $this->assertSame(['0', 'free'], $record->tags);
+        }
+        $field->onlyOnCreate();
+        $context = new FormContext('edit', $record);
+        $form->fill($context, $form->validate($context, ['tags' => []]));
+        $this->assertSame(['0', 'free'], $record->tags);
+        $this->assertSame([], $form->fields($context));
+    }
+
     public function test_textarea_uses_the_common_form_cycle_and_preserves_newlines(): void
     {
         foreach (['create', 'edit', 'action'] as $operation) {

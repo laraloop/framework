@@ -1,6 +1,24 @@
 import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
+  tokenizer(label: string) {
+    return this.page.getByRole('group', { name: label, exact: true });
+  }
+  async addToken(label: string, query: string, option = query) {
+    const input = this.tokenizer(label).getByRole('combobox', {
+      name: label,
+      exact: true,
+    });
+    await input.click();
+    await input.fill(query);
+    await this.page.getByRole('option', { name: option, exact: true }).click();
+  }
+  async removeToken(label: string, token: string) {
+    await this.tokenizer(label)
+      .getByRole('button', { name: `Remove ${token}`, exact: true })
+      .click();
+  }
+
   temporalDate(label: string) {
     return this.page.getByRole('combobox', { name: label, exact: true });
   }

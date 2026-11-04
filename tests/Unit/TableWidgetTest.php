@@ -6,9 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Laraloop\Actions\Action;
+use Laraloop\Tables\Columns\BadgeColumn;
 use Laraloop\Tables\Columns\DateColumn;
+use Laraloop\Tables\Columns\ImageColumn;
+use Laraloop\Tables\Columns\LinkColumn;
 use Laraloop\Tables\Columns\NumberColumn;
 use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Columns\TimestampColumn;
 use Laraloop\Tables\Table;
 use Laraloop\Tests\DashboardTestCase;
 use Laraloop\Tests\Fixtures\Comment;
@@ -18,6 +22,24 @@ use Laraloop\Widgets\TableWidget;
 
 class TableWidgetTest extends DashboardTestCase
 {
+    public function test_readonly_presentations_reuse_table_widget_serialization(): void
+    {
+        $this->record(['title' => 'Presentation', 'status' => 'draft', 'quantity' => 1, 'created_at' => '2026-11-01 10:00:00']);
+        $table = Table::make()->columns([
+            LinkColumn::make('title')->url('/posts'),
+            BadgeColumn::make('status')->options(['draft' => 'Draft']),
+            ImageColumn::make('quantity')->src('/example.svg'),
+            TimestampColumn::make('created_at'),
+        ]);
+        $data = $this->metric(TableWidget::make('presentations')->query(Post::query())->table($table));
+        $this->assertSame(['link', 'badge', 'image', 'timestamp'], array_column($data['columns'], 'type'));
+        $cells = $data['rows'][0]['cells'];
+        $this->assertSame(['text' => 'Presentation', 'url' => '/posts'], $cells['title']);
+        $this->assertSame('Draft', $cells['status']['text']);
+        $this->assertSame('/example.svg', $cells['quantity']['src']);
+        $this->assertSame('2026-11-01T10:00:00.000+00:00', $cells['created_at']['datetime']);
+    }
+
     public function test_table_preserves_eloquent_limit_order_eager_loads_and_cells_without_pagination(): void
     {
         foreach ([['Older', 100, '2026-10-20'], ['Second', 2, '2026-10-31'], ['First', 5, '2026-10-30'], ['Third', 1, '2026-11-01']] as [$title, $quantity, $date]) {

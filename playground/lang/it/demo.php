@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'view_panel' => 'Visualizza nel pannello',
+    'create_dialog' => 'Crea nella finestra',
+    'updated_on' => 'Aggiornato il',
+    'preview_image_alt' => 'Illustrazione di un paesaggio blu e oro',
+    'preview_image' => 'Immagine di anteprima',
+    'keywords_description' => 'Scegli un suggerimento o crea una parola chiave.',
+    'keyword_release' => 'Rilascio',
+    'keyword_review' => 'Revisione',
+    'keywords' => 'Parole chiave',
+    'presentation_posts' => 'Presentazione post',
     'rating_units' => 'punti',
     'published_at' => 'Data e ora pubblicazione',
     'opens_at' => 'Orario apertura',

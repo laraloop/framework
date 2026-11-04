@@ -1,3 +1,12 @@
+import { TimestampEntryContent } from '../details/entries/TimestampEntryContent';
+import { TimestampCell } from '../tables/columns/TimestampCell';
+import { ImageEntryContent } from '../details/entries/ImageEntryContent';
+import { ImageCell } from '../tables/columns/ImageCell';
+import { LinkEntryContent } from '../details/entries/LinkEntryContent';
+import { LinkCell } from '../tables/columns/LinkCell';
+import { BadgeEntryContent } from '../details/entries/BadgeEntryContent';
+import { BadgeCell } from '../tables/columns/BadgeCell';
+import { TokenizerField } from '../forms/fields/TokenizerField';
 import { DateFilter } from '../filters/DateFilter';
 import { DateTimeFilter } from '../filters/DateTimeFilter';
 import {
@@ -43,6 +52,15 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerColumn('timestamp', { cell: TimestampCell });
+  registry.registerEntry('timestamp', { content: TimestampEntryContent });
+  registry.registerColumn('image', { cell: ImageCell });
+  registry.registerEntry('image', { content: ImageEntryContent });
+  registry.registerColumn('link', { cell: LinkCell });
+  registry.registerEntry('link', { content: LinkEntryContent });
+  registry.registerColumn('badge', { cell: BadgeCell });
+  registry.registerEntry('badge', { content: BadgeEntryContent });
+  registry.registerField('tokenizer', { form: TokenizerField });
   registry.registerField('multi-select', { form: MultiSelectField });
   registry.registerField('checkbox-list', { form: CheckboxListField });
   registry.registerColumn('badge-list', { cell: BadgeListCell });

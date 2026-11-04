@@ -25,6 +25,7 @@ class PlaygroundDemoSeeder extends Seeder
         foreach (Post::where('user_id', $editor->id)->orderBy('id')->get() as $index => $post) {
             $date = today()->subDays($index < 15 ? $index : 30 + ($index - 15) * 3)->setHour(12);
             $post->forceFill(['title' => sprintf('Playground post %02d', $index + 1),
+                'keywords' => $index % 2 === 0 ? ['review', 'Playground'] : ['release'],
                 'description' => 'Clear words for the shared Playground demo.',
                 'quantity' => $index % 7 === 0 ? null : $index % 6,
                 'rating' => $index % 5 === 0 ? null : $index % 5,

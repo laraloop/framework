@@ -114,3 +114,5 @@ export type TimeFieldProps = Omit<DateFieldProps, 'presentation'> & {
   hourFormat: '12h' | '24h';
   increment: number;
 };
+
+export type TokenizerFieldProps = MultipleOptionsProps & { hasCreate: boolean };

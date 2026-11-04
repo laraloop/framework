@@ -3,6 +3,74 @@
 Define administration resources in PHP and render them through Inertia and Astryx.
 The Foundation supports Index, Create, Detail and Edit, with Laravel validation and policies.
 
+## Tokenizer and readonly presentations
+
+`Tokenizer` edits an ordered list of distinct strings using local suggestions. Codes stay
+separate from labels (including code `"0"`); `hasCreate()` also permits nonempty free text.
+It uses the ordinary Form validation/fill cycle, including Resource pages and dialogs:
+
+```php
+use Laraloop\Forms\Fields\Tokenizer;
+
+Tokenizer::make('channels')->options(['web' => 'Web', 'email' => 'Email', '0' => 'Other'])
+    ->rules(['nullable', 'max:5']);
+Tokenizer::make('keywords')->options(['review' => 'Review'])->hasCreate()
+    ->description('Choose or create a keyword.')->rules(['nullable', 'max:8']);
+```
+
+Use an Eloquent `array` cast. Initial null is shown as `[]`; clearing saves `[]`.
+An explicitly nullable request can save null. Missing or nonparticipating Fields do not
+reset the model. Invalid stored lists raise an explicit Field error; invalid requests produce
+Laravel errors on the Field key. No coercion, splitting or deduplication is performed.
+The native control owns local search, creation trim and accessible feedback; no remote
+lookup or creation of related records is involved.
+
+The matching `Column` and `Entry` classes read Eloquent values independently of the Form:
+
+```php
+use Laraloop\Tables\Columns\{BadgeColumn, LinkColumn, ImageColumn, TimestampColumn};
+
+BadgeColumn::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])
+    ->variant(fn ($value, $record) => $value === 'published' ? 'success' : 'neutral')
+    ->icon(fn ($value, $record) => $value === 'published' ? 'laraloop:view' : null);
+LinkColumn::make('title')->url(fn ($value, $record) => '/posts/'.$record->getRouteKey())
+    ->openInNewTab();
+ImageColumn::make('image_url')->alt('Landscape')->imageWidth(96)->ratio(2)->fit('contain')
+    ->width(200);
+TimestampColumn::make('created_at')->format('auto')->isLive()->autoThreshold(604800);
+```
+
+Use `BadgeEntry`, `LinkEntry`, `ImageEntry`, `TimestampEntry` from `Laraloop\Details\Entries`
+for the same presentation in Details. `Badge` and `Link` support `formatUsing($value, $record)`;
+the formatter takes precedence even on null. Otherwise scalar/Stringable text is supported;
+Badge options map codes to labels. Badge variants are nonempty names from the extensible
+Astryx theme, and icons use its existing catalog. Register custom theme variants in the host.
+
+Link defaults to the attribute as its URL; Image defaults to the attribute as its source.
+`url()`/`src()`/`alt()` accept constants or callbacks receiving the original value and record.
+Final URLs must be absolute HTTP(S) or root-relative paths starting with a single `/`.
+Queries and fragments are allowed; literal whitespace/control characters, backslashes,
+protocol-relative URLs and other schemes are rejected before serialization. Encode path
+spaces in the host. This check makes no network requests. Empty/null URL or image source is
+absent; a Link without text has a placeholder and one without a URL displays ordinary text.
+`openInNewTab()` uses the native accessible external-link behavior; links never infer Inertia
+navigation or trigger a Table row Action.
+
+Images are readonly: no upload, storage disk, proxy, fullscreen or custom failure handling.
+`imageWidth` defaults to 96 positive pixels, independently of Column `width`/`minWidth`;
+`ratio` defaults to 1 and must be finite/positive. `fit` accepts `cover` (default), `contain`
+or `center`. Alt defaults to empty; absent sources render the ordinary placeholder.
+
+Timestamp reads DateTime/Carbon objects and complete Eloquent date-time strings (years
+0001–9999); strings without offsets use `app.timezone`. It serializes ISO with offset and
+milliseconds without changing the model. Null is a placeholder; Unix numbers and date-only
+strings are not accepted. Native Astryx formats are `relative`, `relative_short`, `auto`,
+`date`, `date_long`, `date_weekday`, `date_time`, `time`, `system_date`, `system_date_time`,
+`system_time`, `unix_seconds`. Defaults: `auto`, `hasTooltip(true)`, `isLive(false)` and
+604800 seconds. `autoThreshold(0)` is valid. The browser/provider owns locale, local time,
+relative text, hover and live updates; no HTTP polling is added. Existing Date/DateTime
+presentations keep their server formatting and explicit timezone API unchanged.
+
 ## Panel navigation
 
 A Panel needs only its existing `resources()` definition. Dashboard, when enabled, appears first;

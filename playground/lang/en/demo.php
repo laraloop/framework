@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'view_panel' => 'View in panel',
+    'create_dialog' => 'Create in dialog',
+    'updated_on' => 'Updated on',
+    'preview_image_alt' => 'Blue and gold landscape illustration',
+    'preview_image' => 'Preview image',
+    'keywords_description' => 'Choose a suggestion or create a new keyword.',
+    'keyword_release' => 'Release',
+    'keyword_review' => 'Review',
+    'keywords' => 'Keywords',
+    'presentation_posts' => 'Presentation posts',
     'rating_units' => 'points',
     'published_at' => 'Published at',
     'opens_at' => 'Opening time',

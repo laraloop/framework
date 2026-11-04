@@ -403,3 +403,21 @@ remains server-owned. Tokens show the canonical date/local date-time without `ne
 browser timezone formatting. The native `time` descriptor needs no registry entry and has
 minute precision. No temporal Quick capability is implied. The compiled package includes all
 registrations; consuming hosts need no additional compiler or wrapper.
+
+## Tokenizer and readonly value renderers
+
+The core registers `tokenizer` as a Field, and `badge`, `link`, `image`, `timestamp` independently
+as Column and Entry types. Form/Table/Detail containers use the existing registries, including
+TableWidget and Form/Detail dialogs or panels. Extensions use the same registration APIs.
+
+Public payload types: `TokenizerFieldProps`, `BadgeContent`, `LinkContent`/`LinkProps`,
+`ImageContent`/`ImageProps`, `TimestampContent`/`TimestampProps`. `FieldValue` already supports
+`string[]`; Tokenizer projects codes to public Astryx SearchableItem values and emits only
+ids. A missing option label falls back to its id, preserving free or invalid values for
+correction. Selection remains in the common Form state. The source is local and memoized.
+
+Readonly adapters delegate to small shared Value components. Native Link handles external
+navigation, AspectRatio owns image fit, and Timestamp owns formatting, hover and live timers.
+These renderers consume the existing locale/theme provider and compiled CSS. They introduce
+no host compiler, private Astryx imports, generic Value registry or new endpoint. PHP APIs,
+URL restrictions and defaults are documented in the [package README](../README.md#tokenizer-and-readonly-presentations).

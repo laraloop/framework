@@ -33,8 +33,8 @@ class FormLayoutsTest extends TestCase
     {
         foreach ([new AdminPanel, new BrowserPanel] as $panel) {
             $keys = array_map(fn ($config) => $config->key(), $panel->resources());
-            $this->assertCount(19, $keys);
-            $this->assertCount(19, array_unique($keys));
+            $this->assertCount(20, $keys);
+            $this->assertCount(20, array_unique($keys));
         }
         $this->assertSame([], (new PostResource)->relations());
         $this->assertSame([], (new ExtendedPostResource)->relations());

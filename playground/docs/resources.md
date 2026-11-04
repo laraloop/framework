@@ -507,3 +507,27 @@ The core's own StyleX declarations are compiled by its build/watch. Playground i
 prepared `@laraloop/core/style.css` and does not compile core/Astryx/Neutral sources. Active
 quick filters keep their input border and use token background/weight; sticky cells use the
 page surface in Light/Dark. `pnpm test:consumer` verifies the same styles in an isolated host.
+
+## Presentation posts (040)
+
+Open `/admin/presentation-posts` in the existing English Admin Panel. The isolated demo
+uses `editor@example.test` / `password` at `/login`. It shares Post, its policy and owner
+scope with the other examples; Primitive posts is unchanged.
+
+Create/Edit demonstrate a closed Channels Tokenizer and free Keywords Tokenizer. Use
+**Actions → Create in dialog** or a row's **Edit in dialog** for the same Form in an overlay.
+Clear Title and save to check error focus and preserved tokens. Keywords is the only new
+nullable JSON column, with an array cast. Apply its migration only to the verified isolated
+environment using the [testing procedure](testing.md); the manual database is preserved.
+
+The Table shows a mapped status Badge, title Link to the ordinary Posts Detail, an SVG for
+featured records (placeholder otherwise), keyword badges and native Timestamps. Clicking a
+row still opens the edit panel; following its title uses normal browser navigation. The row
+menu's **View in panel** reuses the readonly renderers. The Detail title opens the local Posts
+page in a new tab, the image has a larger width, and Published at retains the ordinary
+server-formatted DateTime for comparison. Older seeded records illustrate Timestamp's
+automatic absolute format; recent records use native relative text and live updates.
+
+No external image/link service or upload is needed. The local illustration is
+`public/images/presentation-example.svg`. Resetting FoundationSeeder retains prior counts,
+titles and timestamps; PlaygroundDemoSeeder restores the integrated review scenario.

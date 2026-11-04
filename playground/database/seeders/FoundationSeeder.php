@@ -19,6 +19,7 @@ class FoundationSeeder extends Seeder
         User::factory()->create(['name' => 'Empty', 'email' => 'empty@example.test']);
         foreach (range(1, 30) as $number) {
             Post::factory()->create(['user_id' => $editor->id, 'title' => sprintf('Foundation post %02d', $number), 'status' => $number % 2 === 0 ? 'published' : 'draft', 'published_on' => $number % 2 === 0 ? '2026-10-22' : null, 'is_featured' => $number % 2 === 0,
+                'keywords' => $number === 1 ? ['review', 'free words'] : ($number % 2 === 0 ? ['release'] : []),
                 'published_at' => match ($number) {
                     1 => '2026-11-03 23:07:45',
                     3 => '2026-11-03 09:07:44',
