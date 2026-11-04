@@ -6,8 +6,9 @@ namespace Laraloop\Tables\Columns;
 
 use Illuminate\Database\Eloquent\Model;
 use Laraloop\Support\Concerns\PresentsImage;
+use Laraloop\Uploads\StoredFilePresentation;
 
-class ImageColumn extends Column
+class ImageColumn extends Column implements StoredFilePresentation
 {
     use PresentsImage;
 

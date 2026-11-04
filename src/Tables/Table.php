@@ -11,6 +11,7 @@ use Laraloop\Tables\Columns\Column;
 use Laraloop\Tables\Data\TableData;
 use Laraloop\Tables\Filters\Filter;
 use Laraloop\Tables\Filters\SearchFilter;
+use Laraloop\Uploads\FileReadContext;
 
 final class Table
 {
@@ -214,11 +215,11 @@ final class Table
 
     /** @param iterable<Model> $records
      * @param array{page:int, perPage:int, total:int} $pagination */
-    public function toData(iterable $records, array $pagination): TableData
+    public function toData(iterable $records, array $pagination, ?FileReadContext $context = null): TableData
     {
         $this->getRowActions();
 
-        return new TableData(TableCells::columns($this->columns), TableCells::rows($this->columns, $records), [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions], $this->rowAction);
+        return new TableData(TableCells::columns($this->columns, $context), TableCells::rows($this->columns, $records, $context), [...$pagination, 'pageSizeOptions' => $this->pageSizeOptions], $this->rowAction);
     }
 
     /** @internal A Widget only consumes column definitions; never resolve operational callbacks. */

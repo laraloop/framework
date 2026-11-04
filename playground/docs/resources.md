@@ -531,3 +531,28 @@ automatic absolute format; recent records use native relative text and live upda
 No external image/link service or upload is needed. The local illustration is
 `public/images/presentation-example.svg`. Resetting FoundationSeeder retains prior counts,
 titles and timestamps; PlaygroundDemoSeeder restores the integrated review scenario.
+
+## File and Image review
+
+Admin's **Files and images** section contains `/admin/file-attachments` and
+`/admin/horizontal-file-attachments` and `/admin/file-posts`. The horizontal-labels
+variant reuses the same fields, records and save behavior, placing Document and Cover
+before Name to review native label/control alignment and mobile collapse.
+`FileAttachmentResource` uses the existing Attachment model, adding
+nullable document metadata, JSON cover and tags; the historical AttachmentResource remains
+unchanged. The first example has a private text document and PNG, the second references a
+missing file so replacement can be reviewed. `FilePostResource` exposes the upload-demo
+attachments through the native HasMany relation and fixes the parent on Related Create.
+
+Use Create for the page, Actions → Create in dialog for an overlay; row actions include
+Edit, Edit in dialog and Edit in panel. The Form has Details (name, Post, tags) and Files
+(document input and image dropzone). Document is required, accepts plain text/PDF up to
+2 MiB; Cover is optional JPEG/PNG/WebP up to 2 MiB, at most 1600×1600. Document uses path and
+separate metadata, Cover JSON. Replace pruning is enabled for Document, remove/replace
+pruning for Cover. No files are shared with older fixture records.
+
+The private `post_media` disk uses `storage/app/private/post-media` normally. The browser
+scenario explicitly points it to `storage/framework/testing/uploads`; never reset the
+normal root for browser qualification. FileUploadsSeeder creates small local files and
+its own records; PlaygroundDemoSeeder composes it with the other demos. Sign in to the
+isolated preview as `editor@example.test` / `password`.

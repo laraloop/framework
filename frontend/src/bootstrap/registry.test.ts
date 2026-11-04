@@ -13,7 +13,17 @@ describe('renderer registries', () => {
       expect(runtime.column(type)).toBeTypeOf('function');
       expect(runtime.entry(type)).toBeTypeOf('function');
       expect(runtime.entry(type)).not.toBe(runtime.column(type));
-      expect(() => runtime.field(type)).toThrow('Missing field');
+      if (type !== 'image')
+        expect(() => runtime.field(type)).toThrow('Missing field');
+    }
+  });
+  it('registers File and Image Fields independently from their presentations', () => {
+    const runtime = createRuntime();
+    for (const type of ['file', 'image']) {
+      expect(runtime.field(type)).toBeTypeOf('function');
+      expect(runtime.column(type)).toBeTypeOf('function');
+      expect(runtime.entry(type)).toBeTypeOf('function');
+      expect(runtime.field(type)).not.toBe(runtime.column(type));
     }
   });
   it('registers Tokenizer only as a Field', () => {

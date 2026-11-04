@@ -421,3 +421,19 @@ navigation, AspectRatio owns image fit, and Timestamp owns formatting, hover and
 These renderers consume the existing locale/theme provider and compiled CSS. They introduce
 no host compiler, private Astryx imports, generic Value registry or new endpoint. PHP APIs,
 URL restrictions and defaults are documented in the [package README](../README.md#tokenizer-and-readonly-presentations).
+
+## File and Image Resource Fields
+
+Core registry types `file` and `image` use Astryx FileInput (input/dropzone); Image adds
+Thumbnail and an owned, revoked object URL for its local preview. `FileDraft` is the typed
+`keep | remove | replace` union; replace contains a real browser File. `CurrentFile` is
+separate server presentation data. `FieldValue` keeps its existing primitive/list types
+and adds this union without becoming unknown. Public `FileFieldProps` and `FileContent`
+are available for extensions. File Column/Entry use a normal download link, not an Inertia
+visit; nullable content has the usual empty placeholder.
+
+The Resource page and overlay share the internal payload preparation helper. Inertia
+useForm/useHttp remain responsible for transport, validation errors and dirty state. The
+helper selects multipart and POST method spoofing only for new files and preserves empty
+lists with the reserved Resource marker. It is not a public extension API. FileInput's
+native validation, labels, tooltip, description and layout behavior are preserved.

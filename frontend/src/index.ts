@@ -75,3 +75,6 @@ export type {
   TimestampContent,
   TimestampProps,
 } from './presentation/TimestampValue';
+
+export type { FileDraft, CurrentFile, FileFieldProps } from './forms/types';
+export type { FileContent } from './presentation/FileValue';

@@ -8,7 +8,7 @@ use Laraloop\Actions\Data\ActionData;
 
 final class RowData
 {
-    /** @param array<string, array<string, mixed>> $cells
+    /** @param array<string, array<string, mixed>|null> $cells
      * @param list<ActionData> $actions */
     public function __construct(public string $key, public array $cells, public array $actions = []) {}
 

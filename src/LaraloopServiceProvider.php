@@ -28,6 +28,7 @@ use Laraloop\Http\OperationController;
 use Laraloop\Http\ResolvePanel;
 use Laraloop\Http\ResourceController;
 use Laraloop\Http\ResourceFieldOptionsController;
+use Laraloop\Http\ResourceFileController;
 use Laraloop\Http\ResourceRelationController;
 use Laraloop\Panels\PanelRegistry;
 
@@ -140,7 +141,7 @@ final class LaraloopServiceProvider extends ServiceProvider
                 }
                 foreach ($panels->resources($panel->key()) as $resource) {
                     $base = '/'.$panel->path().'/'.$resource->slug();
-                    foreach ([['GET', '/_fields/{field}/options', ResourceFieldOptionsController::class, 'fields.options'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
+                    foreach ([['GET', '/_files/{record}/{surface}/{component}/{purpose}', ResourceFileController::class, 'files'], ['GET', '/_fields/{field}/options', ResourceFieldOptionsController::class, 'fields.options'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
                         Route::match([$verb], $base.$suffix, $controller)
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())
@@ -154,7 +155,7 @@ final class LaraloopServiceProvider extends ServiceProvider
                             ->defaults('_laraloop_resource', $resource->key())
                             ->name($resource->routeName($panel->key(), $action));
                     }
-                    foreach ([['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
+                    foreach ([['GET', '/_files/{relatedRecord}/{surface}/{component}/{purpose}', ResourceFileController::class, 'files'], ['GET', '/_actions/{action}/form', ActionFormController::class, 'actions.form'], ['POST', '/_actions/{action}', ActionExecuteController::class, 'actions.execute']] as [$verb, $suffix, $controller, $operation]) {
                         Route::match([$verb], $base.'/{record}/{relation}'.$suffix, $controller)
                             ->middleware(['web', ResolvePanel::class, AuthorizePanel::class, HandleInertiaRequests::class])
                             ->defaults('_laraloop_panel', $panel->key())

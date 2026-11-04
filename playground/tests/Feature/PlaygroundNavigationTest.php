@@ -31,11 +31,12 @@ class PlaygroundNavigationTest extends TestCase
                 ->has('panel.switcher', 8)->where("panel.switcher.$index.url", null));
         }
         $this->get('/admin/posts')->assertInertia(fn (Assert $page) => $page
-            ->has('panel.navigation', 4)
+            ->has('panel.navigation', 5)
             ->where('panel.navigation.0.label', 'Content')->has('panel.navigation.0.items', 5)
             ->where('panel.navigation.1.label', 'Relations')->has('panel.navigation.1.items', 5)
-            ->where('panel.navigation.2.label', 'Form layouts')->has('panel.navigation.2.items', 8)
-            ->where('panel.navigation.3.label', 'Detail presentation')->has('panel.navigation.3.items', 2));
+            ->where('panel.navigation.2.label', 'Files and images')->has('panel.navigation.2.items', 3)
+            ->where('panel.navigation.3.label', 'Form layouts')->has('panel.navigation.3.items', 8)
+            ->where('panel.navigation.4.label', 'Detail presentation')->has('panel.navigation.4.items', 2));
         foreach (PlaygroundPanels::fixtures() as $class) {
             $panel = $registry->resolvePanel($class);
             $this->assertSame([AdminPanel::class, ...PlaygroundPanels::fixtures()], $panel->switchablePanels());

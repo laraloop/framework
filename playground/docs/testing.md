@@ -81,3 +81,28 @@ a passing mobile screenshot is in ignored `storage/app/foundation-mobile.png`.
 The consumer check uses a temporary directory, installs the packed frontend with its peers,
 and runs TypeScript/Vite. It does not publish anything. See the
 [developer report](../../../specs/001-foundation/review.md) for evidence and environment limits.
+
+## Isolated upload files (041)
+
+`tests/browser/environment.mjs` sets `PLAYGROUND_UPLOADS_ROOT` to the absolute
+`apps/playground/storage/framework/testing/uploads` directory. The `post_media` disk is
+private/local. `foundation:database` and `/_browser/environment` report `uploads` alongside
+the actual opened SQLite file; the fixture compares both identities and their real paths
+before reset. A pre-existing preview must be restarted with this same environment before
+upload tests. Keep the Operations worker stopped during resets.
+
+`foundation:database --reset --seeder=FileUploadsSeeder` rechecks the designated DB and disk,
+refuses config cache/manual roots/symlink escapes, and cleans only that upload directory
+before migrate:fresh and the seeder. On first preparation the command can create this exact
+root after checking its existing parent. The browser fixture expects it to exist. Never
+clean storage/app or the manual post_media root. PHPUnit uses Storage fake and its isolated
+database, with no browser reset.
+
+Run `pnpm exec playwright test --config tests/browser/playwright.config.ts file-image-uploads.spec.ts`
+with no pre-existing listener on 8011: the suite owns the temporary server. The command
+uses Laravel seeders, real multipart requests and shared Page Objects. The local PNG fixture
+`tests/browser/fixtures/wide-cover.png` is deliberately 1601×10 for the server dimension error.
+After qualification, restore `PlaygroundDemoSeeder` through the same verified environment,
+start `node tests/browser/server.mjs`, and restore the database queue worker on
+`laraloop-operations-demo` with `--tries=1 --timeout=60 --sleep=1` and the same browser env.
+No manual DB migration, .env edit or public storage symlink is needed.

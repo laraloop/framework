@@ -98,4 +98,7 @@ return [
     'invalid_sort' => 'Invalid sort. Reset criteria to recover.',
     'invalid_criteria' => 'These criteria cannot be displayed. Reset criteria to recover.',
     'excluded_by_policy' => '{1} :count record excluded by authorization.|[0,2,*] :count records excluded by authorization.',
+    'file_type' => 'The :attribute file type is not allowed.',
+    'file_size' => 'The :attribute must not exceed :size bytes.',
+    'invalid_file_change' => 'The file change is invalid.',
 ];

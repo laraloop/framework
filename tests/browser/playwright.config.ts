@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'file-image-uploads.spec.ts',
     'tokenizer-presentations.spec.ts',
     'playground-navigation.spec.ts',
     'panel-navigation.spec.ts',

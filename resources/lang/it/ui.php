@@ -147,4 +147,7 @@ return [
     '@laraloop.operations.duration' => 'Durata',
     '@laraloop.operations.duration_seconds' => '{count, plural, one {# secondo} other {# secondi}}',
     '@laraloop.operations.load_error' => 'Impossibile caricare questa operazione.',
+    '@laraloop.file.remove' => 'Rimuovi file',
+    '@laraloop.file.undo' => 'Annulla modifica file',
+    '@laraloop.file.removal_pending' => 'Il file verrà rimosso al salvataggio.',
 ];

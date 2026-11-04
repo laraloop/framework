@@ -7,7 +7,7 @@ import { ResourceFormPage } from './pages/ResourceFormPage';
 import { ResourceDetailDialog } from './pages/ResourceDetailDialog';
 import { ResourceFormDialog } from './pages/ResourceFormDialog';
 import { ResourceDetailPage } from './pages/ResourceDetailPage';
-import { app, database, environment } from './environment.mjs';
+import { app, database, uploads, environment } from './environment.mjs';
 type Fixtures = {
   account: string | null;
   seeder:
@@ -26,7 +26,8 @@ type Fixtures = {
     | 'BelongsToSeeder'
     | 'HasManyActionsSeeder'
     | 'RecordDeletionSeeder'
-    | 'RelatedTablesSeeder';
+    | 'RelatedTablesSeeder'
+    | 'FileUploadsSeeder';
   seeded: void;
   consumeOperations: () => Promise<string>;
   searchPalette: GlobalSearchPalette;
@@ -41,6 +42,7 @@ type DatabaseState = {
   connection: string;
   database: string;
   configCached: boolean;
+  uploads: string;
 };
 function artisan(args: string[]) {
   return execFileSync('php', ['artisan', ...args], {
@@ -53,6 +55,8 @@ function verify(state: DatabaseState) {
   expect(state.environment).toBe('browser-testing');
   expect(state.connection).toBe('sqlite');
   expect(state.configCached).toBe(false);
+  expect(state.uploads).toBe(uploads);
+  expect(realpathSync(state.uploads)).toBe(uploads);
   expect(realpathSync(state.database)).toBe(realpathSync(database));
 }
 export const test = base.extend<Fixtures>({
@@ -67,6 +71,7 @@ export const test = base.extend<Fixtures>({
       verify(cli);
       verify(http);
       expect(http.database).toBe(cli.database);
+      expect(http.uploads).toBe(cli.uploads);
       // The Artisan command independently rechecks the opened DB immediately before reset.
       verify(
         JSON.parse(
@@ -102,6 +107,7 @@ export const test = base.extend<Fixtures>({
       verify(cli);
       verify(http);
       expect(http.database).toBe(cli.database);
+      expect(http.uploads).toBe(cli.uploads);
       // Bounded native worker; execFileSync waits for its exit before a fixture can reset.
       return execFileSync(
         'php',

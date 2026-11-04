@@ -4,7 +4,22 @@ export type MultipleOptionsProps = {
   options: { value: string; label: string }[];
 };
 export type FieldMetadata = { description?: string; labelTooltip?: string };
-export type FieldValue = string | number | boolean | string[] | null;
+export type FileDraft =
+  { action: 'keep' } | { action: 'remove' } | { action: 'replace'; file: File };
+export type CurrentFile = {
+  name: string;
+  size: number | null;
+  downloadUrl: string;
+  previewUrl: string | null;
+};
+export type FileFieldProps = {
+  acceptedFileTypes: string[];
+  maxSize: number;
+  mode: 'input' | 'dropzone';
+  currentFile: CurrentFile | null;
+};
+export type FieldValue =
+  string | number | boolean | string[] | FileDraft | null;
 export type FieldData<TProps = Record<string, unknown>> = {
   name: string;
   type: string;

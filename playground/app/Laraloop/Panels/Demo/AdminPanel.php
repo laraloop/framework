@@ -23,6 +23,9 @@ use App\Laraloop\Resources\Posts\PresentationPostResource;
 use App\Laraloop\Resources\Posts\PrimitivePostResource;
 use App\Laraloop\Resources\Relations\AttachmentResource;
 use App\Laraloop\Resources\Relations\CommentResource;
+use App\Laraloop\Resources\Relations\FileAttachmentResource;
+use App\Laraloop\Resources\Relations\FilePostResource;
+use App\Laraloop\Resources\Relations\HorizontalFileAttachmentResource;
 use App\Laraloop\Resources\Relations\RelatedPostResource;
 use App\Laraloop\Resources\Relations\RelatedTablesPostResource;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,6 +77,11 @@ class AdminPanel extends Panel
                 NavigationItem::resource(AttachmentResource::class),
                 NavigationItem::resource(DialogCommentResource::class),
             ]),
+            NavigationSection::make('files')->label('Files and images')->items([
+                NavigationItem::resource(FileAttachmentResource::class),
+                NavigationItem::resource(HorizontalFileAttachmentResource::class),
+                NavigationItem::resource(FilePostResource::class),
+            ]),
             NavigationSection::make('forms')->label('Form layouts')->items([
                 NavigationItem::resource(DialogPostResource::class),
                 NavigationItem::resource(SectionPostResource::class),
@@ -101,6 +109,9 @@ class AdminPanel extends Panel
             NoteResource::make()->query($scope),
             CommentResource::make('moderation')->query($scope)->indexQuery(fn ($query) => $query->where('approved', false)),
             AttachmentResource::make()->query($scope),
+            FileAttachmentResource::make()->query(fn ($query, $request) => $scope($query, $request)->where('media_type', 'upload-demo')),
+            HorizontalFileAttachmentResource::make()->query(fn ($query, $request) => $scope($query, $request)->where('media_type', 'upload-demo')),
+            FilePostResource::make()->query($scope),
             DialogPostResource::make()->query($scope),
             DetailDialogPostResource::make()->query($scope),
             PanelPostResource::make()->query($scope),

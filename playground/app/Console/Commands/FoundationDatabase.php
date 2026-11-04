@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Support\BrowserEnvironment;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 
 class FoundationDatabase extends Command
 {
@@ -17,12 +18,14 @@ class FoundationDatabase extends Command
     {
         if ($this->option('reset')) {
             $seeder = $this->option('seeder');
-            if (! in_array($seeder, ['PlaygroundDemoSeeder', 'GlobalSearchSeeder', 'OperationsSeeder', 'DatabaseNotificationsSeeder', 'DashboardWidgetsSeeder', 'AccountSettingsSeeder', 'AuthenticationSeeder', 'FoundationSeeder', 'TableQuerySeeder', 'ResourceActionsSeeder', 'ResponsiveShellSeeder', 'DetailRelationsSeeder', 'BelongsToSeeder', 'HasManyActionsSeeder', 'RecordDeletionSeeder', 'RelatedTablesSeeder'], true)) {
+            if (! in_array($seeder, ['PlaygroundDemoSeeder', 'GlobalSearchSeeder', 'OperationsSeeder', 'DatabaseNotificationsSeeder', 'DashboardWidgetsSeeder', 'AccountSettingsSeeder', 'AuthenticationSeeder', 'FoundationSeeder', 'TableQuerySeeder', 'ResourceActionsSeeder', 'ResponsiveShellSeeder', 'DetailRelationsSeeder', 'BelongsToSeeder', 'HasManyActionsSeeder', 'RecordDeletionSeeder', 'RelatedTablesSeeder', 'FileUploadsSeeder'], true)) {
                 $this->error('Unknown browser seeder.');
 
                 return self::FAILURE;
             }
             BrowserEnvironment::assertIsolated();
+            $uploads = BrowserEnvironment::assertUploadsIsolated();
+            File::cleanDirectory($uploads);
             $this->callSilent('migrate:fresh', ['--force' => true]);
             $this->callSilent('db:seed', ['--class' => $seeder, '--force' => true]);
         }

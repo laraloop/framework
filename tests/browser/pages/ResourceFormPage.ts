@@ -66,6 +66,23 @@ export class ResourceFormPage {
   number(label: string) {
     return this.page.getByRole('spinbutton', { name: label, exact: true });
   }
+  fileField(label: string) {
+    return this.surface
+      .locator('.astryx-field')
+      .filter({ has: this.page.locator('input[type="file"]') })
+      .filter({
+        has: this.page.getByText(label, { exact: true }),
+      })
+      .first();
+  }
+  async chooseFile(
+    label: string,
+    file: { name: string; mimeType: string; buffer: Buffer },
+  ) {
+    await this.fileField(label)
+      .locator('input[type="file"]')
+      .setInputFiles(file);
+  }
   constructor(readonly page: Page) {}
   async cancel() {
     await this.page.getByRole('link', { name: 'Cancel', exact: true }).click();

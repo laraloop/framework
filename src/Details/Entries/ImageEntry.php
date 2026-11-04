@@ -6,8 +6,9 @@ namespace Laraloop\Details\Entries;
 
 use Illuminate\Database\Eloquent\Model;
 use Laraloop\Support\Concerns\PresentsImage;
+use Laraloop\Uploads\StoredFilePresentation;
 
-class ImageEntry extends Entry
+class ImageEntry extends Entry implements StoredFilePresentation
 {
     use PresentsImage;
 

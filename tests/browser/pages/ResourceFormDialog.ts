@@ -4,6 +4,23 @@ export class ResourceFormDialog {
   number(label: string) {
     return this.root.getByRole('spinbutton', { name: label, exact: true });
   }
+  fileField(label: string) {
+    return this.root
+      .locator('.astryx-field')
+      .filter({ has: this.page.locator('input[type="file"]') })
+      .filter({
+        has: this.page.getByText(label, { exact: true }),
+      })
+      .first();
+  }
+  async chooseFile(
+    label: string,
+    file: { name: string; mimeType: string; buffer: Buffer },
+  ) {
+    await this.fileField(label)
+      .locator('input[type="file"]')
+      .setInputFiles(file);
+  }
   constructor(readonly page: Page) {}
   get root() {
     return this.page.getByRole('dialog').or(this.page.getByRole('alertdialog'));

@@ -7,10 +7,12 @@ export const database = resolve(
   app,
   'storage/framework/testing/browser.sqlite',
 );
+export const uploads = resolve(app, 'storage/framework/testing/uploads');
 export const baseURL = 'http://127.0.0.1:8011';
 export const environment = {
   ...process.env,
   APP_ENV: 'browser-testing',
+  PLAYGROUND_UPLOADS_ROOT: uploads,
   APP_KEY: 'base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=',
   APP_DEBUG: 'false',
   APP_URL: baseURL,

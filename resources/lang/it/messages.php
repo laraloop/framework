@@ -98,4 +98,7 @@ return [
     'invalid_sort' => 'Ordinamento non valido. Reimposta i criteri.',
     'invalid_criteria' => 'Impossibile visualizzare questi criteri. Reimposta i criteri.',
     'excluded_by_policy' => '{1} :count record escluso per autorizzazione.|[0,2,*] :count record esclusi per autorizzazione.',
+    'file_type' => 'Il tipo di file di :attribute non è consentito.',
+    'file_size' => 'Il file :attribute non deve superare :size byte.',
+    'invalid_file_change' => 'La modifica del file non è valida.',
 ];

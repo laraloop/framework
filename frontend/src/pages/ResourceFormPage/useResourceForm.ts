@@ -1,3 +1,4 @@
+import { prepareResourceFormPayload } from '../../forms/prepareResourceFormPayload';
 import type { FormEvent } from 'react';
 import { useFormLayout } from '../../forms/useFormLayout';
 import { useForm } from '@inertiajs/react';
@@ -21,7 +22,9 @@ export function useResourceForm({
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.processing || blocked) return;
-    form.submit(submit.method, submit.url, {
+    const payload = prepareResourceFormPayload(form.data, submit.method);
+    form.transform(() => payload.data);
+    form.submit(payload.method, submit.url, {
       errorBag: 'laraloopResource',
       onSuccess: (response) => {
         const confirmed = response.props as unknown as {

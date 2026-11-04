@@ -20,6 +20,8 @@ use Laraloop\Panels\Panel;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
 use Laraloop\Tables\Query\TableQuery;
+use Laraloop\Uploads\FileReadContext;
+use Laraloop\Uploads\ResourceUploads;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Throwable;
@@ -66,7 +68,7 @@ final class ResourceController
             $query = $config->newQuery($request, true);
             $criteria->apply($query);
             $records = $query->paginate($criteria->perPage, page: $criteria->page);
-            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()]);
+            $table = $definition->toData($records->items(), ['page' => $records->currentPage(), 'perPage' => $records->perPage(), 'total' => $records->total()], new FileReadContext($panel, $config, 'table'));
             foreach ($records->items() as $index => $record) {
                 $table->rows[$index]->actions = $this->actions->present($rowActions, $panel, $config, $record);
             }
@@ -82,7 +84,7 @@ final class ResourceController
         $record = $this->record($request, $config, 'view', $relation);
         $detail = $config->resource->detail();
 
-        $data = $detail->toData($record)->toArray();
+        $data = $detail->toData($record, new FileReadContext($panel, $config, 'detail', $relation))->toArray();
         if ($this->isJsonResource($request)) {
             return response()->json([
                 'title' => $config->resource->label().' · #'.$record->getRouteKey(),
@@ -126,6 +128,7 @@ final class ResourceController
     {
         $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
         $form = $this->form($config, $context);
+        new ResourceUploads($form, $context);
         $submit = $operation === 'create' ? 'store' : 'update';
         $subject = $operation === 'create' ? null : $record;
         $data = [
@@ -186,17 +189,25 @@ final class ResourceController
             $form = $this->form($config, $context);
             $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
             try {
-                $validated = $form->validate($context, $input);
-                $form->fill($context, $validated);
-                $config->resource->beforeSave($context);
+                $uploads = new ResourceUploads($form, $context);
+                $validated = $form->validate($context, $uploads->normalize($input));
+                try {
+                    $form->fill($context, $uploads->store($validated));
+                    $config->resource->beforeSave($context);
+                } catch (Throwable $exception) {
+                    $uploads->discardNew();
+                    throw $exception;
+                }
             } catch (ValidationException $exception) {
                 throw $exception->errorBag('laraloopResource');
             }
             $saved = $relation !== null ? $relation->save($record) : $record->save();
             if (! $saved) {
+                $uploads->discardNew();
                 throw new RuntimeException('Resource persistence was cancelled.');
             }
             $config->resource->afterSave($context);
+            $uploads->prune();
         } catch (Throwable $exception) {
             if ($json) {
                 // A failed JSON request must not leave its hook notifications for the next visit.

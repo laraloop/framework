@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        'post_media' => [
+            'driver' => 'local',
+            'root' => env('PLAYGROUND_UPLOADS_ROOT', storage_path('app/private/post-media')),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

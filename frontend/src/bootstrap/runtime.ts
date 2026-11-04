@@ -1,3 +1,7 @@
+import { FileField } from '../forms/fields/FileField';
+import { ImageField } from '../forms/fields/ImageField';
+import { FileCell } from '../tables/columns/FileCell';
+import { FileEntryContent } from '../details/entries/FileEntryContent';
 import { TimestampEntryContent } from '../details/entries/TimestampEntryContent';
 import { TimestampCell } from '../tables/columns/TimestampCell';
 import { ImageEntryContent } from '../details/entries/ImageEntryContent';
@@ -52,6 +56,10 @@ export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
+  registry.registerField('file', { form: FileField });
+  registry.registerField('image', { form: ImageField });
+  registry.registerColumn('file', { cell: FileCell });
+  registry.registerEntry('file', { content: FileEntryContent });
   registry.registerColumn('timestamp', { cell: TimestampCell });
   registry.registerEntry('timestamp', { content: TimestampEntryContent });
   registry.registerColumn('image', { cell: ImageCell });

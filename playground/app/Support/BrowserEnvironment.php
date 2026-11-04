@@ -9,7 +9,7 @@ use RuntimeException;
 
 final class BrowserEnvironment
 {
-    /** @return array{environment:string,connection:string,database:string,configCached:bool} */
+    /** @return array{environment:string,connection:string,database:string,configCached:bool,uploads:string} */
     public static function describe(): array
     {
         $connection = DB::connection();
@@ -23,7 +23,7 @@ final class BrowserEnvironment
             }
         }
 
-        return ['environment' => app()->environment(), 'connection' => $connection->getDriverName(), 'database' => $database, 'configCached' => app()->configurationIsCached()];
+        return ['environment' => app()->environment(), 'connection' => $connection->getDriverName(), 'database' => $database, 'configCached' => app()->configurationIsCached(), 'uploads' => config('filesystems.disks.post_media.root')];
     }
 
     public static function assertIsolated(): void
@@ -34,5 +34,22 @@ final class BrowserEnvironment
         if ($actual['environment'] !== 'browser-testing' || $actual['connection'] !== 'sqlite' || $actual['configCached'] || $expected === false || $expected !== $designated || realpath($actual['database']) !== $expected || is_link(storage_path('framework/testing/browser.sqlite'))) {
             throw new RuntimeException('Refusing reset: this is not the isolated browser SQLite database.');
         }
+    }
+
+    public static function assertUploadsIsolated(): string
+    {
+        $designated = realpath(base_path()).'/storage/framework/testing/uploads';
+        $root = config('filesystems.disks.post_media.root');
+        if (! app()->environment('browser-testing') || app()->configurationIsCached() || config('filesystems.disks.post_media.driver') !== 'local' || $root !== $designated || realpath(dirname($designated)) !== dirname($designated) || is_link($designated)) {
+            throw new RuntimeException('Refusing cleanup: this is not the isolated upload directory.');
+        }
+        if (! is_dir($designated) && ! mkdir($designated, 0755)) {
+            throw new RuntimeException('Cannot create the isolated upload directory.');
+        }
+        if (realpath($designated) !== $designated) {
+            throw new RuntimeException('Refusing cleanup: upload directory resolves outside its designated path.');
+        }
+
+        return $designated;
     }
 }

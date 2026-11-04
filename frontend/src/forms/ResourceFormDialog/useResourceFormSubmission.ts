@@ -1,3 +1,4 @@
+import { prepareResourceFormPayload } from '../prepareResourceFormPayload';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { router, useHttp } from '@inertiajs/react';
@@ -31,8 +32,10 @@ export function useResourceFormSubmission(
     if (sending.current) return;
     sending.current = true;
     setError(null);
+    const payload = prepareResourceFormPayload(form.data, loaded.submit.method);
+    form.transform(() => payload.data);
     void form
-      .submit(loaded.submit.method, loaded.submit.url, {
+      .submit(payload.method, loaded.submit.url, {
         headers: { Accept: 'application/json' },
         onStart: () => onProcessing(true),
         onFinish: () => {

@@ -12,6 +12,7 @@ use Laraloop\Details\Entries\Entry;
 use Laraloop\Layouts\Card;
 use Laraloop\Layouts\Grid;
 use Laraloop\Layouts\Section;
+use Laraloop\Uploads\FileReadContext;
 
 final class Detail
 {
@@ -48,17 +49,27 @@ final class Detail
         return $this;
     }
 
-    public function toData(Model $record): DetailData
+    public function toData(Model $record, ?FileReadContext $context = null): DetailData
     {
         $entries = [];
 
-        return new DetailData($this->prepare($this->schema, $record, 'Detail.schema', $entries));
+        return new DetailData($this->prepare($this->schema, $record, 'Detail.schema', $entries, $context));
+    }
+
+    /** @internal
+     * @return array<string, Entry> */
+    public function entries(Model $record): array
+    {
+        $entries = [];
+        $this->prepare($this->schema, $record, 'Detail.schema', $entries, serialize: false);
+
+        return $entries;
     }
 
     /** @param array<mixed> $nodes
-     * @param array<string, true> $entries
+     * @param array<string, Entry> $entries
      * @return list<array<string, mixed>> */
-    private function prepare(array $nodes, Model $record, string $path, array &$entries): array
+    private function prepare(array $nodes, Model $record, string $path, array &$entries, ?FileReadContext $context = null, bool $serialize = true): array
     {
         if (! array_is_list($nodes)) {
             throw new InvalidArgumentException("{$path} must be an ordered list.");
@@ -71,21 +82,23 @@ final class Detail
                 if (isset($entries[$node->key])) {
                     throw new InvalidArgumentException("{$location}: duplicate Entry key [{$node->key}].");
                 }
-                $entries[$node->key] = true;
-                $data[] = ['kind' => 'entry', ...$node->toData($record)->toArray()];
+                $entries[$node->key] = $node;
+                if ($serialize) {
+                    $data[] = ['kind' => 'entry', ...$node->toData($record, $context)->toArray()];
+                }
             } elseif ($node instanceof Section) {
                 if (trim($node->key) === '' || isset($sections[$node->key])) {
                     throw new InvalidArgumentException("{$location}: Section key must be nonempty and unique among siblings [{$node->key}].");
                 }
                 $sections[$node->key] = true;
-                $data[] = ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+                $data[] = ['kind' => 'section', 'key' => $node->key, 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries, $context, $serialize)];
             } elseif ($node instanceof Card) {
-                $children = $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries);
+                $children = $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries, $context, $serialize);
                 if ($children !== []) {
                     $data[] = ['kind' => 'card', 'label' => $node->getLabel(), 'description' => $node->getDescription(), 'schema' => $children];
                 }
             } elseif ($node instanceof Grid) {
-                $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), ...($node->getAlign() !== null ? ['align' => $node->getAlign()] : []), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries)];
+                $data[] = ['kind' => 'grid', 'columns' => $node->getColumns(), ...($node->getAlign() !== null ? ['align' => $node->getAlign()] : []), 'schema' => $this->prepare($node->getSchema(), $record, "{$location}.schema", $entries, $context, $serialize)];
             } else {
                 throw new InvalidArgumentException("{$location}: expected Entry, Section, Card or Grid.");
             }
