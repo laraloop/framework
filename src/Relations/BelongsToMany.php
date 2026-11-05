@@ -4,4 +4,9 @@ declare(strict_types=1);
 
 namespace Laraloop\Relations;
 
-final class BelongsToMany extends Related {}
+use Laraloop\Support\Concerns\ConfiguresRelatedTable;
+
+final class BelongsToMany extends Related
+{
+    use ConfiguresRelatedTable;
+}

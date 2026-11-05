@@ -127,3 +127,16 @@ Related/View, search/cancel/loading, choices across pages, rejected submission, 
 and compact Light/Dark keyboard/footer behavior. Regressions reuse the 042, HasMany and
 Related suites. Restore `PlaygroundDemoSeeder`, server 8011 and its Operations worker after
 qualification, using the same identity checks above.
+
+### HasOne scenario
+
+`HasOneRelationsSeeder` is allowlisted and supplies Avery Profile and Morgan Empty
+Profile through Artisan in the verified isolated environment. The five journeys in
+`hasone-relations.spec.ts` cover canonical Detail navigation, Create/validation/Cancel,
+Edit/validation/Cancel, compact Light/Dark keyboard use, and read-only access. They reuse
+ResourceIndexPage, ResourceDetailPage and ResourceFormPage. PHP tests cover the policy,
+query and cardinality matrix, including a stale Create and the host unique constraint.
+HasMany CRUD, BelongsToMany Attach/Detach and HasMany Associate/Dissociate journeys
+qualify the shared Related changes. Restore PlaygroundDemoSeeder, preview 8011 and the
+identified Operations worker after tests, using the identity checks above. No manual
+migration or reset is part of this scenario.

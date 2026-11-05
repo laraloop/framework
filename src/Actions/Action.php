@@ -22,12 +22,12 @@ class Action
     public static function definitions(array $definitions, string $group, ?Model $model = null): array
     {
         $target = match ($group) {
-            'Table.standaloneActions' => 'standalone',
+            'Table.standaloneActions', 'HasOne.createAction' => 'standalone',
             'Table.bulkActions' => 'bulk',
             'Table.rowActions', 'Detail.actions', 'Form.actions' => 'record',
             default => throw new InvalidArgumentException('Unknown action group: '.$group),
         };
-        $allowsPrimary = in_array($group, ['Table.standaloneActions', 'Detail.actions', 'Form.actions'], true);
+        $allowsPrimary = in_array($group, ['Table.standaloneActions', 'HasOne.createAction', 'Detail.actions', 'Form.actions'], true);
         $actions = [];
         $primary = null;
         foreach ($definitions as $definition) {
@@ -68,6 +68,12 @@ class Action
     /** @internal Relational presets cannot be used outside their supported context. */
     public function assertContext(?RelationContext $relation): void
     {
+        if ($relation?->isHasOne() && ! (
+            ($this instanceof CreateAction && $this->group === 'HasOne.createAction')
+            || ($this instanceof EditAction && in_array($this->group, ['Detail.actions', 'Form.actions'], true))
+        )) {
+            $this->invalid('HasOne supports only its Create action and Detail/Form Edit navigation.');
+        }
         if (($this instanceof AttachAction || $this instanceof DetachAction) && ! $relation?->isManyToMany()) {
             $this->invalid('Attach/Detach require a BelongsToMany Related context.');
         }
@@ -358,6 +364,9 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
+        if ($this->group === 'HasOne.createAction' && ! $this instanceof CreateAction) {
+            $this->invalid('HasOne.createAction requires CreateAction.');
+        }
         if ($this instanceof RecordPickerAction || $this instanceof DetachAction || $this instanceof DissociateAction) {
             $validGroup = $this instanceof RecordPickerAction ? $this->group === 'Table.standaloneActions' : in_array($this->group, ['Table.rowActions', 'Table.bulkActions'], true);
             if (! $validGroup || $this->queued || $this->callback !== null || $this->url !== null || $this->form !== null || ($this instanceof DissociateAction ? $this->ability !== 'update' : $this->ability !== null) || $this->applicability !== null || $this->presentation !== 'page') {
@@ -439,7 +448,7 @@ class Action
         if ($this->skipUnauthorized && $this->target !== 'bulk') {
             $this->invalid('skipUnauthorizedRecords() requires a bulk action.');
         }
-        if ($this->disabledUnauthorized && $this->target !== 'record') {
+        if ($this->disabledUnauthorized && $this->target !== 'record' && $this->group !== 'HasOne.createAction') {
             $this->invalid('disabledWhenUnauthorized() requires a record action.');
         }
         if ($this->iconOnly && ($this->icon === null || (is_string($this->icon) && trim($this->icon) === ''))) {

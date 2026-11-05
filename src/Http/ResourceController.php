@@ -36,7 +36,8 @@ final class ResourceController
     {
         if ($request->route('relation') !== null) {
             $relation = RelationContext::resolve($request);
-            $relation->hasMany();
+            $relation->hasOneOrMany();
+            abort_if($relation->isHasOne() && $this->isJsonResource($request), 404);
 
             return [$relation->panel, $relation->resource, $relation];
         }
@@ -83,6 +84,7 @@ final class ResourceController
     public function show(Request $request): HttpResponse
     {
         [$panel, $config, $relation] = $this->resolve($request);
+        abort_if($relation?->isHasOne() ?? false, 404);
         $record = $this->record($request, $config, 'view', $relation);
         $detail = $config->resource->detail();
 
@@ -121,6 +123,12 @@ final class ResourceController
         $form = $context->operation === 'create' ? $resource->createForm($context) : $resource->editForm($context);
         if ($context->operation === 'create') {
             $context->relation?->createDecision($form, $context)->authorize();
+        }
+
+        if ($context->relation?->isHasOne()) {
+            foreach ($form->getActions($context) as $action) {
+                $action->assertContext($context->relation);
+            }
         }
 
         return $form;

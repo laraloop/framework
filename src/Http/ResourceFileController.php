@@ -10,6 +10,9 @@ use Laraloop\Actions\AssociateAction;
 use Laraloop\Actions\RecordPickerAction;
 use Laraloop\Actions\RelationCandidates;
 use Laraloop\Forms\FormContext;
+use Laraloop\Relations\BelongsToMany;
+use Laraloop\Relations\HasMany;
+use Laraloop\Relations\HasOne;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
 use Laraloop\Tables\Filters\TrashedFilter;
@@ -32,7 +35,9 @@ final class ResourceFileController
         $component = (string) $request->route('component');
         abort_if($relation?->isManyToMany() && $surface !== 'table', 404);
         if ($surface === 'table') {
-            $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
+            $collection = $relation?->definition;
+            abort_unless($collection === null || $collection instanceof HasMany || $collection instanceof BelongsToMany, 404);
+            $table = $collection?->tableDefinition($config) ?? $config->resource->table();
             if ($candidateKey !== null) {
                 abort_unless($relation !== null, 404);
                 abort_unless(is_string($candidateKey), 404);
@@ -66,7 +71,8 @@ final class ResourceFileController
             $record = $relation?->record($key, $surface === 'detail') ?? $resources->record($request, $config, $key, $surface === 'detail');
             $access->authorize($surface === 'form' ? 'update' : 'view', $record);
             if ($surface === 'detail') {
-                $declaration = $config->resource->detail()->entries($record)[$component] ?? null;
+                $detail = $relation?->definition instanceof HasOne ? $relation->definition->detailDefinition($config) : $config->resource->detail();
+                $declaration = $detail->entries($record)[$component] ?? null;
             } else {
                 $context = new FormContext('edit', $record, $request, $panel, $config, $relation);
                 $declaration = null;

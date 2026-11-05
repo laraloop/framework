@@ -10,10 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Laraloop\Resources\Resource;
-use Laraloop\Resources\ResourceConfiguration;
-use Laraloop\Tables\Table;
 
-/** @internal Shared Related configuration; public declarations are HasMany and BelongsToMany. */
+/** @internal Shared Related configuration; identity, registration and query. */
 abstract class Related
 {
     private ?string $label = null;
@@ -22,9 +20,6 @@ abstract class Related
     private ?string $resourceClass = null;
 
     private ?string $registration = null;
-
-    /** @var Table|(Closure(Table): Table)|null */
-    private Table|Closure|null $tableOverride = null;
 
     /** @var (Closure(Builder<Model>, Request): mixed)|null */
     private ?Closure $queryCallback = null;
@@ -74,24 +69,6 @@ abstract class Related
     public function registration(): ?string
     {
         return $this->registration;
-    }
-
-    /** @param Table|Closure(Table): Table $table */
-    public function table(Table|Closure $table): static
-    {
-        $this->tableOverride = $table;
-
-        return $this;
-    }
-
-    public function tableDefinition(ResourceConfiguration $config): Table
-    {
-        if ($this->tableOverride instanceof Table) {
-            return clone $this->tableOverride;
-        }
-        $table = clone $config->resource->table();
-
-        return $this->tableOverride === null ? $table : ($this->tableOverride)($table);
     }
 
     /**

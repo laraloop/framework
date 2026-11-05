@@ -30,7 +30,8 @@ type Fixtures = {
     | 'FileUploadsSeeder'
     | 'RelationFieldsSeeder'
     | 'BelongsToManyRelationsSeeder'
-    | 'HasManyAssociationsSeeder';
+    | 'HasManyAssociationsSeeder'
+    | 'HasOneRelationsSeeder';
   seeded: void;
   consumeOperations: () => Promise<string>;
   searchPalette: GlobalSearchPalette;

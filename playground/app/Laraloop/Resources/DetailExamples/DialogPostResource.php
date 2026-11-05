@@ -6,6 +6,7 @@ namespace App\Laraloop\Resources\DetailExamples;
 
 use App\Laraloop\Resources\Relations\RelatedTablesPostResource;
 use Laraloop\Actions\ViewAction;
+use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Table;
 
 class DialogPostResource extends RelatedTablesPostResource
@@ -30,7 +31,7 @@ class DialogPostResource extends RelatedTablesPostResource
     {
         $relations = parent::relations();
         foreach ($relations as $relation) {
-            if (in_array($relation->name, ['comments', 'notes'], true)) {
+            if ($relation instanceof HasMany && in_array($relation->name, ['comments', 'notes'], true)) {
                 $relation->table(fn (Table $table): Table => $table
                     ->rowActions(array_map(fn ($action) => $action instanceof ViewAction ? $action->dialog() : $action, array_values($table->getRowActions())))
                     ->defaultSort($relation->name === 'comments' ? 'body' : 'title')->pagination(10, [10, 25, 50]));

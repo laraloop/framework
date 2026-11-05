@@ -578,3 +578,19 @@ prefixed “Tag:”; lookup labels use names. Overflow is available in Column an
 `RelationFieldsSeeder` is an autonomous browser scenario included by `PlaygroundDemoSeeder`.
 Its reset and files are restricted to the verified browser-testing database/uploads root
 in the testing guide. It does not change historic fixtures or the manual environment.
+
+## HasOne Profile
+
+Admin → Relations → **Authors** (`/admin/relation-users`) includes dedicated authors
+**Avery Profile** (with a profile) and **Morgan Empty Profile** (without one). Open an
+author's Detail and choose **Profile**. The populated tab uses ProfileResource's Detail
+and offers page Edit; the empty tab offers page Create. Author is fixed in both Forms.
+Try submitting an empty Job title, correcting it and saving; Save and Cancel return to
+the same tab. The existing Authored posts tab remains available.
+
+**Profiles** (`/admin/profiles`) is the ordinary destination Resource for comparison.
+The HasOne migration adds `profiles` with unique, non-null `user_id`, job title and an
+optional biography. It is applied only to the verified isolated demo; the manual DB is
+not migrated. HasOneRelationsSeeder is composed into PlaygroundDemoSeeder and also
+serves the focused browser scenario. Current demo URLs and qualification are in the
+[045 report](../../../specs/045-hasone-relations/review.md).

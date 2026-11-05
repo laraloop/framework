@@ -13,6 +13,7 @@ use Laraloop\Actions\ViewAction;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Relations\BelongsToMany;
 use Laraloop\Relations\HasMany;
+use Laraloop\Relations\HasOne;
 use Laraloop\Tables\Columns\TextColumn;
 use Laraloop\Tables\Filters\SelectFilter;
 use Laraloop\Tables\Table;
@@ -26,6 +27,26 @@ use Laraloop\Tests\TestCase;
 
 class RelationTest extends TestCase
 {
+    public function test_has_one_defaults_and_local_overrides_do_not_mutate_resource_or_actions(): void
+    {
+        $config = ActionResource::make();
+        ActionResource::$detail = [EditAction::make()];
+        $definition = HasOne::make('profile')->resource(ActionResource::class);
+        $this->assertFalse(method_exists($definition, 'table'));
+        $this->assertSame([], $definition->getCreateActions());
+        $this->assertSame(['edit'], array_keys($definition->detailDefinition($config)->getActions()));
+        $definition->detail(fn ($detail) => $detail->actions([EditAction::make('change')]))
+            ->createAction(CreateAction::make('add')->primary()->disabledWhenUnauthorized());
+        $this->assertSame(['change'], array_keys($definition->detailDefinition($config)->getActions()));
+        $this->assertSame(['edit'], array_keys($config->resource->detail()->getActions()));
+        $create = $definition->getCreateActions()['add'];
+        $this->assertSame('HasOne.createAction', $create->group());
+        $this->assertSame('standalone', $create->target());
+        $this->assertTrue($create->isPrimary());
+        $this->expectException(InvalidArgumentException::class);
+        $definition->createAction(CreateAction::make()->dialog())->getCreateActions();
+    }
+
     public function test_group_overrides_are_independent_and_replacement_tables_have_empty_groups(): void
     {
         $config = ActionResource::make();

@@ -1,6 +1,7 @@
 import type { NavigationNode, PanelDestination } from '../navigation/types';
 import type { GlobalSearchCapability } from '../search/types';
 import type { NotificationCapability } from '../notifications/database/types';
+import type { DetailData } from '../details/types';
 import type { ActionData } from '../actions/types';
 export type PanelPageProps = {
   panel: {
@@ -30,4 +31,14 @@ export type RecordPageProps = PageProps & {
     items: { key: string; label: string; url: string }[];
     activeKey: string;
   };
+};
+
+export type HasOneRelationData = {
+  key: string;
+  label: string;
+  resourceKey: string;
+  url: string;
+  record: { key: string; title: string } | null;
+  detail: DetailData | null;
+  actions: ActionData[];
 };

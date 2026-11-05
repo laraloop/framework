@@ -8,6 +8,8 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany as EloquentBelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany as EloquentHasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne as EloquentHasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Http\Request;
 use Laraloop\Forms\Fields\BelongsTo;
 use Laraloop\Forms\Form;
@@ -21,7 +23,7 @@ use Laraloop\Resources\ResourceConfiguration;
 /** @internal One resolved Related origin, shared by reads, forms and navigation. */
 final readonly class RelationContext
 {
-    /** @param EloquentHasMany<Model, Model>|EloquentBelongsToMany<Model, Model> $relationship */
+    /** @param EloquentHasMany<Model, Model>|EloquentBelongsToMany<Model, Model>|EloquentHasOne<Model, Model> $relationship */
     private function __construct(
         public Request $request,
         public Panel $panel,
@@ -29,7 +31,7 @@ final readonly class RelationContext
         public Model $parent,
         public Related $definition,
         public ResourceConfiguration $resource,
-        public EloquentHasMany|EloquentBelongsToMany $relationship,
+        public EloquentHasMany|EloquentBelongsToMany|EloquentHasOne $relationship,
     ) {}
 
     public static function resolve(Request $request): self
@@ -68,14 +70,27 @@ final readonly class RelationContext
         return $this->relationship;
     }
 
+    public function isHasOne(): bool
+    {
+        return $this->definition instanceof HasOne;
+    }
+
+    /** @return HasOneOrMany<Model, Model, mixed> */
+    public function hasOneOrMany(): HasOneOrMany
+    {
+        abort_unless($this->relationship instanceof HasOneOrMany, 404);
+
+        return $this->relationship;
+    }
+
     public function make(): Model
     {
-        return $this->hasMany()->make();
+        return $this->hasOneOrMany()->make();
     }
 
     public function save(Model $record): bool
     {
-        return $this->hasMany()->save($record) !== false;
+        return $this->hasOneOrMany()->save($record) !== false;
     }
 
     /** @param array<string, mixed> $extra */
@@ -108,8 +123,8 @@ final readonly class RelationContext
         return $this->parent instanceof ($model::class)
             && $this->parent->getTable() === $model->getTable()
             && $this->parent->getConnection()->getName() === $model->getConnection()->getName()
-            && $inverse->getForeignKeyName() === $this->hasMany()->getForeignKeyName()
-            && $inverse->getOwnerKeyName() === $this->hasMany()->getLocalKeyName();
+            && $inverse->getForeignKeyName() === $this->hasOneOrMany()->getForeignKeyName()
+            && $inverse->getOwnerKeyName() === $this->hasOneOrMany()->getLocalKeyName();
     }
 
     /** @return list<BelongsTo> */
@@ -122,6 +137,10 @@ final readonly class RelationContext
 
     public function createDecision(?Form $form = null, ?FormContext $context = null): Response
     {
+        if ($this->isHasOne() && ((clone $this->relationship)->exists()
+            || app(RelationQuery::class)->configured($this->relationship, $this->definition, $this->resource, $this->request)->exists())) {
+            return Response::deny(__('laraloop::messages.not_allowed'));
+        }
         $access = app(ResourceAccess::class);
         $decision = $access->decision('create', $this->resource->resource->model());
         if ($decision->denied()) {
@@ -147,7 +166,7 @@ final readonly class RelationContext
     public function normalize(Form $form, FormContext $context, array $input): array
     {
         foreach ($this->inverseFields($form, $context) as $field) {
-            $input[$field->name] = (string) $this->hasMany()->getParentKey();
+            $input[$field->name] = (string) $this->hasOneOrMany()->getParentKey();
         }
 
         return $input;

@@ -22,6 +22,15 @@ export class ResourceDetailPage {
   get editLink() {
     return this.page.getByRole('link', { name: 'Edit', exact: true });
   }
+  async editRelation(label: string) {
+    await clickAction(
+      this.page,
+      this.page.getByRole('group', { name: label, exact: true }),
+      'Edit',
+      'Actions',
+      true,
+    );
+  }
   async edit() {
     await clickAction(
       this.page,

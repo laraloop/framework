@@ -13,6 +13,8 @@ use InvalidArgumentException;
 use Laraloop\Forms\FormContext;
 use Laraloop\Http\ResourceAccess;
 use Laraloop\Http\ResourceContext;
+use Laraloop\Relations\BelongsToMany;
+use Laraloop\Relations\HasMany;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
 use Laraloop\Tables\Query\TableQuery;
@@ -26,6 +28,8 @@ final class ActionResolver
     public function definition(Request $request): ActionInvocation
     {
         $relation = $request->route('relation') !== null ? RelationContext::resolve($request) : null;
+        $collection = $relation?->definition;
+        abort_unless($collection === null || $collection instanceof HasMany || $collection instanceof BelongsToMany, 404);
         [$panel, $config] = $relation !== null
             ? [$relation->panel, $relation->resource] : $this->context->resolve($request);
         $input = $request->isMethod('GET') ? $request->query() : $request->all();
@@ -64,7 +68,7 @@ final class ActionResolver
         $subject = null;
         $table = null;
         if ($page === 'index') {
-            $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
+            $table = $collection?->tableDefinition($config) ?? $config->resource->table();
             $model = new ($config->resource->model());
             $definitions = match ($target) {
                 'standalone' => $table->getStandaloneActions($model),

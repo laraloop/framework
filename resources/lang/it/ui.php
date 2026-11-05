@@ -1,6 +1,7 @@
 <?php
 
 return [
+    '@laraloop.has_one.empty_description' => 'Non è ancora presente un record correlato.',
     '@laraloop.record_picker.candidates' => 'Record disponibili',
     '@laraloop.record_picker.empty' => 'Nessun record disponibile',
     '@laraloop.record_picker.empty_description' => 'Nessun record da collegare con la ricerca corrente.',

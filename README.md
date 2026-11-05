@@ -2355,3 +2355,50 @@ writes. Resource beforeSave/afterSave hooks do not run. External observer effect
 rolled back. Generic standalone commands remain unsupported on Related HasMany; existing CRUD,
 custom record/bulk commands and Attach/Detach retain their behavior, including Detach of
 trashed records explicitly present in a configured B2M dataset.
+
+## HasOne: related Detail, Create and Edit
+
+Declare an ordinary Eloquent HasOne in `Resource::relations()` to show its single
+record directly inside the parent's tab. The target Resource must be registered in
+that Panel; specify its registration name when the class is registered more than once.
+
+```php
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Details\Detail;
+use Laraloop\Relations\HasOne;
+
+public function relations(): array
+{
+    return [
+        HasOne::make('profile')->label('Profile')->resource(ProfileResource::class)
+            ->detail(fn (Detail $detail) => $detail->actions([EditAction::make()->primary()]))
+            ->createAction(CreateAction::make()->primary()),
+    ];
+}
+```
+
+The optional `detail()` callback customizes a copy of the registered Resource's Detail.
+Without it, that Detail is used unchanged. Only page Edit actions are supported in this
+context, including actions declared on the Edit Form; incompatible commands or overlays
+are configuration errors. Parent Detail actions remain independent. HasOne has no Table.
+
+An empty relation shows an EmptyState. `createAction()` explicitly adds its Create link;
+there is no implicit Create action. Create/Edit reuse the Resource Forms, validation,
+Field options, upload pipeline and save hooks. The server fixes the foreign key and
+makes the matching inverse BelongsTo read-only. Save and Cancel return to the parent's
+tab without Table criteria. Declaring links does not authorize requests: parent view,
+child viewAny, child create/update and the parent's `addProfile` policy govern access;
+child view is required to read the tab, independently of update. Parent update is not
+required. Direct authorized CRUD routes remain usable without a declared link.
+
+The native relationship is preserved, then the registered Resource `query()` and local
+HasOne `query()` are applied; `indexQuery()` is not inherited. Group caller `orWhere`
+clauses so they respect the other conditions. A persisted child excluded by configured
+criteria or policy is inaccessible, not empty. Create checks both native and configured
+existence on GET and POST; `withDefault()` does not count as a persisted row. The host
+must enforce uniqueness of the foreign key in its database for concurrent requests.
+
+Only ordinary, same-connection HasOne targets without SoftDeletes are supported. No
+replacement, deletion, association, custom commands, Table/bulk, overlay, one-of-many,
+through or polymorphic relations are enabled by this declaration.

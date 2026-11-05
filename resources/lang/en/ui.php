@@ -1,6 +1,7 @@
 <?php
 
 return [
+    '@laraloop.has_one.empty_description' => 'There is no related record yet.',
     '@laraloop.record_picker.candidates' => 'Available records',
     '@laraloop.record_picker.empty' => 'No available records',
     '@laraloop.record_picker.empty_description' => 'No records match the current search.',

@@ -37,6 +37,7 @@ class PlaygroundDemoSeeder extends Seeder
         $this->call(RelationFieldsSeeder::class);
         $this->call(BelongsToManyRelationsSeeder::class);
         $this->call(HasManyAssociationsSeeder::class);
+        $this->call(HasOneRelationsSeeder::class);
         $parent = Comment::where('slug', 'comment-01')->firstOrFail()->post;
         Comment::where('post_id', $parent->id)->whereIn('slug', ['comment-03', 'comment-04'])->update(['approved' => false]);
         // A genuinely empty relation remains available beside the populated example.

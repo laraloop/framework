@@ -16,6 +16,7 @@ import type { RegistryConfigurator } from './registry';
 import { ResourceIndexPage } from '../pages/ResourceIndexPage/ResourceIndexPage';
 import { ResourceFormPage } from '../pages/ResourceFormPage/ResourceFormPage';
 import { ResourceRelationPage } from '../pages/ResourceRelationPage/ResourceRelationPage';
+import { ResourceHasOnePage } from '../pages/ResourceHasOnePage';
 import { ResourceDetailPage } from '../pages/ResourceDetailPage';
 export function createLaraloopApp(
   options: {
@@ -35,6 +36,7 @@ export function createLaraloopApp(
     ResourceForm: ResourceFormPage,
     ResourceDetail: ResourceDetailPage,
     ResourceRelation: ResourceRelationPage,
+    ResourceHasOne: ResourceHasOnePage,
   };
   return createInertiaApp({
     resolve(name) {

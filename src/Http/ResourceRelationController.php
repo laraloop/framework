@@ -10,6 +10,9 @@ use Inertia\Response;
 use Laraloop\Actions\Action;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Reading\ResourceReadContext;
+use Laraloop\Relations\BelongsToMany;
+use Laraloop\Relations\HasMany;
+use Laraloop\Relations\HasOne;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
 use Laraloop\Tables\Query\TableQuery;
@@ -21,6 +24,10 @@ final class ResourceRelationController
     public function __invoke(Request $request): Response
     {
         $origin = RelationContext::resolve($request);
+        if ($origin->definition instanceof HasOne) {
+            return $this->hasOne($origin);
+        }
+        abort_unless($origin->definition instanceof HasMany || $origin->definition instanceof BelongsToMany, 404);
         $panel = $origin->panel;
         $config = $origin->parentResource;
         $record = $origin->parent;
@@ -55,6 +62,36 @@ final class ResourceRelationController
             ...$this->pages->forRecord($panel, $config, $record, $config->resource->detail(), $relations, $name),
             'relation' => ['key' => $name, 'label' => $relation->getLabel(), 'resourceKey' => $child->key(), 'actions' => array_map(fn ($action) => $action->toArray(), $this->actions->present($standaloneActions, $panel, $child, relation: $origin)), 'bulkActions' => array_map(fn ($action) => $action->toArray(), $this->actions->present($bulkActions, $panel, $child, relation: $origin)), 'url' => $this->context->url($panel, $config, 'relation', $record, relation: $name)],
             'table' => $table?->toArray(), 'tableQuery' => $criteria->data->toArray(),
+        ]);
+    }
+
+    private function hasOne(RelationContext $origin): Response
+    {
+        $definition = $origin->definition;
+        assert($definition instanceof HasOne);
+        $child = $origin->resource;
+        $record = $this->queries->configured($origin->relationship, $definition, $child, $origin->request)->first();
+        if ($record === null) {
+            abort_if((clone $origin->relationship)->exists(), 404);
+            $detail = null;
+            $actions = $definition->getCreateActions(new ($child->resource->model()));
+        } else {
+            app(ResourceAccess::class)->authorize('view', $record);
+            $detail = $definition->detailDefinition($child);
+            $actions = $detail->getActions($record);
+        }
+        $actions = $this->actions->present($actions, $origin->panel, $child, $record, $origin);
+
+        return Inertia::render('ResourceHasOne', [
+            ...$this->pages->forRecord($origin->panel, $origin->parentResource, $origin->parent,
+                $origin->parentResource->resource->detail(), $origin->parentResource->resource->relationDefinitions(), $definition->name),
+            'relation' => [
+                'key' => $definition->name, 'label' => $definition->getLabel(), 'resourceKey' => $child->key(),
+                'url' => $origin->url('index'),
+                'record' => $record === null ? null : ['key' => (string) $record->getRouteKey(), 'title' => $child->resource->recordTitle($record)],
+                'detail' => $record === null ? null : $detail->toData($record, new ResourceReadContext($origin->panel, $child, $origin->request, 'detail', $origin))->toArray(),
+                'actions' => array_map(fn ($action) => $action->toArray(), $actions),
+            ],
         ]);
     }
 }
