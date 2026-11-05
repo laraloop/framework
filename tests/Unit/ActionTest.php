@@ -17,6 +17,23 @@ use Laraloop\Tests\TestCase;
 
 class ActionTest extends TestCase
 {
+    public function test_shared_declaration_remains_independent_between_groups_and_resolved_clones(): void
+    {
+        $source = Action::make('run')->authorize('update')->action(fn () => null);
+        $row = Action::definitions([$source], 'Table.rowActions')['run'];
+        $bulk = Action::definitions([$source], 'Table.bulkActions')['run'];
+        $header = Action::definitions([$source], 'Detail.actions')['run'];
+        $header->primary()->label('Changed');
+        $this->assertSame('unresolved', $source->group());
+        $this->assertSame('record', $row->target());
+        $this->assertSame('bulk', $bulk->target());
+        $this->assertFalse($source->isPrimary());
+        $this->assertFalse($row->isPrimary());
+        $this->assertFalse($bulk->isPrimary());
+        $this->assertSame('run', $row->labelText());
+        $this->assertSame('run', $bulk->labelText());
+    }
+
     public function test_placement_defaults_and_overrides_use_capabilities_and_do_not_mutate_declarations(): void
     {
         foreach (['Table.standaloneActions', 'Table.rowActions', 'Table.bulkActions', 'Detail.actions', 'Form.actions'] as $group) {

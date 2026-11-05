@@ -1,126 +1,135 @@
+import { createRegistries } from './registry';
+import type { RegistryConfigurator } from './registry';
+
+import { BelongsToField } from '../forms/fields/BelongsToField';
 import { BelongsToManyField } from '../forms/fields/BelongsToManyField';
-import { BelongsToCell } from '../tables/columns/BelongsToCell';
-import { BelongsToEntryContent } from '../details/entries/BelongsToEntryContent';
-import { BelongsToManyCell } from '../tables/columns/BelongsToManyCell';
-import { BelongsToManyEntryContent } from '../details/entries/BelongsToManyEntryContent';
+import { CheckboxField } from '../forms/fields/CheckboxField';
+import { CheckboxListField } from '../forms/fields/CheckboxListField';
+import { DateField } from '../forms/fields/DateField';
+import { DateTimeField } from '../forms/fields/DateTimeField';
 import { FileField } from '../forms/fields/FileField';
 import { ImageField } from '../forms/fields/ImageField';
-import { FileCell } from '../tables/columns/FileCell';
-import { FileEntryContent } from '../details/entries/FileEntryContent';
-import { TimestampEntryContent } from '../details/entries/TimestampEntryContent';
-import { TimestampCell } from '../tables/columns/TimestampCell';
-import { ImageEntryContent } from '../details/entries/ImageEntryContent';
-import { ImageCell } from '../tables/columns/ImageCell';
-import { LinkEntryContent } from '../details/entries/LinkEntryContent';
-import { LinkCell } from '../tables/columns/LinkCell';
-import { BadgeEntryContent } from '../details/entries/BadgeEntryContent';
-import { BadgeCell } from '../tables/columns/BadgeCell';
+import { MultiSelectField } from '../forms/fields/MultiSelectField';
+import { NumberField } from '../forms/fields/NumberField';
+import { PasswordField } from '../forms/fields/PasswordField';
+import { SelectField } from '../forms/fields/SelectField';
+import { TextField } from '../forms/fields/TextField';
+import { TextareaField } from '../forms/fields/TextareaField';
+import { TimeField } from '../forms/fields/TimeField';
 import { TokenizerField } from '../forms/fields/TokenizerField';
+
+import { BadgeCell } from '../tables/columns/BadgeCell';
+import { BadgeListCell } from '../tables/columns/BadgeListCell';
+import { BelongsToCell } from '../tables/columns/BelongsToCell';
+import { BelongsToManyCell } from '../tables/columns/BelongsToManyCell';
+import { BooleanCell } from '../tables/columns/BooleanCell';
+import { DateCell } from '../tables/columns/DateCell';
+import { DateTimeCell } from '../tables/columns/DateTimeCell';
+import { FileCell } from '../tables/columns/FileCell';
+import { ImageCell } from '../tables/columns/ImageCell';
+import { LinkCell } from '../tables/columns/LinkCell';
+import { NumberCell } from '../tables/columns/NumberCell';
+import { TextCell } from '../tables/columns/TextCell';
+import { TimeCell } from '../tables/columns/TimeCell';
+import { TimestampCell } from '../tables/columns/TimestampCell';
+
+import { BadgeEntryContent } from '../details/entries/BadgeEntryContent';
+import { BadgeListEntryContent } from '../details/entries/BadgeListEntryContent';
+import { BelongsToEntryContent } from '../details/entries/BelongsToEntryContent';
+import { BelongsToManyEntryContent } from '../details/entries/BelongsToManyEntryContent';
+import { BooleanEntryContent } from '../details/entries/BooleanEntryContent';
+import { DateEntryContent } from '../details/entries/DateEntryContent';
+import { DateTimeEntryContent } from '../details/entries/DateTimeEntryContent';
+import { FileEntryContent } from '../details/entries/FileEntryContent';
+import { ImageEntryContent } from '../details/entries/ImageEntryContent';
+import { LinkEntryContent } from '../details/entries/LinkEntryContent';
+import { NumberEntryContent } from '../details/entries/NumberEntryContent';
+import { TextEntryContent } from '../details/entries/TextEntryContent';
+import { TimeEntryContent } from '../details/entries/TimeEntryContent';
+import { TimestampEntryContent } from '../details/entries/TimestampEntryContent';
+
 import { DateFilter } from '../filters/DateFilter';
 import { DateTimeFilter } from '../filters/DateTimeFilter';
+import { MultiSelectFilter } from '../filters/MultiSelectFilter';
+import { SelectFilter } from '../filters/SelectFilter';
 import {
   dateFilterString,
   dateTimeFilterString,
 } from '../filters/temporalFilterValue';
-import { TimeEntryContent } from '../details/entries/TimeEntryContent';
-import { TimeCell } from '../tables/columns/TimeCell';
-import { TimeField } from '../forms/fields/TimeField';
-import { DateTimeEntryContent } from '../details/entries/DateTimeEntryContent';
-import { DateTimeCell } from '../tables/columns/DateTimeCell';
-import { DateTimeField } from '../forms/fields/DateTimeField';
-import { MultiSelectField } from '../forms/fields/MultiSelectField';
-import { CheckboxListField } from '../forms/fields/CheckboxListField';
-import { BadgeListCell } from '../tables/columns/BadgeListCell';
-import { BadgeListEntryContent } from '../details/entries/BadgeListEntryContent';
-import { SelectFilter } from '../filters/SelectFilter';
-import { MultiSelectFilter } from '../filters/MultiSelectFilter';
-import { NumberEntryContent } from '../details/entries/NumberEntryContent';
-import { NumberCell } from '../tables/columns/NumberCell';
-import { NumberField } from '../forms/fields/NumberField';
-import { TextareaField } from '../forms/fields/TextareaField';
-import { createRegistries } from './registry';
-import type { RegistryConfigurator } from './registry';
-import { BelongsToField } from '../forms/fields/BelongsToField';
-import { PasswordField } from '../forms/fields/PasswordField';
-import { TextField } from '../forms/fields/TextField';
-import { SelectField } from '../forms/fields/SelectField';
-import { DateField } from '../forms/fields/DateField';
-import { CheckboxField } from '../forms/fields/CheckboxField';
-import { TextCell } from '../tables/columns/TextCell';
-import { DateCell } from '../tables/columns/DateCell';
-import { BooleanCell } from '../tables/columns/BooleanCell';
-import { TextEntryContent } from '../details/entries/TextEntryContent';
-import { DateEntryContent } from '../details/entries/DateEntryContent';
-import { BooleanEntryContent } from '../details/entries/BooleanEntryContent';
+
 import { CounterWidget } from '../widgets/CounterWidget';
-import { ChartWidget } from '../widgets/chart/ChartWidget';
-import { TableWidget } from '../widgets/table/TableWidget';
-import { PartitionWidget } from '../widgets/partition/PartitionWidget';
 import { GoalWidget } from '../widgets/GoalWidget';
+import { ChartWidget } from '../widgets/chart/ChartWidget';
+import { PartitionWidget } from '../widgets/partition/PartitionWidget';
+import { TableWidget } from '../widgets/table/TableWidget';
+
 export function createRuntime(
   configure?: (registry: RegistryConfigurator) => void,
 ) {
   const registry = createRegistries();
   registry.registerField('belongs-to-many', { form: BelongsToManyField });
-  registry.registerColumn('belongs-to', { cell: BelongsToCell });
-  registry.registerEntry('belongs-to', { content: BelongsToEntryContent });
-  registry.registerColumn('belongs-to-many', { cell: BelongsToManyCell });
-  registry.registerEntry('belongs-to-many', {
-    content: BelongsToManyEntryContent,
-  });
-
   registry.registerField('file', { form: FileField });
   registry.registerField('image', { form: ImageField });
-  registry.registerColumn('file', { cell: FileCell });
-  registry.registerEntry('file', { content: FileEntryContent });
-  registry.registerColumn('timestamp', { cell: TimestampCell });
-  registry.registerEntry('timestamp', { content: TimestampEntryContent });
-  registry.registerColumn('image', { cell: ImageCell });
-  registry.registerEntry('image', { content: ImageEntryContent });
-  registry.registerColumn('link', { cell: LinkCell });
-  registry.registerEntry('link', { content: LinkEntryContent });
-  registry.registerColumn('badge', { cell: BadgeCell });
-  registry.registerEntry('badge', { content: BadgeEntryContent });
   registry.registerField('tokenizer', { form: TokenizerField });
   registry.registerField('multi-select', { form: MultiSelectField });
   registry.registerField('checkbox-list', { form: CheckboxListField });
-  registry.registerColumn('badge-list', { cell: BadgeListCell });
-  registry.registerEntry('badge-list', { content: BadgeListEntryContent });
-  registry.registerFilter('enum', { quick: SelectFilter });
-  registry.registerFilter('enum_list', { quick: MultiSelectFilter });
   registry.registerField('belongs-to', { form: BelongsToField });
   registry.registerField('text', { form: TextField });
   registry.registerField('password', { form: PasswordField });
   registry.registerField('select', { form: SelectField });
   registry.registerField('date', { form: DateField });
   registry.registerField('checkbox', { form: CheckboxField });
+  registry.registerField('textarea', { form: TextareaField });
+  registry.registerField('number', { form: NumberField });
+  registry.registerField('date-time', { form: DateTimeField });
+  registry.registerField('time', { form: TimeField });
+
+  registry.registerColumn('belongs-to', { cell: BelongsToCell });
+  registry.registerColumn('belongs-to-many', { cell: BelongsToManyCell });
+  registry.registerColumn('file', { cell: FileCell });
+  registry.registerColumn('timestamp', { cell: TimestampCell });
+  registry.registerColumn('image', { cell: ImageCell });
+  registry.registerColumn('link', { cell: LinkCell });
+  registry.registerColumn('badge', { cell: BadgeCell });
+  registry.registerColumn('badge-list', { cell: BadgeListCell });
   registry.registerColumn('text', { cell: TextCell });
   registry.registerColumn('date', { cell: DateCell });
   registry.registerColumn('boolean', { cell: BooleanCell });
+  registry.registerColumn('number', { cell: NumberCell });
+  registry.registerColumn('date-time', { cell: DateTimeCell });
+  registry.registerColumn('time', { cell: TimeCell });
+
+  registry.registerEntry('belongs-to', { content: BelongsToEntryContent });
+  registry.registerEntry('belongs-to-many', {
+    content: BelongsToManyEntryContent,
+  });
+  registry.registerEntry('file', { content: FileEntryContent });
+  registry.registerEntry('timestamp', { content: TimestampEntryContent });
+  registry.registerEntry('image', { content: ImageEntryContent });
+  registry.registerEntry('link', { content: LinkEntryContent });
+  registry.registerEntry('badge', { content: BadgeEntryContent });
+  registry.registerEntry('badge-list', { content: BadgeListEntryContent });
   registry.registerEntry('text', { content: TextEntryContent });
   registry.registerEntry('date', { content: DateEntryContent });
   registry.registerEntry('boolean', { content: BooleanEntryContent });
-  registry.registerField('textarea', { form: TextareaField });
-  registry.registerField('number', { form: NumberField });
-  registry.registerColumn('number', { cell: NumberCell });
   registry.registerEntry('number', { content: NumberEntryContent });
-  registry.registerWidget('counter', { content: CounterWidget });
-  registry.registerWidget('goal', { content: GoalWidget });
-  registry.registerWidget('partition', { content: PartitionWidget });
-  registry.registerWidget('chart', { content: ChartWidget });
-  registry.registerWidget('table', { content: TableWidget });
-  registry.registerField('date-time', { form: DateTimeField });
-  registry.registerColumn('date-time', { cell: DateTimeCell });
   registry.registerEntry('date-time', { content: DateTimeEntryContent });
-  registry.registerField('time', { form: TimeField });
-  registry.registerColumn('time', { cell: TimeCell });
   registry.registerEntry('time', { content: TimeEntryContent });
+
+  registry.registerFilter('enum', { quick: SelectFilter });
+  registry.registerFilter('enum_list', { quick: MultiSelectFilter });
   registry.registerFilter('date', {
     powerSearch: { component: DateFilter, getString: dateFilterString },
   });
   registry.registerFilter('date-time', {
     powerSearch: { component: DateTimeFilter, getString: dateTimeFilterString },
   });
+
+  registry.registerWidget('counter', { content: CounterWidget });
+  registry.registerWidget('goal', { content: GoalWidget });
+  registry.registerWidget('partition', { content: PartitionWidget });
+  registry.registerWidget('chart', { content: ChartWidget });
+  registry.registerWidget('table', { content: TableWidget });
   configure?.(registry);
   return registry;
 }

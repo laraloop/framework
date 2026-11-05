@@ -156,11 +156,16 @@ test('Related Create and Edit keep parent, tab and query while clearing selectio
   await dialogForm.openTab('Post');
   await expect(formPage.relationInput('Post')).toBeDisabled();
   await expect(
+    dialogForm.root
+      .locator('.astryx-token')
+      .filter({ hasText: 'Related review A' }),
+  ).toBeVisible();
+  await expect(
     dialogForm.root.getByRole('button', {
       name: 'Related review A',
       exact: true,
     }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await dialogForm.openTab('Content');
   await dialogForm.fill('Comment', 'ZZ 019 Related created');
   await dialogForm.cancel();
@@ -402,7 +407,7 @@ test.describe('adaptive CRUD Form', () => {
       await page.evaluate(
         () =>
           matchMedia(
-            '(max-width: 1024px) and (pointer: coarse) and (hover: none)',
+            '(width < 768px) and (pointer: coarse), (height < 500px) and (pointer: coarse)',
           ).matches,
       ),
     ).toBe(true);
@@ -423,7 +428,7 @@ test.describe('adaptive CRUD Form', () => {
     await page.screenshot({
       path: test.info().outputPath('023-touch-validation.png'),
     });
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize({ width: 768, height: 800 });
     await expect(dialogForm.sheet).toBeVisible();
     expect(await form!.evaluate((node) => node.isConnected)).toBe(true);
     await expect(dialogForm.field('Title')).toHaveValue('');
@@ -468,7 +473,7 @@ test.describe('adaptive CRUD Form', () => {
     await expect(dialogForm.sheet).toHaveCount(0);
     await dialogForm.closeButton.click();
     await expect(dialogForm.root).toHaveCount(0);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1024, height: 499 });
     await index.create();
     await expect(dialogForm.sheet).toBeVisible();
     await dialogForm.openTab('Publication');

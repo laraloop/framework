@@ -128,9 +128,7 @@ test('explicit selection persists across pages and sort; global selection exclud
   await expect(
     indexPage.toolbar.getByText('26 selected', { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Sort by Title, sorted ascending' })
-    .click();
+  await page.getByRole('button', { name: 'Title' }).click();
   await expect(
     indexPage.toolbar.getByText('26 selected', { exact: true }),
   ).toBeVisible();

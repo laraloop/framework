@@ -49,7 +49,13 @@ final class ActionResolver
         $page = $input['origin']['page'] ?? null;
         $target = $input['target']['kind'] ?? null;
         if ($page === 'index') {
-            $rules += ['origin.query' => ['required', 'array'], 'origin.query.filters' => ['required', 'string'], 'origin.query.sort' => ['nullable', 'string'], 'origin.query.per_page' => ['sometimes', 'required'], 'origin.query.page' => ['required', 'integer', 'min:1']];
+            $rules += [
+                'origin.query' => ['required', 'array'],
+                'origin.query.filters' => ['required', 'string'],
+                'origin.query.sort' => ['nullable', 'string'],
+                'origin.query.per_page' => ['sometimes', 'required'],
+                'origin.query.page' => ['required', 'integer', 'min:1'],
+            ];
         }
         if ($target === 'record') {
             $rules['target.recordKey'] = ['required', 'string'];
@@ -84,10 +90,7 @@ final class ActionResolver
             $context = new FormContext('edit', $subject, $request, $panel, $config, $relation);
             $definitions = $config->resource->editForm($context)->getActions($context);
         }
-        foreach ($definitions as $definition) {
-            $definition->assertContext($relation);
-        }
-        $definitions = $relation === null ? $definitions : Action::forRelated($definitions, $relation);
+        $definitions = RelatedActionRules::definitions($definitions, $relation);
         $action = $definitions[(string) $request->route('action')] ?? null;
         abort_if($action === null || $action->isLink(), 404);
         $selection = null;

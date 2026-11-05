@@ -8,28 +8,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laraloop\Actions\ActionPresenter;
 use Laraloop\Actions\Data\ActionData;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
-use Laraloop\Forms\ResourceRelationships;
 use Laraloop\Notifications\Notification;
 use Laraloop\Panels\Panel;
 use Laraloop\Reading\ResourceReadContext;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Resources\ResourceConfiguration;
+use Laraloop\Resources\ResourceFormSaver;
 use Laraloop\Tables\Query\TableQuery;
 use Laraloop\Uploads\ResourceUploads;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Throwable;
 
 final class ResourceController
 {
-    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions, private readonly ResourceRecordData $records) {}
+    public function __construct(private readonly ResourcePageData $pages, private readonly ResourceAccess $access, private readonly ResourceContext $context, private readonly ActionPresenter $actions, private readonly ResourceRecordData $records, private readonly ResourceFormSaver $saver) {}
 
     /** @return array{Panel, ResourceConfiguration, RelationContext|null} */
     private function resolve(Request $request): array
@@ -197,42 +195,7 @@ final class ResourceController
             }
             $context = new FormContext($operation, $record, $request, $panel, $config, $relation);
             $form = $this->form($config, $context);
-            $input = $relation?->normalize($form, $context, $request->all()) ?? $request->all();
-            try {
-                $uploads = new ResourceUploads($form, $context);
-                $relationships = new ResourceRelationships($form, $context);
-                $validated = $form->validate($context, $relationships->normalize($uploads->normalize($input)));
-                try {
-                    $values = $uploads->store($validated);
-                } catch (Throwable $exception) {
-                    $uploads->discardNew();
-                    throw $exception;
-                }
-                $persist = function () use ($form, $context, $values, $config, $record, $relation, $uploads, $relationships, $validated): void {
-                    try {
-                        $form->fill($context, $values);
-                        $config->resource->beforeSave($context);
-                    } catch (Throwable $exception) {
-                        $uploads->discardNew();
-                        throw $exception;
-                    }
-                    $saved = $relation !== null ? $relation->save($record) : $record->save();
-                    if (! $saved) {
-                        $uploads->discardNew();
-                        throw new RuntimeException('Resource persistence was cancelled.');
-                    }
-                    $relationships->persist($validated);
-                };
-                if ($relationships->participates()) {
-                    $record->getConnection()->transaction($persist);
-                } else {
-                    $persist();
-                }
-            } catch (ValidationException $exception) {
-                throw $exception->errorBag('laraloopResource');
-            }
-            $config->resource->afterSave($context);
-            $uploads->prune();
+            $this->saver->save($form, $context, $request->all());
         } catch (Throwable $exception) {
             if ($json) {
                 // A failed JSON request must not leave its hook notifications for the next visit.

@@ -414,9 +414,7 @@ test('invalid criteria recover in Index and empty views offer only contextual co
     url.searchParams.set('filters', '{');
     await route.continue({ url: url.toString() });
   });
-  await page
-    .getByRole('button', { name: 'Sort by Title, sorted ascending' })
-    .click();
+  await page.getByRole('button', { name: 'Title' }).click();
   await expect(indexPage.emptyState).toBeVisible();
   await expect(indexPage.selectionSummary).toHaveCount(0);
   await page.unrouteAll({ behavior: 'wait' });

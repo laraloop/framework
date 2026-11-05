@@ -1,3 +1,4 @@
+import { useOverlayPresentation } from '../../layout/useOverlayPresentation';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useState } from 'react';
 import {
@@ -36,13 +37,8 @@ export function ResourceFormDialog(props: {
   const [processing, setProcessing] = useState(false);
   const id = useId();
   // Keep the chosen ancestor stable: resizing must not remount the Form draft.
-  const [isSheet] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia(
-        '(max-width: 1024px) and (pointer: coarse) and (hover: none)',
-      ).matches,
-  );
+  const adaptive = useOverlayPresentation();
+  const [isSheet] = useState(adaptive === 'bottom-sheet');
   const presentation =
     props.presentation === 'panel' ? 'panel' : isSheet ? 'sheet' : 'dialog';
   const content = loaded ? (

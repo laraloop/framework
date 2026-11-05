@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Laraloop\Forms\Fields\BelongsTo;
 use Laraloop\Forms\Fields\File;
 use Laraloop\Forms\Fields\Text;
@@ -20,6 +21,38 @@ use RuntimeException;
 
 class ResourceRelationshipPersistenceTest extends RelationFieldsTestCase
 {
+    public function test_transaction_depends_on_declared_relationships_even_when_the_value_is_omitted(): void
+    {
+        $post = $this->source();
+        $tag = $this->tag('kept');
+        $post->tags()->attach($tag);
+        foreach ([true, false] as $withRelationship) {
+            RelationFieldResource::$definition = Form::make()->schema([
+                Text::make('title'), ...($withRelationship ? [RelationFieldResource::tags()] : []),
+            ]);
+            $levels = [];
+            RelationFieldResource::$before = function ($context) use (&$levels) {
+                $levels[] = $context->record->getConnection()->transactionLevel();
+            };
+            RelationFieldResource::$after = function ($context) use (&$levels) {
+                $levels[] = $context->record->getConnection()->transactionLevel();
+            };
+            $this->patchJson('/relations/posts/'.$post->id, ['title' => 'Changed'])->assertOk();
+            $this->assertSame([$withRelationship ? 1 : 0, 0], $levels);
+            $this->assertSame(['kept'], $post->fresh()->tags->pluck('code')->all());
+        }
+    }
+
+    public function test_after_save_validation_error_keeps_its_default_bag_and_committed_data(): void
+    {
+        $post = $this->source();
+        RelationFieldResource::$after = fn () => throw ValidationException::withMessages(['followup' => 'After save failed']);
+        $this->patch('/relations/posts/'.$post->id, ['title' => 'Committed', 'tags' => []])
+            ->assertSessionHasErrors('followup', errorBag: 'default')
+            ->assertSessionDoesntHaveErrors('followup', errorBag: 'laraloopResource');
+        $this->assertSame('Committed', $post->fresh()->title);
+    }
+
     public function test_related_create_preserves_parent_and_uses_the_same_json_and_inertia_path(): void
     {
         $parent = $this->tag('parent');
@@ -90,7 +123,7 @@ class ResourceRelationshipPersistenceTest extends RelationFieldsTestCase
                 throw new RuntimeException('Second file failed');
             }
 
-return $disk;
+            return $disk;
         });
         $this->postJson('/relations/posts', ['title' => 'Failed', 'tags' => [], 'attachment' => $this->upload(), 'creation_note' => $this->upload()])->assertServerError();
         $this->assertSame([], $disk->allFiles());
@@ -184,6 +217,6 @@ return $disk;
         $this->assertSame('old.txt', $post->fresh()->attachment);
         Storage::disk('uploads')->assertExists('old.txt');
         $this->assertCount(1, Storage::disk('uploads')->files('new'));
-        $this->assertSame('Original',$post->fresh()->title);
+        $this->assertSame('Original', $post->fresh()->title);
     }
 }

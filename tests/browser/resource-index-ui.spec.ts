@@ -136,9 +136,7 @@ test('manual selection stays within the confirmed search across pages, sort and 
   await header.uncheck();
   await expect(indexPage.selectionSummary).toHaveText('2 selected');
   await indexPage.select('Action post 30');
-  await page
-    .getByRole('button', { name: 'Sort by Title, sorted ascending' })
-    .click();
+  await page.getByRole('button', { name: 'Title' }).click();
   await expect(indexPage.selectionSummary).toHaveText('3 selected');
   await indexPage.setPageSize(50);
   await expect(indexPage.rows).toHaveCount(31);
@@ -376,7 +374,7 @@ test('denial banners stay separate from the single-row toolbar and restored sear
       page.getByRole('tooltip', { name: 'Clear selection', exact: true }),
     ).toBeVisible();
     await page.screenshot({
-      path: `apps/playground/storage/app/selection-banner-${width}.png`,
+      path: test.info().outputPath(`selection-banner-${width}.png`),
       fullPage: true,
     });
     await indexPage.unselectAll.press('Enter');
@@ -394,7 +392,7 @@ test('denial banners stay separate from the single-row toolbar and restored sear
     await expect(toggle).toBeFocused();
     await expectSeparation();
     await page.screenshot({
-      path: `apps/playground/storage/app/selection-cleared-${width}.png`,
+      path: test.info().outputPath(`selection-cleared-${width}.png`),
       fullPage: true,
     });
   }

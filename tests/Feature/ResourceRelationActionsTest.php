@@ -62,6 +62,18 @@ class ResourceRelationActionsTest extends TestCase
         return BelongsTo::make($name)->resource(RelationResource::class, 'target')->titleAttribute('title')->rules(['required']);
     }
 
+    public function test_related_create_presentation_asks_only_the_contextual_decision(): void
+    {
+        $checks = [];
+        Gate::after(function ($user, $ability, $result, $arguments) use (&$checks): void {
+            if ($ability === 'create' && $arguments[0] === LookupComment::class) {
+                $checks[] = $ability;
+            }
+        });
+        $this->page($this->url())->assertOk();
+        $this->assertSame(['create'], $checks);
+    }
+
     public function test_create_locks_inverse_by_eloquent_keys_and_preserves_origin_without_saving_parent(): void
     {
         foreach (['', '?page=2&per_page=25&sort=-body'] as $defaults) {

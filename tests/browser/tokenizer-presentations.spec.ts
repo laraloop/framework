@@ -218,6 +218,21 @@ test.describe('touch', () => {
     const shell = new AppShell(page);
     await shell.mode('Light');
     await expect(shell.colorMode).toBeFocused();
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await formPage.addToken('Channels', 'Email');
+    await formPage.openTokenSheet('Channels');
+    await formPage.searchTokenSheet('Channels', 'Web');
+    await formPage
+      .tokenSheet('Channels')
+      .getByRole('checkbox', { name: 'Web', exact: true })
+      .check();
+    await formPage.discardTokenSheet('Channels');
+    await expect(formPage.tokenizer('Channels')).not.toContainText('Web');
+    await formPage.removeToken('Channels', 'Email');
+    await expect(formPage.tokenizer('Channels')).not.toContainText('Email');
     await formPage.addToken('Channels', 'Email');
     await shell.mode('Dark');
     await expect(shell.colorMode).toBeFocused();
@@ -225,21 +240,23 @@ test.describe('touch', () => {
     await expect(
       formPage
         .tokenizer('Keywords')
-        .getByRole('button', { name: 'Remove Touch token', exact: true }),
-    ).toBeVisible();
+        .getByRole('button', { name: 'Keywords', exact: true }),
+    ).toContainText('Touch token');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
     await formPage.title.fill('Touch Tokenizer');
+    await expect(formPage.title).toHaveValue('Touch Tokenizer');
     await formPage.save();
     await expect(page).toHaveURL(/presentation-posts\/\d+\/edit$/);
     await page.reload();
     await expect(
       formPage
         .tokenizer('Channels')
-        .getByRole('button', { name: 'Remove Email', exact: true }),
-    ).toBeVisible();
+        .getByRole('button', { name: 'Channels', exact: true }),
+    ).toContainText('Email');
+    expect(warnings).toEqual([]);
   });
 });

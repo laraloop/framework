@@ -84,6 +84,40 @@ export class ResourceTableControls {
     if ((await toggle.getAttribute('aria-pressed')) !== 'true')
       await this.toggleFilters();
   }
+  get searchSheet() {
+    return this.page.getByRole('dialog').filter({
+      has: this.page.getByRole('button', { name: 'Done', exact: true }),
+    });
+  }
+  async openSearchSheet() {
+    await this.showAdvanced();
+    await this.toolbar.getByRole('button', { name: /^Search / }).click();
+    await this.searchSheet.waitFor({ state: 'visible' });
+  }
+  async sheetFilter(label: string, value: string) {
+    const add = this.searchSheet.getByRole('button', {
+      name: 'Add filter',
+      exact: true,
+    });
+    if (await add.count()) await add.click();
+    await this.page
+      .getByRole('dialog')
+      .getByRole('button', { name: label, exact: true })
+      .click();
+    await this.page
+      .getByRole('dialog')
+      .getByRole('radio', { name: value, exact: true })
+      .check();
+    await this.page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Add filter', exact: true })
+      .click();
+  }
+  async confirmSearchSheet() {
+    await this.searchSheet
+      .getByRole('button', { name: 'Done', exact: true })
+      .click();
+  }
   async addFilter(label: string) {
     await this.showAdvanced();
     // unfocusedInline collapses the native input until it receives focus.
@@ -117,14 +151,21 @@ export class ResourceTableControls {
       .click();
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }
+  filterToken(label: string) {
+    // Astryx names the button with its value; its visible caption is the field/operator.
+    return this.page.getByRole('button').filter({
+      hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+    });
+  }
   async editFilter(label: string) {
     await this.showAdvanced();
-    await this.page.getByRole('button', { name: label, exact: true }).click();
+    await this.filterToken(label).click();
   }
   async removeFilter(label: string) {
     await this.showAdvanced();
-    await this.page
-      .getByRole('button', { name: `Remove ${label}`, exact: true })
+    await this.filterToken(label)
+      .locator('..')
+      .getByRole('button', { name: /^Remove / })
       .click();
   }
   criteria() {
@@ -143,6 +184,14 @@ export class ResourceTableControls {
   }
   async select(title: string, selected = true) {
     const checkbox = this.row(title).getByRole('checkbox');
+    await checkbox.waitFor({ state: 'visible' });
+    // Native search suggestions can overlap the first row after applying a filter.
+    if (
+      (await this.search.count()) &&
+      (await this.search.getAttribute('aria-expanded')) === 'true'
+    ) {
+      await this.search.press('Escape');
+    }
     await checkbox.setChecked(selected);
   }
   async rowAction(title: string, label: string) {
@@ -180,8 +229,6 @@ export class ResourceTableControls {
   }
 
   async sort(column: string) {
-    await this.page
-      .getByRole('button', { name: new RegExp(`^Sort by ${column}(,|$)`) })
-      .click();
+    await this.page.getByRole('button', { name: column, exact: true }).click();
   }
 }

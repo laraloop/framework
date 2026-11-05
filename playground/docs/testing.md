@@ -140,3 +140,13 @@ HasMany CRUD, BelongsToMany Attach/Detach and HasMany Associate/Dissociate journ
 qualify the shared Related changes. Restore PlaygroundDemoSeeder, preview 8011 and the
 identified Operations worker after tests, using the identity checks above. No manual
 migration or reset is part of this scenario.
+
+### Core consolidation and adaptive controls (046)
+
+The existing Table, Form, upload and relation seeders qualify the refactoring; no new
+Panel or migration is needed. With Astryx 0.7.8, `resource-ui-integration.spec.ts` checks
+cumulative PowerSearch Done/Cancel and the public compact-touch boundary. Tokenizer
+journeys use native sheets, wait for focus return after dismissal, and retain the desktop
+popover path. Form Dialog tests preserve one draft during resize and reevaluate on reopening.
+Table/Related/selection screenshot evidence goes to `test.info().outputPath()`; it must not
+replace files in manual storage. Restore the integrated demo and worker as above.

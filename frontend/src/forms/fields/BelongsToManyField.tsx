@@ -1,3 +1,4 @@
+import { useOverlayPresentation } from '../../layout/useOverlayPresentation';
 import { useMemo, useState } from 'react';
 import { Tokenizer, TypeaheadItem } from '@astryxdesign/core';
 import type {
@@ -15,6 +16,7 @@ export function BelongsToManyField({
   error,
   disabled,
 }: FieldRendererProps<string[], BelongsToManyProps>) {
+  const isSheet = useOverlayPresentation() === 'bottom-sheet';
   const source = useRelationOptions(field.props.optionsUrl);
   const [choices, setChoices] = useState<RelationOption[]>([]);
   const selected = useMemo(
@@ -30,7 +32,7 @@ export function BelongsToManyField({
       minQueryLength={field.props.minQueryLength}
       debounceMs={field.props.debounceMs}
       maxMenuItems={field.props.maxMenuItems}
-      hasEntriesOnFocus={field.props.hasEntriesOnFocus}
+      hasEntriesOnFocus={isSheet ? undefined : field.props.hasEntriesOnFocus}
       searchSource={source}
       value={selected}
       onChange={(items) => {
@@ -41,12 +43,16 @@ export function BelongsToManyField({
         ]);
         onChange(items.map((item) => item.id));
       }}
-      renderItem={(item) => (
-        <TypeaheadItem
-          item={item}
-          description={item.auxiliaryData?.description}
-        />
-      )}
+      renderItem={
+        isSheet
+          ? undefined
+          : (item) => (
+              <TypeaheadItem
+                item={item}
+                description={item.auxiliaryData?.description}
+              />
+            )
+      }
       hasCreate={false}
       isDisabled={disabled || field.props.isDisabled}
       status={error ? { type: 'error', message: error } : undefined}

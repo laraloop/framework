@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Laraloop\Forms;
+namespace Laraloop\Relations;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,11 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo as EloquentBelongsTo;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Laraloop\Forms\Fields\BelongsTo;
+use Laraloop\Forms\FormContext;
 use Laraloop\Http\ResourceAccess;
 use Laraloop\Panels\PanelRegistry;
 use Laraloop\Resources\ResourceConfiguration;
 
-/** Request-local composition of the native relation and registered Resource query. */
+/** @internal Request-local composition of the native relation and registered Resource query. */
 final class BelongsToQuery
 {
     /** @var EloquentBelongsTo<Model, Model> */

@@ -11,7 +11,8 @@ import {
 } from '@astryxdesign/core';
 import { Link, usePage } from '@inertiajs/react';
 import { ResourceLayout } from '../../layout/ResourceLayout';
-import { FormSchema, FormTabs } from '../../forms/FormSchema';
+import { FormSchema } from '../../forms/FormSchema';
+import { FormTabs } from '../../forms/FormTabs';
 import { ResourceRecordHeading } from '../../layout/ResourceRecordLayout/ResourceRecordHeading';
 import { useActions } from '../../actions/useActions';
 import type { FormData, FieldValue } from '../../forms/types';

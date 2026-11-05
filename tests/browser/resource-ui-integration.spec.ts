@@ -226,9 +226,7 @@ test('single and boolean quick filters share advanced criteria, search drafts an
   await index.simpleSearch.press('Enter');
   await expect(index.rows).toHaveCount(1);
   await index.toggleFilters();
-  await expect(
-    page.getByRole('button', { name: 'Status: is', exact: true }),
-  ).toBeVisible();
+  await expect(index.filterToken('Status: is')).toBeVisible();
   await index.toggleFilters();
   await index.select('Foundation post 03');
   await expect(index.simpleSearch).toHaveCount(0);
@@ -619,7 +617,7 @@ for (const scenario of [
       viewport: { width: scenario.width, height: scenario.height },
       hasTouch: scenario.touch,
     });
-    test('preserves selection and returns focus after dismissal', async ({
+    test('preserves selection and uses the same native boundary for table overlays', async ({
       page,
     }) => {
       const index = new ResourceIndexPage(page, posts);
@@ -642,6 +640,87 @@ for (const scenario of [
       await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await expect(index.selectionSummary).toHaveText('1 selected');
+      await index.clearSelection();
+      const view = new TableViewOptions(page);
+      await view.open();
+      await expect(
+        page.getByRole('dialog').locator('.astryx-bottom-sheet'),
+      ).toHaveCount(scenario.sheet ? 1 : 0);
+      await view.close();
+      // AppShell hides quick filters on compact layouts, regardless of input type.
+      if (scenario.width < 768) {
+        await page
+          .getByRole('button', { name: 'Show filters', exact: true })
+          .click();
+        await expect(
+          page.getByRole('dialog', { name: 'Filters', exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('dialog').locator('.astryx-bottom-sheet'),
+        ).toHaveCount(scenario.sheet ? 1 : 0);
+        await page.keyboard.press('Escape');
+      }
     });
   });
 }
+
+test.describe('native PowerSearch draft', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('Done commits all edits in one visit and Cancel preserves committed criteria', async ({
+    page,
+  }) => {
+    const index = new ResourceIndexPage(page);
+    await index.goto();
+    const visits: string[] = [];
+    await page.exposeFunction('recordTableVisit', (url: string) =>
+      visits.push(url),
+    );
+    await page.evaluate(() => {
+      document.addEventListener('inertia:before', (event) => {
+        const visit = (event as CustomEvent<{ visit: { url: URL } }>).detail
+          .visit;
+        (
+          window as unknown as { recordTableVisit: (url: string) => void }
+        ).recordTableVisit(visit.url.href);
+      });
+    });
+    await index.openSearchSheet();
+    await index.sheetFilter('Status', 'Draft');
+    await index.sheetFilter('Featured', 'No');
+    expect(visits).toEqual([]);
+    await index.confirmSearchSheet();
+    await expect
+      .poll(() => index.criteria())
+      .toEqual([
+        {
+          field: 'status',
+          operator: 'is',
+          value: { type: 'enum', value: 'draft' },
+        },
+        {
+          field: 'is_featured',
+          operator: 'is',
+          value: { type: 'enum', value: '0' },
+        },
+      ]);
+    expect(visits).toHaveLength(1);
+    await expect(index.row('Foundation post 03')).toBeVisible();
+    await expect(index.row('Foundation post 02')).toHaveCount(0);
+    const committed = page.url();
+    await index.openSearchSheet();
+    await index.searchSheet
+      .getByRole('button', { name: 'Status is Draft', exact: true })
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('radio', { name: 'Published', exact: true })
+      .check();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    await index.confirmSearchSheet();
+    expect(page.url()).toBe(committed);
+    expect(visits).toHaveLength(1);
+  });
+});

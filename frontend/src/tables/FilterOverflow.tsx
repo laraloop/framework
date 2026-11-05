@@ -11,13 +11,14 @@ import {
 export function FilterOverflow({
   items,
   total,
-  isMobile,
+  presentation,
 }: {
   items: { index: number; child: ReactNode }[];
   total: number;
-  isMobile: boolean;
+  presentation: 'popover' | 'bottom-sheet';
 }) {
   const t = useTranslator();
+  const isSheet = presentation === 'bottom-sheet';
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const all = items.length === total;
@@ -30,7 +31,7 @@ export function FilterOverflow({
       isIconOnly={all}
       variant="ghost"
       size="sm"
-      onClick={isMobile ? () => setOpen(true) : undefined}
+      onClick={isSheet ? () => setOpen(true) : undefined}
     />
   );
   const content = (
@@ -40,7 +41,7 @@ export function FilterOverflow({
       ))}
     </VStack>
   );
-  return isMobile ? (
+  return isSheet ? (
     <>
       {button}
       <BottomSheet

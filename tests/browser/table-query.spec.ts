@@ -18,9 +18,12 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect(indexPage.search).toBeFocused();
   await indexPage.next();
   await expect(await indexPage.column('Title')).toHaveText(['Atlas post 26']);
+  await expect(
+    page.getByRole('columnheader', { name: 'Title', exact: true }),
+  ).toHaveAttribute('aria-sort', 'ascending');
   await page
     .getByRole('button', {
-      name: 'Sort by Title, sorted ascending',
+      name: 'Title',
       exact: true,
     })
     .click();
@@ -32,9 +35,12 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Atlas post 26',
   );
+  await expect(
+    page.getByRole('columnheader', { name: 'Title', exact: true }),
+  ).toHaveAttribute('aria-sort', 'descending');
   await page
     .getByRole('button', {
-      name: 'Sort by Title, sorted descending',
+      name: 'Title',
       exact: true,
     })
     .click();
@@ -65,9 +71,7 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   expect(indexPage.criteria()[1].value.value).toEqual(['draft', 'published']);
   await page.reload();
   await indexPage.showAdvanced();
-  await expect(
-    page.getByRole('button', { name: 'Status: is one of', exact: true }),
-  ).toBeVisible();
+  await expect(indexPage.filterToken('Status: is one of')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(publishedURL);
   await expect(indexPage.rows).toHaveCount(18);
@@ -226,16 +230,16 @@ test('segmented custom filter keeps native confirmation, summary and mobile keyb
   ).toBeChecked();
   await extended.apply.click();
   await expect(extended.rows).toHaveCount(18);
-  await expect(
-    page.getByRole('button', { name: 'Status: is', exact: true }).locator('..'),
-  ).toContainText('Published');
+  await expect(extended.filterToken('Status: is').locator('..')).toContainText(
+    'Published',
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
   await page.screenshot({
-    path: 'apps/playground/storage/app/table-query-mobile.png',
+    path: test.info().outputPath('table-query-mobile.png'),
     fullPage: true,
   });
   await extended.removeFilter('Status: is');
@@ -299,7 +303,8 @@ test('custom quick filter shares PowerSearch criteria and clears only its field 
   await expect.poll(() => extended.criteria()).toEqual([featured]);
   await expect(extended.segmentedOption('Draft')).not.toBeChecked();
   await expect(extended.quickFilter('Featured')).toHaveText('No');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  // A narrow mouse viewport retains the native popover.
+  await extended.quickFilter('Featured').press('Escape');
   await expect(trigger).toBeFocused();
   await expect(extended.rows).toHaveCount(14);
 });

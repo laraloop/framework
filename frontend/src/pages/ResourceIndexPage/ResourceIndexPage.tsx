@@ -1,6 +1,6 @@
-import { VStack } from '@astryxdesign/core';
+import { useResourceTableController } from '../../tables/useResourceTableController';
+import { ResourceTableEmptyState } from '../../tables/ResourceTableEmptyState';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { useState } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { ResourcePagination } from '../../tables/ResourcePagination';
 import { ActionButton } from '../../actions/ActionButton';
@@ -8,18 +8,11 @@ import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
 import { Feedback } from '../../notifications/Feedback';
 import { ResourceTableRegion } from '../../tables/ResourceTable/ResourceTableRegion';
-import { useTableQuery } from '../../tables/useTableQuery';
-import { selectionActive, normalizeSelection } from '../../actions/selection';
-import { useTableSelection } from '../../tables/useTableSelection';
+import { selectionActive } from '../../actions/selection';
 import { TableToolbar } from '../../tables/TableToolbar';
 import { BulkActionsToolbar } from '../../tables/BulkActionsToolbar';
 import { TableViewOptions } from '../../tables/TableViewOptions';
-import { hasRowActions } from '../../tables/columnIdentity';
-import { useTableView } from '../../tables/useTableView';
-import { Button, EmptyState } from '@astryxdesign/core';
 import { HeaderActions } from '../../actions/HeaderActions';
-import { useActions } from '../../actions/useActions';
-import type { ActionOrigin, BulkSelection } from '../../actions/types';
 import { ResourceLayout } from '../../layout/ResourceLayout';
 import { ResourceTable } from '../../tables/ResourceTable/ResourceTable';
 import { TableFilters } from '../../tables/TableFilters';
@@ -39,107 +32,41 @@ export function ResourceIndexPage(page: Props) {
 function IndexInstance(page: Props) {
   const t = useTranslator();
   const { isMobile: compact } = useAppShellMobile();
-  const [advanced, setAdvanced] = useState(false);
   const primary = page.actions.header.find((action) => action.primary);
   const standalone = page.actions.header.filter((action) => !action.primary);
-  const view = useTableView(
-    page.table?.columns ?? [],
-    hasRowActions(page.table?.rows ?? []),
-  );
-  const { selection, setSelection } = useTableSelection({
-    contextKey: [page.panel.key, page.resource.key],
-    query: page.tableQuery,
-  });
-  const origin: ActionOrigin = {
-    page: 'index',
-    query: {
-      filters: JSON.stringify(page.tableQuery.filters),
-      sort: page.tableQuery.requestedSort,
-      ...(page.tableQuery.requestedPerPage !== null
-        ? { per_page: page.tableQuery.requestedPerPage }
-        : {}),
-      page: page.table?.pagination.page ?? 1,
-    },
-  };
-  const originUrl =
-    page.links.index +
-    '?' +
-    new URLSearchParams({
-      filters: origin.query.filters,
-      page: String(origin.query.page),
-      ...(origin.query.per_page !== undefined
-        ? { per_page: String(origin.query.per_page) }
-        : {}),
-      ...(origin.query.sort ? { sort: origin.query.sort } : {}),
-    });
-  const actions = useActions({
-    origin,
+  const {
+    advanced,
+    setAdvanced,
+    view,
     selection,
-    onSuccess: () => setSelection({ mode: 'ids', ids: [] }),
+    setSelection,
+    actions,
+    query,
+    busy,
+    changeSelection,
+    originUrl,
+  } = useResourceTableController({
+    contextKey: [page.panel.key, page.resource.key],
+    listUrl: page.links.index,
+
+    table: page.table,
+    tableQuery: page.tableQuery,
   });
-  const query = useTableQuery({
-    query: page.tableQuery,
-    url: page.links.index,
-    blocked: actions.processing,
-  });
-  const busy = query.navigating || actions.processing;
-  const changeSelection = (value: BulkSelection) => {
-    if (busy) return;
-    setSelection(
-      page.table
-        ? normalizeSelection(
-            value,
-            page.table.rows,
-            page.table.pagination.total,
-          )
-        : value,
-    );
-  };
-  const hasFilters = page.tableQuery.filters.length > 0;
-  const noResults = hasFilters || (page.table?.pagination.total ?? 0) > 0;
-  const listErrors = page.tableQuery.errors
-    .filter((error) => error.source !== 'filters')
-    .map((error) => error.message)
-    .join(' ');
   const emptyState = (
-    <VStack padding={4}>
-      <EmptyState
-        title={
-          !page.table
-            ? t('@laraloop.table.invalid_criteria')
-            : noResults
-              ? t('@laraloop.table.no_results')
-              : t('@laraloop.table.empty')
-        }
-        description={
-          !page.table
-            ? listErrors || t('@laraloop.table.invalid_criteria_description')
-            : noResults
-              ? t('@laraloop.table.no_results_description')
-              : t('@laraloop.table.empty_description')
-        }
-        actions={
-          !page.table ? (
-            <Button
-              label={t('@laraloop.table.reset_criteria')}
-              isDisabled={busy}
-              onClick={() => {
-                setSelection({ mode: 'ids', ids: [] });
-                query.visit({ reset: true });
-              }}
-            />
-          ) : hasFilters &&
-            selection.mode === 'ids' &&
-            selection.ids.length === 0 ? (
-            <Button
-              label={t('@laraloop.table.clear_filters')}
-              isDisabled={busy}
-              onClick={() => query.visit({ filters: [] })}
-            />
-          ) : undefined
-        }
-      />
-    </VStack>
+    <ResourceTableEmptyState
+      table={page.table}
+      tableQuery={page.tableQuery}
+      selection={selection}
+      busy={busy}
+      emptyTitle={t('@laraloop.table.empty')}
+      emptyDescription={t('@laraloop.table.empty_description')}
+      invalidDescription={t('@laraloop.table.invalid_criteria_description')}
+      onReset={() => {
+        setSelection({ mode: 'ids', ids: [] });
+        query.visit({ reset: true });
+      }}
+      onClearFilters={() => query.visit({ filters: [] })}
+    />
   );
   return (
     <>

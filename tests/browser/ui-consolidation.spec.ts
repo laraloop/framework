@@ -261,7 +261,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   ).toHaveCount(0);
   await page
     .getByRole('button', {
-      name: 'Sort by Title, sorted ascending',
+      name: 'Title',
       exact: true,
     })
     .click();
@@ -511,7 +511,7 @@ test('row action placement stays consistent with mixed, labelled and icon-only c
         response.url().includes('/admin/posts?') &&
         response.request().headers()['x-inertia'] === 'true',
     );
-    await page.getByRole('button', { name: /^Sort by Title/ }).click();
+    await page.getByRole('button', { name: 'Title', exact: true }).click();
     await updated;
     const row = indexPage.rows.first();
     const cell = row.getByRole('cell').last();

@@ -7,7 +7,6 @@ namespace Laraloop\Actions;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -21,20 +20,14 @@ class Action
      * @return array<string, Action> */
     public static function definitions(array $definitions, string $group, ?Model $model = null): array
     {
-        $target = match ($group) {
-            'Table.standaloneActions', 'HasOne.createAction' => 'standalone',
-            'Table.bulkActions' => 'bulk',
-            'Table.rowActions', 'Detail.actions', 'Form.actions' => 'record',
-            default => throw new InvalidArgumentException('Unknown action group: '.$group),
-        };
-        $allowsPrimary = in_array($group, ['Table.standaloneActions', 'HasOne.createAction', 'Detail.actions', 'Form.actions'], true);
+        $group = ActionGroup::resolve($group);
         $actions = [];
         $primary = null;
         foreach ($definitions as $definition) {
             $action = clone $definition;
-            $action->target = $target;
-            $action->group = $group;
-            $action->validate($allowsPrimary);
+            $action->target = $group->target();
+            $action->group = $group->value;
+            $action->validate($group->allowsPrimary());
             if ($model !== null) {
                 $action->validateModel($model);
             }
@@ -58,28 +51,13 @@ class Action
      * @return array<string, Action> */
     public static function forRelated(array $actions, ?RelationContext $relation = null): array
     {
-        if ($relation?->isManyToMany()) {
-            return array_filter($actions, fn (Action $action) => $action instanceof AttachAction || $action instanceof DetachAction || $action instanceof ViewAction);
-        }
-
-        return array_filter($actions, fn (Action $action) => $action instanceof AssociateAction || $action->navigation !== null || (! $action->isLink() && in_array($action->target, ['record', 'bulk'], true)));
+        return RelatedActionRules::filter($actions, $relation);
     }
 
     /** @internal Relational presets cannot be used outside their supported context. */
     public function assertContext(?RelationContext $relation): void
     {
-        if ($relation?->isHasOne() && ! (
-            ($this instanceof CreateAction && $this->group === 'HasOne.createAction')
-            || ($this instanceof EditAction && in_array($this->group, ['Detail.actions', 'Form.actions'], true))
-        )) {
-            $this->invalid('HasOne supports only its Create action and Detail/Form Edit navigation.');
-        }
-        if (($this instanceof AttachAction || $this instanceof DetachAction) && ! $relation?->isManyToMany()) {
-            $this->invalid('Attach/Detach require a BelongsToMany Related context.');
-        }
-        if (($this instanceof AssociateAction || $this instanceof DissociateAction) && ! ($relation?->relationship instanceof HasMany)) {
-            $this->invalid('Associate/Dissociate require a HasMany Related context.');
-        }
+        RelatedActionRules::assertContext($this, $relation);
     }
 
     private bool $queued = false;
@@ -364,6 +342,15 @@ class Action
 
     private function validate(bool $allowsPrimary): void
     {
+        $this->validateRelationalPreset();
+        $this->validateQueue();
+        $this->validateDestination();
+        $this->validateParametersAndAuthorization();
+        $this->validatePresentation($allowsPrimary);
+    }
+
+    private function validateRelationalPreset(): void
+    {
         if ($this->group === 'HasOne.createAction' && ! $this instanceof CreateAction) {
             $this->invalid('HasOne.createAction requires CreateAction.');
         }
@@ -373,13 +360,20 @@ class Action
                 $this->invalid('Unsupported relational action configuration.');
             }
         }
+    }
+
+    private function validateQueue(): void
+    {
         if ($this->queued && ($this->isLink() || $this->presentation !== 'page')) {
             $this->invalid('Only commands may be queued.');
         }
         if ($this->queued && $this->target === 'bulk' && ($this->form instanceof Closure || $this->values instanceof Closure)) {
             $this->invalid('Queued bulk forms and initial values must be static.');
         }
+    }
 
+    private function validateDestination(): void
+    {
         if ($this->presentation !== 'page' && ! (($this->navigation === 'create' && $this->group === 'Table.standaloneActions') || (in_array($this->navigation, ['edit', 'show'], true) && $this->group === 'Table.rowActions'))) {
             $this->invalid('dialog()/panel() requires Table Create standalone or View/Edit row actions.');
         }
@@ -417,6 +411,10 @@ class Action
                 $this->invalid('Navigation cannot require confirmation.');
             }
         }
+    }
+
+    private function validateParametersAndAuthorization(): void
+    {
         if ($this->target !== 'record' && ($this->label instanceof Closure || $this->icon instanceof Closure || $this->ability instanceof Closure)) {
             $this->invalid('Dynamic label, icon and ability require a record action.');
         }
@@ -432,6 +430,10 @@ class Action
         if (is_string($this->ability) && trim($this->ability) === '') {
             $this->invalid('The authorization ability cannot be empty.');
         }
+    }
+
+    private function validatePresentation(bool $allowsPrimary): void
+    {
         if ($this->placement !== null) {
             foreach ($this->placement as $position) {
                 if (! in_array($position, ['inline', 'menu'], true)) {
@@ -584,7 +586,16 @@ class Action
     /** @return array{key:string, label:string, icon:?string, iconOnly:bool, primary:bool, destructive:bool, target:string, placement:array{desktop:string, mobile:string}} */
     public function presentation(?Model $record = null): array
     {
-        return ['key' => $this->name, 'label' => $this->labelText($record), 'icon' => $this->iconName($record), 'iconOnly' => $this->iconOnly, 'primary' => $this->primary, 'destructive' => $this->destructive, 'target' => $this->target, 'placement' => $this->resolvedPlacement()];
+        return [
+            'key' => $this->name,
+            'label' => $this->labelText($record),
+            'icon' => $this->iconName($record),
+            'iconOnly' => $this->iconOnly,
+            'primary' => $this->primary,
+            'destructive' => $this->destructive,
+            'target' => $this->target,
+            'placement' => $this->resolvedPlacement(),
+        ];
     }
 
     /** @return array{desktop:string, mobile:string} */

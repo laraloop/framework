@@ -9,9 +9,7 @@ export class ResourceIndexPage extends ResourceTableControls {
     super(page);
   }
   get emptyState() {
-    return this.page
-      .getByRole('status')
-      .filter({ has: this.page.getByRole('heading') });
+    return this.page.locator('.astryx-empty-state');
   }
   async resetCriteria() {
     await this.emptyState

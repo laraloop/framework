@@ -2,25 +2,53 @@ import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
   tokenizer(label: string) {
-    return this.page.getByRole('group', { name: label, exact: true });
+    return this.surface.locator('.astryx-field').filter({
+      has: this.page.getByText(label, { exact: true }),
+    });
   }
   async addToken(label: string, query: string, option = query) {
     const input = this.tokenizer(label).getByRole('combobox', {
       name: label,
       exact: true,
     });
-    await input.click();
-    await input.fill(query);
-    await this.page.getByRole('option', { name: option, exact: true }).click();
+    if (await input.count()) {
+      await input.click();
+      await input.fill(query);
+      await this.page
+        .getByRole('option', { name: option, exact: true })
+        .click();
+    } else {
+      await this.openTokenSheet(label);
+      await this.searchTokenSheet(label, query);
+      const sheet = this.tokenSheet(label);
+      if (option.startsWith('Create '))
+        await sheet
+          .getByRole('button', { name: `Add ${query}`, exact: true })
+          .click();
+      else
+        await sheet
+          .getByRole('checkbox', { name: option, exact: true })
+          .check();
+      await this.saveTokenSheet(label);
+    }
   }
   async addRelatedToken(label: string, query: string, option = query) {
     const input = this.tokenizer(label).getByRole('combobox', {
       name: label,
       exact: true,
     });
-    await input.click();
-    await input.fill(query);
-    await this.chooseRelation(option);
+    if (await input.count()) {
+      await input.click();
+      await input.fill(query);
+      await this.chooseRelation(option);
+    } else {
+      await this.openTokenSheet(label);
+      await this.searchTokenSheet(label, query);
+      await this.tokenSheet(label)
+        .getByRole('checkbox', { name: option, exact: true })
+        .check();
+      await this.saveTokenSheet(label);
+    }
   }
   async clearTokens(label: string) {
     const remove = this.tokenizer(label).getByRole('button', {
@@ -28,7 +56,54 @@ export class ResourceFormPage {
     });
     while (await remove.count()) await remove.first().click();
   }
+  tokenSheet(label: string) {
+    return this.page.getByRole('dialog', { name: label, exact: true });
+  }
+  async openTokenSheet(label: string) {
+    await this.tokenizer(label)
+      .getByRole('button', { name: label, exact: true })
+      .click();
+    await expect(this.tokenSheet(label)).toBeVisible();
+  }
+  async searchTokenSheet(label: string, query: string) {
+    await this.tokenSheet(label)
+      .getByRole('textbox', { name: `Search ${label}`, exact: true })
+      .fill(query);
+  }
+  async saveTokenSheet(label: string) {
+    await this.tokenSheet(label)
+      .getByRole('button', { name: 'Save', exact: true })
+      .click();
+    await expect(this.tokenSheet(label)).toBeHidden();
+    await expect(
+      this.tokenizer(label).getByRole('button', { name: label, exact: true }),
+    ).toBeFocused();
+  }
+  async discardTokenSheet(label: string) {
+    await this.page.keyboard.press('Escape');
+    await this.page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Discard changes', exact: true })
+      .click();
+    await expect(this.tokenSheet(label)).toBeHidden();
+    await expect(
+      this.tokenizer(label).getByRole('button', { name: label, exact: true }),
+    ).toBeFocused();
+  }
   async removeToken(label: string, token: string) {
+    if (
+      await this.tokenizer(label)
+        .getByRole('button', { name: label, exact: true })
+        .count()
+    ) {
+      await this.openTokenSheet(label);
+      await this.searchTokenSheet(label, token);
+      await this.tokenSheet(label)
+        .getByRole('checkbox', { name: token, exact: true })
+        .uncheck();
+      await this.saveTokenSheet(label);
+      return;
+    }
     await this.tokenizer(label)
       .getByRole('button', { name: `Remove ${token}`, exact: true })
       .click();
@@ -110,7 +185,7 @@ export class ResourceFormPage {
     await this.tab(label).click();
   }
   get surface() {
-    return this.page.locator('form');
+    return this.page.locator('form[novalidate][id]');
   }
   get cards() {
     return this.surface.locator('.astryx-card');

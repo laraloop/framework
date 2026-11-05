@@ -4,18 +4,15 @@ import {
   FormLayout,
   Grid,
   Heading,
-  StatusDot,
-  Tab,
-  TabList,
   Text,
   VStack,
 } from '@astryxdesign/core';
 import { FormFields } from './FormFields';
-import { firstFormError, formGroups } from './formStructure';
+import { formGroups } from './formStructure';
 import type { useFormLayout } from './useFormLayout';
 import type { FieldValue, FormNode } from './types';
 
-type Props = {
+export type FormSchemaProps = {
   schema: FormNode[];
   values: Record<string, FieldValue>;
   errors: Record<string, string>;
@@ -29,10 +26,10 @@ type Position = {
   path: string;
   level: 2 | 3 | 4 | 5 | 6;
 };
-export function FormSchema(props: Props) {
+export function FormSchema(props: FormSchemaProps) {
   return <FormNodes {...props} path="form" level={2} />;
 }
-function FormNodes({ schema, path, ...props }: Props & Position) {
+function FormNodes({ schema, path, ...props }: FormSchemaProps & Position) {
   return (
     <VStack gap={4}>
       {formGroups(schema, path).map(({ node, path: location }) => (
@@ -46,7 +43,7 @@ function FormNodeView({
   path,
   level,
   ...props
-}: Omit<Props, 'schema'> & Position & { node: FormNode }) {
+}: Omit<FormSchemaProps, 'schema'> & Position & { node: FormNode }) {
   if (node.kind === 'field') return <FormFields fields={[node]} {...props} />;
   if (node.kind === 'form-layout') {
     const content = (
@@ -128,47 +125,5 @@ function FormNodeView({
         );
       })}
     </VStack>
-  );
-}
-
-export function FormTabs(props: Props) {
-  const index = props.schema.findIndex((node) => node.kind === 'tabs');
-  const node = props.schema[index];
-  if (!node || node.kind !== 'tabs') return null;
-  const path = `form.${index}`;
-  const selected = props.layout.selectedTab(path, node.schema);
-  return (
-    <TabList
-      role="tablist"
-      aria-label={props.tabsLabel}
-      value={selected ?? ''}
-      onChange={(key) => props.layout.selectTab(path, key)}
-    >
-      {node.schema.map((tab, index) => {
-        const hasError = !!firstFormError(tab.schema, props.errors);
-        const id = `${props.layout.id}-${path}-${index}`;
-        return (
-          <Tab
-            key={tab.key}
-            id={`${id}-tab`}
-            value={tab.key}
-            panelId={`${id}-panel`}
-            label={tab.label}
-            aria-label={
-              hasError ? `${tab.label}: ${props.errorLabel}` : tab.label
-            }
-            endContent={
-              hasError ? (
-                <StatusDot
-                  variant="error"
-                  label={props.errorLabel}
-                  tooltip={props.errorLabel}
-                />
-              ) : undefined
-            }
-          />
-        );
-      })}
-    </TabList>
   );
 }

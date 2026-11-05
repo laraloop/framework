@@ -913,7 +913,7 @@ FormLayout::make()->schema([
 `description(string)` and `labelTooltip(string)` are separate optional Field metadata. Explicit
 configuration overrides extension defaults, including an explicit empty string. Custom renderers
 forward them to their compatible native controls; the value/change/error contract stays unchanged.
-Text, Select and Date support both; Checkbox supports description only in the selected Astryx 0.7.5.
+Text, Select and Date support both; Checkbox supports description only in the selected Astryx release.
 A description is never converted into a tooltip by the selected layout.
 
 Grid accepts a positive fixed column count or `['minWidth' => 220, 'max' => 3, 'repeat' => 'fit']`.
@@ -1059,8 +1059,9 @@ write (for example an `afterSave` exception), so there is no automatic retry. Ca
 close without saving; closing during submission is blocked and duplicate submissions are ignored.
 The Dialog uses native Astryx sizing and scrolling, with an internal 800px desktop width.
 Its native DialogHeader displays the operation and loaded record subtitle; tabs remain
-in the Layout header, and footer commands align to the end. At opening, a viewport at most
-1024px wide with a coarse pointer and no hover uses a tall BottomSheet. A narrow mouse
+in the Layout header, and footer commands align to the end. At opening, Astryx’s public
+compact-touch rule selects a tall BottomSheet: a coarse pointer with width below 768px
+or height below 500px. A narrow mouse
 viewport still uses Dialog. Resizing keeps the chosen surface and the same Form draft/errors;
 closing and reopening reevaluates the media condition. Submission prevents dismissal.
 This adaptation does not apply to Action parameters, confirmations or read-only Detail.
@@ -2402,3 +2403,13 @@ must enforce uniqueness of the foreign key in its database for concurrent reques
 Only ordinary, same-connection HasOne targets without SoftDeletes are supported. No
 replacement, deletion, association, custom commands, Table/bulk, overlay, one-of-many,
 through or polymorphic relations are enabled by this declaration.
+
+### Adaptive controls
+
+The compiled package uses Astryx Core, Neutral and CLI 0.7.8. PowerSearch and Tokenizer
+use their native touch sheets; mouse input keeps the popover even in a narrow viewport.
+PowerSearch Done commits the full native draft in one list visit; Cancel keeps the
+committed criteria. Tokenizer Save confirms its selection, while dismissal uses the
+native discard flow. Relational options retain descriptions in the popover and show
+labels in the sheet. More filters and View Options follow the same public compact-touch
+rule as the CRUD Form. AppShell layout and explicit presentation settings stay separate.

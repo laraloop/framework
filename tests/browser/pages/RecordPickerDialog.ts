@@ -61,7 +61,7 @@ export class RecordPickerDialog {
       r.url().includes('/candidates?'),
     );
     await this.surface
-      .getByRole('button', { name: new RegExp(`^Sort by ${this.sortColumn}`) })
+      .getByRole('button', { name: this.sortColumn, exact: true })
       .click();
     await response;
   }

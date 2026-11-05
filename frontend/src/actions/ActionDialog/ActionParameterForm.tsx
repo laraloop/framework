@@ -11,7 +11,8 @@ import {
 } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 import { useForm } from '@inertiajs/react';
-import { FormSchema, FormTabs } from '../../forms/FormSchema';
+import { FormSchema } from '../../forms/FormSchema';
+import { FormTabs } from '../../forms/FormTabs';
 import { useFormLayout } from '../../forms/useFormLayout';
 import type { FieldValue } from '../../forms/types';
 import type { ActiveAction, ActionFormData } from '../types';

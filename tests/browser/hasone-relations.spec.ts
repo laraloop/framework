@@ -48,9 +48,13 @@ test('Empty Profile Create fixes Author, keeps invalid values, and returns witho
   ).toBeVisible();
   await page.getByRole('link', { name: 'Create', exact: true }).click();
   await expect(formPage.relationInput('Author')).toBeDisabled();
+  // Astryx renders a disabled, non-editable token as text, without a button.
+  await expect(
+    page.locator('.astryx-token').filter({ hasText: 'Morgan Empty Profile' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Morgan Empty Profile', exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await page
     .getByRole('textbox', { name: 'Biography', exact: true })
     .fill('Kept after validation');

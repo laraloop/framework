@@ -1,3 +1,4 @@
+import { useOverlayPresentation } from '../layout/useOverlayPresentation';
 import { TableSearchInput } from './TableSearchInput';
 import { QuickFilter } from '../filters/QuickFilter';
 import { useTranslator } from '@astryxdesign/core/i18n';
@@ -44,6 +45,7 @@ export function TableFilters({
 }) {
   const t = useTranslator();
   const runtime = useRuntime();
+  const presentation = useOverlayPresentation();
   const { isMobile } = useAppShellMobile();
   const config = useMemo(
     () => resolveConfig(query.config, runtime),
@@ -70,7 +72,9 @@ export function TableFilters({
           {advanced ? (
             <PowerSearch
               config={config}
-              tokenOverflowBehavior="unfocusedInline"
+              tokenOverflowBehavior={
+                presentation === 'popover' ? 'unfocusedInline' : undefined
+              }
               filters={filters}
               onChange={onChange}
               isDisabled={disabled}
@@ -123,7 +127,7 @@ export function TableFilters({
                       <FilterOverflow
                         items={items}
                         total={controls.length}
-                        isMobile={isMobile}
+                        presentation={presentation}
                       />
                     )}
                   >

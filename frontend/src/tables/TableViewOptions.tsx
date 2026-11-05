@@ -1,3 +1,4 @@
+import { useOverlayPresentation } from '../layout/useOverlayPresentation';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useId, useRef, useState } from 'react';
 import {
@@ -25,6 +26,7 @@ export function TableViewOptions({
   panelOpen?: boolean;
 }) {
   const t = useTranslator();
+  const isSheet = useOverlayPresentation() === 'bottom-sheet';
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState('columns');
   const id = useId();
@@ -151,10 +153,10 @@ export function TableViewOptions({
       icon={<Icon icon="laraloop:view-options" />}
       tooltip={t('@laraloop.table.view_options')}
       size="sm"
-      onClick={view.compact ? () => setOpen(true) : undefined}
+      onClick={isSheet ? () => setOpen(true) : undefined}
     />
   );
-  return view.compact ? (
+  return isSheet ? (
     <>
       {button}
       <BottomSheet

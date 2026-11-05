@@ -1,9 +1,8 @@
+import { useResourceTableController } from '../../tables/useResourceTableController';
+import { ResourceTableEmptyState } from '../../tables/ResourceTableEmptyState';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { useState } from 'react';
 import { ResourceTableRegion } from '../../tables/ResourceTable/ResourceTableRegion';
 import {
-  Button,
-  EmptyState,
   Layout,
   LayoutHeader,
   LayoutContent,
@@ -17,13 +16,8 @@ import { HeaderActions } from '../../actions/HeaderActions';
 import { ActionButton } from '../../actions/ActionButton';
 import { ActionSurface } from '../../actions/ActionSurface';
 import { ActionError } from '../../actions/ActionError';
-import { useActions } from '../../actions/useActions';
-import { selectionActive, normalizeSelection } from '../../actions/selection';
-import type {
-  ActionData,
-  ActionOrigin,
-  BulkSelection,
-} from '../../actions/types';
+import { selectionActive } from '../../actions/selection';
+import type { ActionData } from '../../actions/types';
 import { ResourceRecordLayout } from '../../layout/ResourceRecordLayout/ResourceRecordLayout';
 import { ResourceTable } from '../../tables/ResourceTable/ResourceTable';
 import { ResourceHeading } from '../../layout/ResourceHeading';
@@ -32,10 +26,6 @@ import { TableToolbar } from '../../tables/TableToolbar';
 import { BulkActionsToolbar } from '../../tables/BulkActionsToolbar';
 import { TableFilters } from '../../tables/TableFilters';
 import { TableViewOptions } from '../../tables/TableViewOptions';
-import { useTableView } from '../../tables/useTableView';
-import { useTableQuery } from '../../tables/useTableQuery';
-import { useTableSelection } from '../../tables/useTableSelection';
-import { hasRowActions } from '../../tables/columnIdentity';
 import type { TableData } from '../../tables/types';
 import type { TableQueryData } from '../../filters/types';
 import type { RecordPageProps } from '../types';
@@ -70,92 +60,38 @@ export function ResourceRelationPage(page: Props) {
 function RelationInstance(page: Props & { contextKey: string[] }) {
   const t = useTranslator();
   const { isMobile: compact } = useAppShellMobile();
-  const [advanced, setAdvanced] = useState(false);
-  const originUrl = usePage().url;
+  const returnUrl = usePage().url;
   const primary = page.relation.actions.find((action) => action.primary);
   const standalone = page.relation.actions.filter((action) => !action.primary);
-  const view = useTableView(
-    page.table?.columns ?? [],
-    hasRowActions(page.table?.rows ?? []),
-  );
-  const { selection, setSelection } = useTableSelection({
-    contextKey: page.contextKey,
-    query: page.tableQuery,
-  });
-  const origin: ActionOrigin = {
-    page: 'index',
-    query: {
-      filters: JSON.stringify(page.tableQuery.filters),
-      sort: page.tableQuery.requestedSort,
-      ...(page.tableQuery.requestedPerPage !== null
-        ? { per_page: page.tableQuery.requestedPerPage }
-        : {}),
-      page: page.table?.pagination.page ?? 1,
-    },
-  };
-  const actions = useActions({
-    origin,
+  const {
+    advanced,
+    setAdvanced,
+    view,
     selection,
-    onSuccess: () => setSelection({ mode: 'ids', ids: [] }),
+    actions,
+    query,
+    busy,
+    changeSelection,
+    originUrl,
+  } = useResourceTableController({
+    contextKey: page.contextKey,
+    listUrl: page.relation.url,
+    originUrl: returnUrl,
+    table: page.table,
+    tableQuery: page.tableQuery,
   });
-  const query = useTableQuery({
-    url: page.relation.url,
-    query: page.tableQuery,
-    blocked: actions.processing,
-  });
-  const busy = query.navigating || actions.processing;
-  const changeSelection = (value: BulkSelection) => {
-    if (busy) return;
-    setSelection(
-      page.table
-        ? normalizeSelection(
-            value,
-            page.table.rows,
-            page.table.pagination.total,
-          )
-        : value,
-    );
-  };
-  const filtered = page.tableQuery.filters.length > 0;
-  const noResults = filtered || (page.table?.pagination.total ?? 0) > 0;
-  const listErrors = page.tableQuery.errors
-    .filter((error) => error.source !== 'filters')
-    .map((error) => error.message)
-    .join(' ');
   const empty = (
-    <VStack padding={4}>
-      <EmptyState
-        title={
-          !page.table
-            ? t('@laraloop.table.invalid_criteria')
-            : noResults
-              ? t('@laraloop.table.no_results')
-              : t('@laraloop.relation.empty')
-        }
-        description={
-          !page.table
-            ? listErrors || t('@laraloop.relation.invalid_description')
-            : noResults
-              ? t('@laraloop.table.no_results_description')
-              : t('@laraloop.relation.empty_description')
-        }
-        actions={
-          !page.table ? (
-            <Button
-              label={t('@laraloop.table.reset_criteria')}
-              isDisabled={busy}
-              onClick={() => query.visit({ reset: true })}
-            />
-          ) : filtered && !selectionActive(selection) ? (
-            <Button
-              label={t('@laraloop.table.clear_filters')}
-              isDisabled={busy}
-              onClick={() => query.visit({ filters: [] })}
-            />
-          ) : undefined
-        }
-      />
-    </VStack>
+    <ResourceTableEmptyState
+      table={page.table}
+      tableQuery={page.tableQuery}
+      selection={selection}
+      busy={busy}
+      emptyTitle={t('@laraloop.relation.empty')}
+      emptyDescription={t('@laraloop.relation.empty_description')}
+      invalidDescription={t('@laraloop.relation.invalid_description')}
+      onReset={() => query.visit({ reset: true })}
+      onClearFilters={() => query.visit({ filters: [] })}
+    />
   );
   return (
     <>

@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Laraloop\Forms\Fields\File;
 use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
+use Laraloop\Forms\ResourceFormInput;
 use RuntimeException;
 use Throwable;
 
@@ -20,9 +21,6 @@ final class ResourceUploads
 {
     /** @var array<string, File> */
     private array $fields = [];
-
-    /** @var list<string> */
-    private array $names;
 
     /** @var array<string, array{action:string,previous:?FileReference,expected:?FileReference,applied:bool}> */
     private array $changes = [];
@@ -33,11 +31,9 @@ final class ResourceUploads
     public function __construct(Form $form, private readonly FormContext $context)
     {
         $fields = $form->fields($context);
-        $this->names = array_map(fn ($field) => $field->name, $fields);
-        if (in_array('_laraloop_empty_arrays', $this->names, true)) {
-            throw new InvalidArgumentException('_laraloop_empty_arrays is reserved in Resource forms.');
-        }
-        $owned = $this->names;
+        $names = array_map(fn ($field) => $field->name, $fields);
+        ResourceFormInput::assertNamesAvailable($names);
+        $owned = $names;
         foreach ($fields as $field) {
             if (! $field instanceof File) {
                 continue;
@@ -56,21 +52,6 @@ final class ResourceUploads
      * @return array<string, mixed> */
     public function normalize(array $input): array
     {
-        if (array_key_exists('_laraloop_empty_arrays', $input)) {
-            $empty = $input['_laraloop_empty_arrays'];
-            if (! is_array($empty) || ! array_is_list($empty)) {
-                $this->invalid('_laraloop_empty_arrays');
-            }
-            $seen = [];
-            foreach ($empty as $name) {
-                if (! is_string($name) || ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name) || ! in_array($name, $this->names, true) || isset($seen[$name]) || array_key_exists($name, $input)) {
-                    $this->invalid('_laraloop_empty_arrays');
-                }
-                $seen[$name] = true;
-                $input[$name] = [];
-            }
-            unset($input['_laraloop_empty_arrays']);
-        }
         assert($this->context->record !== null);
         foreach ($this->fields as $name => $field) {
             $draft = array_key_exists($name, $input) ? $input[$name] : ['action' => 'keep'];

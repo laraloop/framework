@@ -277,10 +277,23 @@ test.describe('touch', () => {
     await page.goto(path + '/create');
     await formPage.fillTitle('A Compact relation');
     await formPage.openTab('Tags and file');
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning') warnings.push(message.text());
+    });
     await formPage.addRelatedToken('Tags', 'Design');
+    await formPage.openTokenSheet('Tags');
+    await formPage.searchTokenSheet('Tags', 'Research');
+    await formPage
+      .tokenSheet('Tags')
+      .getByRole('checkbox', { name: 'Research', exact: true })
+      .check();
+    await formPage.discardTokenSheet('Tags');
+    await expect(formPage.tokenizer('Tags')).not.toContainText('Research');
     await formPage.addRelatedToken('Tags', 'Engineering');
     await formPage.removeToken('Tags', 'Design');
     await expect(formPage.tokenizer('Tags')).toContainText('Engineering');
+    expect(warnings).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -288,6 +301,7 @@ test.describe('touch', () => {
     ).toBe(true);
     await new AppShell(page).mode('Dark');
     await expect(formPage.tokenizer('Tags')).toContainText('Engineering');
+    expect(warnings).toEqual([]);
     await formPage.save();
     await expect(page).toHaveURL(/\/relation-posts\/\d+\/edit$/);
   });

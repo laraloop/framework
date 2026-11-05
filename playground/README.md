@@ -29,3 +29,12 @@ Associate, Associate free notes, and row/bulk Dissociate (nullable `post_id`). T
 Attach/Detach. The integrated `PlaygroundDemoSeeder` includes 24 Notes and 24 Comments;
 `HasManyAssociationsSeeder` is the independent browser fixture. Use only the verified
 isolated database described in [testing](docs/testing.md), never the manual database.
+
+### Adaptive controls
+
+Use Admin → Posts for quick filters, PowerSearch and View Options; switch to advanced
+search to try several draft changes before Done. Admin → Presentation posts → Create
+shows local Tokenizers; Relation posts → Create → Tags and file shows remote selection.
+Dialog posts → Create demonstrates a Form that keeps its opening surface during resize.
+Astryx 0.7.8 selects native sheets for a coarse pointer below 768px wide or 500px high;
+narrow mouse input keeps popovers. These examples share the existing isolated demo.

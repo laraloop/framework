@@ -33,7 +33,25 @@ final class PanelPageData
         $logout = $this->authUrls->logout($panel);
 
         return [
-            'panel' => ['key' => $panel->key(), 'label' => $label, 'icon' => $icon, 'switcher' => $switcher, 'activeNavigationKey' => $activeNavigationKey, 'navigation' => $navigation['nodes'], 'search' => ['recordsUrl' => $navigation['searchable'] ? route("laraloop.{$panel->key()}.search.index", absolute: false) : null, 'minQueryLength' => GlobalSearchResults::MIN_QUERY_LENGTH], 'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.index", absolute: false)], 'notifications' => $panel->hasDatabaseNotifications() ? ['listUrl' => route("laraloop.{$panel->key()}.notifications.index", absolute: false), 'unreadCountUrl' => route("laraloop.{$panel->key()}.notifications.unread-count", absolute: false), 'markAllReadUrl' => route("laraloop.{$panel->key()}.notifications.read-all", absolute: false)] : null, 'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()]],
+            'panel' => [
+                'key' => $panel->key(),
+                'label' => $label,
+                'icon' => $icon,
+                'switcher' => $switcher,
+                'activeNavigationKey' => $activeNavigationKey,
+                'navigation' => $navigation['nodes'],
+                'search' => [
+                    'recordsUrl' => $navigation['searchable'] ? route("laraloop.{$panel->key()}.search.index", absolute: false) : null,
+                    'minQueryLength' => GlobalSearchResults::MIN_QUERY_LENGTH,
+                ],
+                'account' => $panel->account() === null ? null : ['url' => route("laraloop.{$panel->key()}.account.index", absolute: false)],
+                'notifications' => $panel->hasDatabaseNotifications() ? [
+                    'listUrl' => route("laraloop.{$panel->key()}.notifications.index", absolute: false),
+                    'unreadCountUrl' => route("laraloop.{$panel->key()}.notifications.unread-count", absolute: false),
+                    'markAllReadUrl' => route("laraloop.{$panel->key()}.notifications.read-all", absolute: false),
+                ] : null,
+                'logout' => $logout === null ? null : ['url' => $logout, 'csrfToken' => csrf_token()],
+            ],
             'localization' => $localization,
         ];
     }

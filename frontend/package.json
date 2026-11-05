@@ -20,16 +20,16 @@
     "**/*.css"
   ],
   "peerDependencies": {
-    "@astryxdesign/core": "0.7.5",
-    "@astryxdesign/theme-neutral": "0.7.5",
+    "@astryxdesign/core": "0.7.8",
+    "@astryxdesign/theme-neutral": "0.7.8",
     "@inertiajs/react": "^3.9.1",
     "@stylexjs/stylex": "^0.19.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@astryxdesign/core": "0.7.5",
-    "@astryxdesign/theme-neutral": "0.7.5",
+    "@astryxdesign/core": "0.7.8",
+    "@astryxdesign/theme-neutral": "0.7.8",
     "@inertiajs/react": "^3.9.1",
     "@stylexjs/stylex": "^0.19.1",
     "@stylexjs/unplugin": "0.19.1",

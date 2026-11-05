@@ -421,7 +421,7 @@ test('Related sticky cells keep the native inset and flexible columns fit in bot
     const first = page.locator('tbody tr').first().locator('td').nth(1);
     const left = (await first.boundingBox())!.x;
     await page.screenshot({
-      path: `apps/playground/storage/app/023-related-${mode.toLowerCase()}.png`,
+      path: test.info().outputPath(`023-related-${mode.toLowerCase()}.png`),
     });
     const background = await first.evaluate(
       (cell) => getComputedStyle(cell).backgroundColor,

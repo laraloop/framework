@@ -16,7 +16,8 @@ import {
   Icon,
   StackItem,
 } from '@astryxdesign/core';
-import { FormSchema, FormTabs } from '../FormSchema';
+import { FormSchema } from '../FormSchema';
+import { FormTabs } from '../FormTabs';
 import { useResourceFormSubmission } from './useResourceFormSubmission';
 import type { ResourceFormDialogData } from '../types';
 

@@ -1,0 +1,663 @@
+[
+  [
+    ["GET", "HEAD"],
+    "routes/login",
+    "laraloop.routes.auth.login",
+    "Laraloop\\Http\\Auth\\SessionController@create",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/login",
+    "laraloop.routes.auth.login.store",
+    "Laraloop\\Http\\Auth\\SessionController@store",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated",
+      "throttle:laraloop.auth.login"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/logout",
+    "laraloop.routes.auth.logout",
+    "Laraloop\\Http\\Auth\\SessionController@destroy",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/forgot-password",
+    "laraloop.routes.auth.password.request",
+    "Laraloop\\Http\\Auth\\ForgotPasswordController@create",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/forgot-password",
+    "laraloop.routes.auth.password.email",
+    "Laraloop\\Http\\Auth\\ForgotPasswordController@store",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated",
+      "throttle:laraloop.auth.password.email"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/reset-password/{token}",
+    "laraloop.routes.auth.password.reset",
+    "Laraloop\\Http\\Auth\\ResetPasswordController@create",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/reset-password",
+    "laraloop.routes.auth.password.update",
+    "Laraloop\\Http\\Auth\\ResetPasswordController@store",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_auth": true
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\HandleInertiaRequests",
+      "Laraloop\\Http\\Auth\\RedirectAuthenticated",
+      "throttle:laraloop.auth.password.update"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/_search",
+    "laraloop.routes.search.index",
+    "Laraloop\\Http\\GlobalSearchController",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/dashboard",
+    "laraloop.routes.dashboard.show",
+    "Laraloop\\Http\\DashboardController@show",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/dashboard/widgets/{widget}",
+    "laraloop.routes.dashboard.widgets.show",
+    "Laraloop\\Http\\DashboardController@widget",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/account",
+    "laraloop.routes.account.index",
+    "Laraloop\\Http\\AccountController@index",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/account/{form}",
+    "laraloop.routes.account.show",
+    "Laraloop\\Http\\AccountController@show",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["PATCH"],
+    "routes/account/{form}",
+    "laraloop.routes.account.update",
+    "Laraloop\\Http\\AccountController@update",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/notifications/operations/{operation}",
+    "laraloop.routes.notifications.operations.show",
+    "Laraloop\\Http\\OperationController",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/notifications",
+    "laraloop.routes.notifications.index",
+    "Laraloop\\Http\\NotificationsController@index",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/notifications/unread-count",
+    "laraloop.routes.notifications.unread-count",
+    "Laraloop\\Http\\NotificationsController@unreadCount",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/notifications/read-all",
+    "laraloop.routes.notifications.read-all",
+    "Laraloop\\Http\\NotificationsController@markAllRead",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["PATCH"],
+    "routes/notifications/{notification}",
+    "laraloop.routes.notifications.update",
+    "Laraloop\\Http\\NotificationsController@update",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["DELETE"],
+    "routes/notifications/{notification}",
+    "laraloop.routes.notifications.destroy",
+    "Laraloop\\Http\\NotificationsController@destroy",
+    {
+      "_laraloop_panel": "routes"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/_files/{record}/{surface}/{component}/{purpose}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.files",
+    "Laraloop\\Http\\ResourceFileController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/_fields/{field}/options",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.fields.options",
+    "Laraloop\\Http\\ResourceFieldOptionsController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/_actions/{action}/form",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.actions.form",
+    "Laraloop\\Http\\ActionFormController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/posts/_actions/{action}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.actions.execute",
+    "Laraloop\\Http\\ActionExecuteController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.index",
+    "Laraloop\\Http\\ResourceController@index",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/create",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.create",
+    "Laraloop\\Http\\ResourceController@create",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/posts",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.store",
+    "Laraloop\\Http\\ResourceController@store",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/edit",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.edit",
+    "Laraloop\\Http\\ResourceController@edit",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.show",
+    "Laraloop\\Http\\ResourceController@show",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["PATCH"],
+    "routes/posts/{record}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.update",
+    "Laraloop\\Http\\ResourceController@update",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/_actions/{action}/candidates",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.actions.candidates",
+    "Laraloop\\Http\\ActionCandidatesController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/_actions/{action}/_files/{relatedRecord}/{component}/{purpose}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.actions.files",
+    "Laraloop\\Http\\ResourceFileController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/_files/{relatedRecord}/{surface}/{component}/{purpose}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.files",
+    "Laraloop\\Http\\ResourceFileController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/_actions/{action}/form",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.actions.form",
+    "Laraloop\\Http\\ActionFormController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/posts/{record}/{relation}/_actions/{action}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.actions.execute",
+    "Laraloop\\Http\\ActionExecuteController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/_fields/{field}/options",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.fields.options",
+    "Laraloop\\Http\\ResourceFieldOptionsController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/create",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.create",
+    "Laraloop\\Http\\ResourceController@create",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["POST"],
+    "routes/posts/{record}/{relation}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.store",
+    "Laraloop\\Http\\ResourceController@store",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/{relatedRecord}/edit",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.edit",
+    "Laraloop\\Http\\ResourceController@edit",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}/{relatedRecord}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.show",
+    "Laraloop\\Http\\ResourceController@show",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["PATCH"],
+    "routes/posts/{record}/{relation}/{relatedRecord}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation.update",
+    "Laraloop\\Http\\ResourceController@update",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "routes/posts/{record}/{relation}",
+    "laraloop.21625013764b296bbd81d0fc4e528d0cc3a74f4f.relation",
+    "Laraloop\\Http\\ResourceRelationController",
+    {
+      "_laraloop_panel": "routes",
+      "_laraloop_resource": "tests:posts:default"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ],
+  [
+    ["GET", "HEAD"],
+    "bare/_search",
+    "laraloop.bare.search.index",
+    "Laraloop\\Http\\GlobalSearchController",
+    {
+      "_laraloop_panel": "bare"
+    },
+    [
+      "web",
+      "Laraloop\\Http\\ResolvePanel",
+      "Laraloop\\Http\\AuthorizePanel",
+      "Laraloop\\Http\\HandleInertiaRequests"
+    ]
+  ]
+]

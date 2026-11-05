@@ -7,7 +7,8 @@ import {
   VStack,
 } from '@astryxdesign/core';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { FormSchema, FormTabs } from '../../forms/FormSchema';
+import { FormSchema } from '../../forms/FormSchema';
+import { FormTabs } from '../../forms/FormTabs';
 import type { FieldValue } from '../../forms/types';
 import { useAccountForm, type AccountFormData } from './useAccountForm';
 
