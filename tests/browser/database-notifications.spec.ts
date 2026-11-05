@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import { NotificationsDrawer } from './pages/NotificationsDrawer';
 import { AppShell } from './pages/AppShell';
+import { ResourceIndexPage } from './pages/ResourceIndexPage';
 
 // Keep Chromium's BFCache enabled so Back exercises restoration, not a fresh mount.
 test.use({
@@ -127,7 +128,7 @@ test.describe('compact touch', () => {
   test.use({ hasTouch: true, isMobile: true });
   test('mobile light and dark, theme and account menus, followed link marks read before document navigation', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 740 });
     await page.goto('/notifications-demo/posts/create');
     const shell = new AppShell(page);
@@ -143,7 +144,7 @@ test.describe('compact touch', () => {
       .poll(async () => Math.round((await drawer.surface.boundingBox())!.x))
       .toBe(56);
     await page.screenshot({
-      path: 'apps/playground/storage/app/notifications-mobile-light.png',
+      path: testInfo.outputPath('notifications-mobile-light.png'),
     });
     await drawer.surface
       .getByRole('button', { name: 'Close notifications' })
@@ -157,7 +158,7 @@ test.describe('compact touch', () => {
       .poll(async () => Math.round((await drawer.surface.boundingBox())!.x))
       .toBe(56);
     await page.screenshot({
-      path: 'apps/playground/storage/app/notifications-mobile-dark.png',
+      path: testInfo.outputPath('notifications-mobile-dark.png'),
     });
     const before = await page.evaluate(() => performance.timeOrigin);
     await drawer.follow('Your post is published');
@@ -167,7 +168,7 @@ test.describe('compact touch', () => {
       (await (await page.request.get(base)).json()).items[0].readAt,
     ).not.toBeNull();
     await shell.account();
-    await expect(page).toHaveURL('/notifications-demo/account');
+    await expect(page).toHaveURL('/notifications-demo/account/profile');
     await shell.assertMode('Dark');
     await shell.signOut();
     await expect(page).toHaveURL('/notifications-demo/login');
@@ -198,6 +199,19 @@ test('local polling waits for completion, pauses hidden, preserves form and clea
   await page.goto('/notifications-demo/posts/create');
   const drawer = new NotificationsDrawer(page);
   await expect(drawer.trigger).toHaveAccessibleName('Notifications, 23 unread');
+  // Internal Inertia visits keep this shell, including its initial count and timer.
+  const documentOrigin = await page.evaluate(() => performance.timeOrigin);
+  const index = new ResourceIndexPage(page, '/notifications-demo/posts');
+  await index.navigate('Posts');
+  await expect(page).toHaveURL('/notifications-demo/posts');
+  await index.create();
+  await expect(page).toHaveURL('/notifications-demo/posts/create');
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(
+    documentOrigin,
+  );
+  expect(
+    calls.filter((url) => url.endsWith(`${base}/unread-count`)),
+  ).toHaveLength(1);
   await page
     .getByLabel('Title', { exact: true })
     .fill('Unsaved notification draft');
