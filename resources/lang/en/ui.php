@@ -1,9 +1,9 @@
 <?php
 
 return [
-    '@laraloop.attach.candidates' => 'Available records',
-    '@laraloop.attach.empty' => 'No available records',
-    '@laraloop.attach.empty_description' => 'No records can be attached with the current search.',
+    '@laraloop.record_picker.candidates' => 'Available records',
+    '@laraloop.record_picker.empty' => 'No available records',
+    '@laraloop.record_picker.empty_description' => 'No records match the current search.',
 
     '@laraloop.badge_list.more' => 'Show {count, plural, one {# more item} other {# more items}}',
     '@laraloop.search.label' => 'Search',

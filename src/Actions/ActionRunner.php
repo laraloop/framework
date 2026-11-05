@@ -61,6 +61,10 @@ final class ActionRunner
                 app(RelationCommand::class)->execute($invocation);
                 $excluded = $invocation->excluded;
                 $response = null;
+            } elseif ($action instanceof AssociateAction || $action instanceof DissociateAction) {
+                app(HasManyAssociationCommand::class)->execute($invocation);
+                $excluded = $invocation->excluded;
+                $response = null;
             } else {
                 $response = $action->run($subject, $data);
             }
@@ -93,7 +97,7 @@ final class ActionRunner
     {
         try {
             $invocation = $this->resolver->definition($request);
-            if (! ($invocation->action instanceof AttachAction || $invocation->action instanceof DetachAction) && (! $invocation->action->isQueued() || $invocation->selection === null)) {
+            if (! ($invocation->action instanceof RecordPickerAction || $invocation->action instanceof DetachAction || $invocation->action instanceof DissociateAction) && (! $invocation->action->isQueued() || $invocation->selection === null)) {
                 $this->resolver->target($invocation);
             }
 

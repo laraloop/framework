@@ -130,10 +130,10 @@ final class Table
     }
 
     /** @internal */
-    public function assertAttachCompatible(): void
+    public function assertRecordPickerCompatible(): void
     {
         if ($this->rowAction !== null || $this->standaloneActions !== [] || $this->rowActions !== [] || $this->bulkActions !== [] || $this->filters !== []) {
-            throw new InvalidArgumentException('Attach Table supports only columns, search, sort and pagination.');
+            throw new InvalidArgumentException('Record picker Table supports only columns, search, sort and pagination.');
         }
     }
 

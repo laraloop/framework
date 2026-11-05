@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Laraloop\Resources\Relations;
 
+use App\Laraloop\Resources\Notes\NoteResource;
 use App\Laraloop\Resources\Posts\PostResource;
+use Laraloop\Actions\AssociateAction;
 use Laraloop\Actions\AttachAction;
 use Laraloop\Actions\CreateAction;
 use Laraloop\Actions\DetachAction;
+use Laraloop\Actions\DissociateAction;
 use Laraloop\Actions\EditAction;
 use Laraloop\Actions\ViewAction;
 use Laraloop\Details\Detail;
@@ -23,6 +26,7 @@ use Laraloop\Forms\Form;
 use Laraloop\Forms\FormContext;
 use Laraloop\Layouts\Tab;
 use Laraloop\Layouts\Tabs;
+use Laraloop\Relations\HasMany;
 use Laraloop\Tables\Columns\BelongsToColumn;
 use Laraloop\Tables\Columns\BelongsToManyColumn;
 use Laraloop\Tables\Columns\TextColumn;
@@ -77,7 +81,24 @@ class RelationPostResource extends PostResource
                 ])->searchable(['name'])->defaultSort('name')->pagination(10, [10, 25]))
                     ->query(fn ($query) => $query->where('active', true))])
                 ->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), DetachAction::make()])
-                ->bulkActions([DetachAction::make()->skipUnauthorizedRecords()]))];
+                ->bulkActions([DetachAction::make()->skipUnauthorizedRecords()])),
+            HasMany::make('comments')->label(__('demo.comments'))->resource(CommentResource::class, 'moderation')
+                ->table(fn (Table $table) => $table->standaloneActions([
+                    AssociateAction::make()->primary()->table(Table::make()->columns([
+                        TextColumn::make('body')->label(__('demo.comment'))->sortable(),
+                    ])->searchable(['body'])->defaultSort('body')->pagination(10, [10, 25])),
+                ])),
+            HasMany::make('notes')->label(__('demo.notes'))->resource(NoteResource::class)
+                ->table(fn (Table $table) => $table->standaloneActions([
+                    AssociateAction::make()->primary()->table(Table::make()->columns([
+                        TextColumn::make('title')->label(__('demo.title'))->sortable(),
+                    ])->searchable(['title'])->defaultSort('title')->pagination(10, [10, 25])),
+                    AssociateAction::make('associate-free')->label(__('demo.associate_free_notes'))
+                        ->placement('inline')->query(fn ($query) => $query->whereNull('post_id'))
+                        ->table(Table::make()->columns([TextColumn::make('title')->label(__('demo.title'))->sortable()])
+                            ->searchable(['title'])->defaultSort('title')->pagination(10, [10, 25])),
+                ])->rowActions([ViewAction::make()->icon('laraloop:view')->iconButton(), EditAction::make()->icon('laraloop:edit'), DissociateAction::make()])
+                    ->bulkActions([DissociateAction::make()->skipUnauthorizedRecords()]))];
     }
 
     public function detail(): Detail

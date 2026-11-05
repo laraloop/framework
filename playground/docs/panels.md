@@ -375,3 +375,16 @@ deletes a Tag. View navigates to the ordinary Tag Detail.
 `BelongsToManyRelationsSeeder` adds 24 Catalog tags and these three parents independently
 of the Relation Fields fixture. It is composed into `PlaygroundDemoSeeder`; the demo login
 is unchanged. See [isolated testing](testing.md) before resetting disposable data.
+
+### HasMany association demo
+
+Admin → Relation posts includes Comments/Notes alongside Tags. **G Associate review** has
+initial members, **H Association source** supplies transferable records, and **I Empty
+associations** starts empty. Notes includes free records and a free-only Associate action.
+Comments uses the existing `moderation` registration; its index filter does not restrict
+the candidate catalog. No additional Panel or schema migration is needed.
+
+Use `HasManyAssociationsSeeder` for the dedicated journeys and restore `PlaygroundDemoSeeder`
+for review, following [the isolated environment guide](testing.md). Sign in at
+`http://127.0.0.1:8011/login` as `editor@example.test` / `password`, then open
+`http://127.0.0.1:8011/admin/relation-posts`.

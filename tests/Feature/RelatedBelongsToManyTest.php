@@ -51,7 +51,7 @@ class RelatedBelongsToManyTest extends RelatedManyTestCase
     public function test_empty_related_exposes_attach_and_blocks_inherited_crud_commands(): void
     {
         $post = $this->source();
-        $this->page($this->url($post))->assertOk()->assertJsonPath('props.table.rows', [])->assertJsonPath('props.relation.actions.0.behavior.kind', 'attach');
+        $this->page($this->url($post))->assertOk()->assertJsonPath('props.table.rows', [])->assertJsonPath('props.relation.actions.0.behavior.kind', 'record-picker');
         $this->tag('a');
         $post->tags()->attach('a');
         RelationFieldResource::$related[0]->table($this->relatedTable()->rowActions([ViewAction::make(), EditAction::make(), Action::make('custom')->action(fn () => null)])->rowAction('edit')->standaloneActions([CreateAction::make()]));
@@ -87,6 +87,6 @@ class RelatedBelongsToManyTest extends RelatedManyTestCase
             }
         };
         $this->expectExceptionMessage('parent connection');
-        $resolver->relationship($definition,$post,$config);
+        $resolver->relationship($definition, $post, $config);
     }
 }

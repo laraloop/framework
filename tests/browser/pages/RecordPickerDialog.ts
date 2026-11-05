@@ -1,14 +1,22 @@
 import { expect, type Page } from '@playwright/test';
-export class AttachDialog {
-  constructor(readonly page: Page) {}
+export class RecordPickerDialog {
+  constructor(
+    readonly page: Page,
+    readonly title = 'Attach',
+    readonly sortColumn = 'Name',
+  ) {}
   get surface() {
-    return this.page.getByRole('dialog', { name: 'Attach', exact: true });
+    return this.page
+      .getByRole('dialog', { name: this.title, exact: true })
+      .or(
+        this.page.getByRole('alertdialog', { name: this.title, exact: true }),
+      );
   }
   get rows() {
     return this.surface.locator('tbody tr');
   }
   get confirm() {
-    return this.surface.getByRole('button', { name: 'Attach', exact: true });
+    return this.surface.getByRole('button', { name: this.title, exact: true });
   }
   get summary() {
     return this.surface.getByRole('status').filter({ hasText: /\d+ selected/ });
@@ -20,7 +28,7 @@ export class AttachDialog {
   }
   async open() {
     await this.page
-      .getByRole('button', { name: 'Attach', exact: true })
+      .getByRole('button', { name: this.title, exact: true })
       .click();
     await expect(this.surface.getByRole('table')).toBeVisible();
   }
@@ -52,7 +60,9 @@ export class AttachDialog {
     const response = this.page.waitForResponse((r) =>
       r.url().includes('/candidates?'),
     );
-    await this.surface.getByRole('button', { name: /^Sort by Name/ }).click();
+    await this.surface
+      .getByRole('button', { name: new RegExp(`^Sort by ${this.sortColumn}`) })
+      .click();
     await response;
   }
   async pageSize(size: number) {

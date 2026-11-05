@@ -60,7 +60,7 @@ final class ActionResolver
         if ($page !== 'index' && $target !== 'record') {
             $this->invalidInvocation(['Record pages require a record target.']);
         }
-        abort_if($relation !== null && (($target === 'standalone' && ! $relation->isManyToMany()) || ($relation->isManyToMany() && $page !== 'index')), 404);
+        abort_if($relation !== null && ($relation->isManyToMany() && $page !== 'index'), 404);
         $subject = null;
         $table = null;
         if ($page === 'index') {
@@ -117,7 +117,7 @@ final class ActionResolver
             }
             $origin = ($relation?->url('index') ?? $this->context->url($panel, $config, 'index')).'?'.http_build_query($parameters);
         }
-        if ($target === 'record' && $subject === null && ! $action instanceof DetachAction) {
+        if ($target === 'record' && $subject === null && ! ($action instanceof DetachAction || $action instanceof DissociateAction)) {
             $subject = $relation?->record($validated['target']['recordKey'], $action->includesTrashed())
                 ?? $this->context->record($request, $config, $validated['target']['recordKey'], $action->includesTrashed());
         }
@@ -156,7 +156,7 @@ final class ActionResolver
         $selection = $invocation->selection;
         $criteria = $invocation->criteria;
         $excluded = 0;
-        if ($action instanceof AttachAction) {
+        if ($action instanceof RecordPickerAction) {
             return;
         }
         if ($action instanceof DetachAction && $selection === null) {
@@ -164,6 +164,9 @@ final class ActionResolver
             $query = app(RelationQuery::class)->configured($context->relationship, $context->definition, $config, $request);
             $model = $query->getRelated();
             $subject = $query->where($model->qualifyColumn($model->getRouteKeyName()), $invocation->input['target']['recordKey'])->firstOrFail();
+        }
+        if ($action instanceof DissociateAction && $selection === null) {
+            $subject = ($relation ?? throw new \LogicException('Dissociate requires a relation.'))->record($invocation->input['target']['recordKey']);
         }
         if ($selection !== null) {
             $query = $relation !== null

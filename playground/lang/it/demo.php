@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'associate_free_notes' => 'Associa note libere',
     'view_panel' => 'Visualizza nel pannello',
     'create_dialog' => 'Crea nella finestra',
     'updated_on' => 'Aggiornato il',

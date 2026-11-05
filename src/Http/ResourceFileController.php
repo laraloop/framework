@@ -6,8 +6,9 @@ namespace Laraloop\Http;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Laraloop\Actions\AttachAction;
-use Laraloop\Actions\AttachCatalog;
+use Laraloop\Actions\AssociateAction;
+use Laraloop\Actions\RecordPickerAction;
+use Laraloop\Actions\RelationCandidates;
 use Laraloop\Forms\FormContext;
 use Laraloop\Relations\RelationContext;
 use Laraloop\Relations\RelationQuery;
@@ -19,8 +20,8 @@ final class ResourceFileController
 {
     public function __invoke(Request $request): StreamedResponse
     {
-        $attachKey = $request->route('action');
-        $surface = $attachKey !== null ? 'table' : (string) $request->route('surface');
+        $candidateKey = $request->route('action');
+        $surface = $candidateKey !== null ? 'table' : (string) $request->route('surface');
         $purpose = (string) $request->route('purpose');
         abort_unless(in_array($surface, ['table', 'detail', 'form'], true) && in_array($purpose, ['download', 'preview'], true), 404);
         $resources = app(ResourceContext::class);
@@ -32,15 +33,18 @@ final class ResourceFileController
         abort_if($relation?->isManyToMany() && $surface !== 'table', 404);
         if ($surface === 'table') {
             $table = $relation?->definition->tableDefinition($config) ?? $config->resource->table();
-            if ($attachKey !== null) {
-                abort_unless($relation !== null && $relation->isManyToMany(), 404);
-                abort_unless(is_string($attachKey), 404);
+            if ($candidateKey !== null) {
+                abort_unless($relation !== null, 404);
+                abort_unless(is_string($candidateKey), 404);
                 $actions = $table->getStandaloneActions();
-                $action = $actions[$attachKey] ?? null;
-                abort_unless($action instanceof AttachAction, 404);
+                $action = $actions[$candidateKey] ?? null;
+                abort_unless($action instanceof RecordPickerAction, 404);
                 $action->assertContext($relation);
+                if ($action instanceof AssociateAction) {
+                    $access->additionDecision($relation->parent, $config->resource->model())->authorize();
+                }
                 $table = $action->tableDefinition($config);
-                $query = (new AttachCatalog($relation, $action))->query();
+                $query = (new RelationCandidates($relation, $action))->query();
             } else {
                 $query = $relation !== null ? app(RelationQuery::class)->configured($relation->relationship, $relation->definition, $config, $request) : $config->newQuery($request, true);
             }

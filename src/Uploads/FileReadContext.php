@@ -13,7 +13,7 @@ use Laraloop\Resources\ResourceConfiguration;
 /** @internal The registered surface that owns a protected file link. */
 final readonly class FileReadContext
 {
-    public function __construct(public Panel $panel, public ResourceConfiguration $resource, public string $surface, public ?RelationContext $relation = null, public ?string $attachAction = null) {}
+    public function __construct(public Panel $panel, public ResourceConfiguration $resource, public string $surface, public ?RelationContext $relation = null, public ?string $candidateAction = null) {}
 
     public function allowed(Model $record): bool
     {
@@ -25,10 +25,10 @@ final readonly class FileReadContext
         $extra = ['surface' => $this->surface, 'component' => $component, 'purpose' => $purpose,
             'revision' => hash_hmac('sha256', $reference->path, (string) config('app.key'))];
 
-        if ($this->attachAction !== null && $this->relation !== null) {
+        if ($this->candidateAction !== null && $this->relation !== null) {
             unset($extra['surface']);
 
-            return $this->relation->url('actions.files', $record, ['action' => $this->attachAction, ...$extra]);
+            return $this->relation->url('actions.files', $record, ['action' => $this->candidateAction, ...$extra]);
         }
 
         return $this->relation?->url('files', $record, $extra)

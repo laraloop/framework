@@ -16,27 +16,27 @@ import {
 } from '@astryxdesign/core';
 import { useTableSelection } from '@astryxdesign/core/Table';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import type { ActiveAttach } from '../types';
+import type { ActiveRecordPicker } from '../types';
 import type { RowData } from '../../tables/types';
 import { useRuntime } from '../../bootstrap/context';
 import { buildTableColumns } from '../../tables/buildTableColumns';
 import { ResourcePagination } from '../../tables/ResourcePagination';
 import { TableSearchInput } from '../../tables/TableSearchInput';
 import { useTableSort } from '../../tables/ResourceTable/useTableSort';
-import { useAttachDialog } from './useAttachDialog';
+import { useRecordPickerDialog } from './useRecordPickerDialog';
 
-export function AttachDialog({
+export function RecordPickerDialog({
   active,
   onClose,
   onSuccess,
   onProcessing,
 }: {
-  active: ActiveAttach;
+  active: ActiveRecordPicker;
   onClose: () => void;
   onSuccess: () => void;
   onProcessing: (value: boolean) => void;
 }) {
-  const state = useAttachDialog(active, onSuccess, onProcessing);
+  const state = useRecordPickerDialog(active, onSuccess, onProcessing);
   const runtime = useRuntime();
   const t = useTranslator();
   const { isMobile: compact } = useAppShellMobile();
@@ -86,6 +86,7 @@ export function AttachDialog({
         header={
           <DialogHeader
             title={dialog.title}
+            subtitle={dialog.description || undefined}
             onOpenChange={(open) => {
               if (!open) close();
             }}
@@ -115,7 +116,7 @@ export function AttachDialog({
                 <Spinner label={t('@laraloop.processing')} />
               ) : rows.length ? (
                 <Table
-                  aria-label={t('@laraloop.attach.candidates')}
+                  aria-label={t('@laraloop.record_picker.candidates')}
                   data={rows}
                   columns={buildTableColumns(
                     state.loaded!.table.columns,
@@ -129,8 +130,8 @@ export function AttachDialog({
                 />
               ) : (
                 <EmptyState
-                  title={t('@laraloop.attach.empty')}
-                  description={t('@laraloop.attach.empty_description')}
+                  title={t('@laraloop.record_picker.empty')}
+                  description={t('@laraloop.record_picker.empty_description')}
                 />
               )}
             </VStack>

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { AttachDialog } from './pages/AttachDialog';
+import { RecordPickerDialog } from './pages/RecordPickerDialog';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourceRelationPage } from './pages/ResourceRelationPage';
 import { AppShell } from './pages/AppShell';
@@ -28,7 +28,7 @@ test('Related is scoped to its parent, View is ordinary and empty relations expo
   await expect(
     page.getByRole('button', { name: 'Attach', exact: true }),
   ).toBeVisible();
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   await picker.open();
   await expect(picker.rows).toHaveCount(10);
   await picker.cancel();
@@ -37,7 +37,7 @@ test('Dialog searches, excludes membership, cancels without writes and resets on
   page,
 }) => {
   const table = await related(page);
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -78,7 +78,7 @@ test('Explicit choices span pages, sorting and sizes; search resets them and Att
   page,
 }) => {
   const table = await related(page);
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   await table.select('Catalog tag 01');
   await picker.open();
   await picker.select('Catalog tag 03');
@@ -104,7 +104,7 @@ test('A rejected server selection keeps the Dialog draft and writes no partial p
   page,
 }) => {
   const table = await related(page);
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   await picker.open();
   await picker.select('Catalog tag 03');
   await page.route('**/_actions/attach', async (route) => {
@@ -133,7 +133,7 @@ test('Detach row and all/excluded remove only the current parent links', async (
   await expect(dialog).toContainText('The records will not be deleted.');
   await dialog.getByRole('button', { name: 'Detach', exact: true }).click();
   await expect(table.rows).toHaveCount(1);
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   await picker.open();
   await picker.select('Catalog tag 02');
   await picker.select('Catalog tag 03');
@@ -155,7 +155,7 @@ test('Compact Light/Dark Dialog keeps checkbox, keyboard, scroll and footer acce
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await related(page);
-  const picker = new AttachDialog(page);
+  const picker = new RecordPickerDialog(page);
   for (const mode of ['Dark', 'Light'] as const) {
     await new AppShell(page).mode(mode);
     await picker.open();

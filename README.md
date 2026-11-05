@@ -617,8 +617,9 @@ canonical Detail and explicit application redirects still win.
 A HasMany uses the effective child Table, including its standalone, row and bulk groups.
 Customize each group independently through `table()`; replacing a group never changes the
 others. A replacement Table starts with empty groups. Related supports Create/View/Edit presets
-and record/bulk commands. Standalone commands and generic links are omitted equally from reused
-and local Tables and from the child's own Detail/Edit headers.
+and record/bulk commands, plus the explicit Associate preset described below. Generic standalone
+commands and generic links are omitted equally from reused and local Tables and from the child's
+own Detail/Edit headers.
 
 ```php
 use Laraloop\Actions\ViewAction;
@@ -2302,3 +2303,55 @@ Pivot editors, partitions, required extra pivot values, polymorphic/through rela
 inline creation, relation Fields in Action/Account forms and relation TableWidgets are not
 part of this API. Concurrent editing follows the host application's normal database policy;
 there is no additional optimistic lock or retry layer.
+
+## Associate and Dissociate for Related HasMany tables
+
+`AssociateAction` selects existing records, including records assigned to another parent.
+`DissociateAction` clears the native foreign key without deleting the record. Declare
+Dissociate only when the foreign key is nullable and the domain permits an unassigned record.
+The package does not infer this from a Form or inspect the database schema.
+
+```php
+use Laraloop\Actions\{AssociateAction, DissociateAction, EditAction, ViewAction};
+use Laraloop\Relations\HasMany;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Table;
+
+HasMany::make('notes')->resource(NoteResource::class)
+    ->table(fn (Table $table) => $table
+        ->standaloneActions([
+            AssociateAction::make()->primary()
+                ->table(Table::make()->columns([
+                    TextColumn::make('title')->sortable(),
+                ])->searchable(['title'])->defaultSort('title')->pagination(10, [10, 25])),
+        ])
+        ->rowActions([ViewAction::make(), EditAction::make(), DissociateAction::make()])
+        ->bulkActions([DissociateAction::make()->skipUnauthorizedRecords()]));
+```
+
+Associate and Attach share one native Dialog and the same Table subset: columns, search,
+sort and pagination. The default uses `recordTitle()` and the target Table search attributes.
+No filters, row/bulk actions, queue or parameter Form are supported in the picker.
+The description explains that choosing a record of another parent reassigns it.
+Explicit choices survive page/sort/page-size changes; changing search clears the choice.
+
+Associate candidates use the registered Resource's common query plus `AssociateAction::query()`;
+`indexQuery()` and the local HasMany query do not apply. Restrict to free records with
+`->query(fn ($query) => $query->whereNull('post_id'))` when needed. Group any `orWhere`
+conditions yourself. Both the list and submission exclude trashed records; the list additionally
+excludes current membership. Submitted route keys are resolved again on the server.
+The same admissible catalog and declared Column authorize protected picker files.
+
+The new parent must pass the existing `add{RelatedModel}` decision. Each changed target
+must pass **update before its foreign key changes**; no create/delete/custom Action fallback
+or old-parent policy is substituted. An already-current, still-admissible target needs no save.
+Dissociate uses the configured Related dataset and existing `ids`/`all`/`excluded` selection,
+with explicit update permission and active-record eligibility. Its bulk skip option skips only
+policy denials. Without it, any denial blocks the command.
+
+Both commands resolve, authorize and save within the parent's database transaction. They use
+native HasMany/model saves and Eloquent events; exceptions or a false save roll back all database
+writes. Resource beforeSave/afterSave hooks do not run. External observer effects cannot be
+rolled back. Generic standalone commands remain unsupported on Related HasMany; existing CRUD,
+custom record/bulk commands and Attach/Detach retain their behavior, including Detach of
+trashed records explicitly present in a configured B2M dataset.

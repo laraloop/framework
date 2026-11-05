@@ -29,7 +29,8 @@ type Fixtures = {
     | 'RelatedTablesSeeder'
     | 'FileUploadsSeeder'
     | 'RelationFieldsSeeder'
-    | 'BelongsToManyRelationsSeeder';
+    | 'BelongsToManyRelationsSeeder'
+    | 'HasManyAssociationsSeeder';
   seeded: void;
   consumeOperations: () => Promise<string>;
   searchPalette: GlobalSearchPalette;

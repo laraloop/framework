@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'associate_free_notes' => 'Associate free notes',
     'view_panel' => 'View in panel',
     'create_dialog' => 'Create in dialog',
     'updated_on' => 'Updated on',

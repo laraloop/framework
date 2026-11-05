@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'hasmany-associations.spec.ts',
     'belongstomany-relations.spec.ts',
     'relation-fields.spec.ts',
     'file-image-uploads.spec.ts',

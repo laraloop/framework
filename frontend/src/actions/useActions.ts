@@ -118,10 +118,10 @@ export function useActions({
       });
       return;
     }
-    if (origin && action.behavior.kind === 'attach') {
+    if (origin && action.behavior.kind === 'record-picker') {
       direct.clearErrors();
       setActive({
-        kind: 'attach',
+        kind: 'record-picker',
         context: {
           action: { ...action, behavior: action.behavior },
           invocation: { target: { kind: 'standalone' }, origin },

@@ -2,7 +2,7 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { ResourceDetailDialog } from '../details/ResourceDetailDialog/ResourceDetailDialog';
 import { ResourceFormDialog } from '../forms/ResourceFormDialog/ResourceFormDialog';
 import { AlertDialog } from '@astryxdesign/core';
-import { AttachDialog } from './AttachDialog/AttachDialog';
+import { RecordPickerDialog } from './RecordPickerDialog/RecordPickerDialog';
 import { ActionDialog } from './ActionDialog/ActionDialog';
 import { selectionSummary } from './selection';
 import type { Actions } from './useActions';
@@ -58,9 +58,9 @@ export function ActionSurface({
         onClose={close}
       />
     );
-  if (actions.active?.kind === 'attach')
+  if (actions.active?.kind === 'record-picker')
     return (
-      <AttachDialog
+      <RecordPickerDialog
         key={actions.interactionId}
         active={actions.active.context}
         onClose={close}

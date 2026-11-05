@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useForm, useHttp } from '@inertiajs/react';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import type { ActiveAttach } from '../types';
+import type { ActiveRecordPicker } from '../types';
 import type { TableData } from '../../tables/types';
 import type { TableQueryData } from '../../filters/types';
 import { selectCandidates } from './selection';
 
-export type AttachCandidatesData = {
+export type RecordPickerCandidatesData = {
   key: string;
   table: TableData;
   tableQuery: TableQueryData;
@@ -17,8 +17,8 @@ type Picker = {
   page: number;
   per_page?: number;
 };
-export function useAttachDialog(
-  active: ActiveAttach,
+export function useRecordPickerDialog(
+  active: ActiveRecordPicker,
   onSuccess: () => void,
   onProcessing: (value: boolean) => void,
 ) {
@@ -27,7 +27,7 @@ export function useAttachDialog(
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState<{
     picker: Picker;
-    data: AttachCandidatesData;
+    data: RecordPickerCandidatesData;
   } | null>(null);
   const [failure, setFailure] = useState<{
     picker: Picker;
@@ -52,7 +52,7 @@ export function useAttachDialog(
             'table' in response &&
             'tableQuery' in response
           ) {
-            setLoaded({ picker, data: response as AttachCandidatesData });
+            setLoaded({ picker, data: response as RecordPickerCandidatesData });
           } else setFailure({ picker, message: t('@laraloop.load_failed') });
         },
         onError: (errors) => {

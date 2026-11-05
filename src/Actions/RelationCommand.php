@@ -24,7 +24,7 @@ final class RelationCommand
         $context->parent->getConnection()->transaction(function () use ($invocation, $context, $relationship): void {
             if ($invocation->action instanceof AttachAction) {
                 $data = Validator::make($invocation->request->input('data', []), ['recordKeys' => ['required', 'array', 'list', 'min:1'], 'recordKeys.*' => ['required', 'string', 'distinct:strict']])->validate();
-                $query = (new AttachCatalog($context, $invocation->action))->query();
+                $query = (new RelationCandidates($context, $invocation->action))->query();
                 $model = $query->getModel();
                 $records = $query->whereIn($model->qualifyColumn($model->getRouteKeyName()), $data['recordKeys'])->get();
                 if (count($data['recordKeys']) !== $records->count()) {

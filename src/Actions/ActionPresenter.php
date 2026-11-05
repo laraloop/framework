@@ -29,7 +29,10 @@ final class ActionPresenter
             if ($record !== null && ! $action->appliesTo($record)) {
                 continue;
             }
-            $decision = $action->target() === 'bulk' || ($action instanceof AttachAction || $action instanceof DetachAction) ? null : $this->access->decision($action->ability($record), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            $decision = $action->target() === 'bulk' || ($action instanceof RecordPickerAction || $action instanceof DetachAction) ? null : $this->access->decision($action->ability($record), $record ?? $config->resource->model(), $action->usesDefaultAuthorization());
+            if ($relation !== null && $action instanceof AssociateAction) {
+                $decision = $this->access->additionDecision($relation->parent, $config->resource->model());
+            }
             if ($relation !== null && $action instanceof CreateAction) {
                 $decision = $relation->createDecision();
             }
@@ -43,8 +46,8 @@ final class ActionPresenter
             $presentation = $action->presentation($record);
             // Record Forms are definitions only here; values and fields are prepared on demand.
             $hasForm = $record !== null ? $action->parameterForm($record) !== null : $action->hasForm();
-            if ($action instanceof AttachAction && $relation !== null) {
-                $behavior = ['kind' => 'attach', 'candidatesUrl' => $relation->url('actions.candidates', extra: ['action' => $action->name]), 'submitUrl' => $relation->url('actions.execute', extra: ['action' => $action->name]), 'dialog' => $action->dialogData(hasForm: true)];
+            if ($action instanceof RecordPickerAction && $relation !== null) {
+                $behavior = ['kind' => 'record-picker', 'candidatesUrl' => $relation->url('actions.candidates', extra: ['action' => $action->name]), 'submitUrl' => $relation->url('actions.execute', extra: ['action' => $action->name]), 'dialog' => $action->dialogData(hasForm: true)];
             } elseif ($relation?->isManyToMany() && $action instanceof ViewAction) {
                 $behavior = ['kind' => 'link', 'url' => $this->context->url($panel, $config, 'show', $record), 'visit' => 'inertia'];
             } elseif ($action->isLink()) {

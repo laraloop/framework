@@ -14,7 +14,7 @@ export type ActionData = {
   recordKey?: string;
   behavior:
     | {
-        kind: 'attach';
+        kind: 'record-picker';
         candidatesUrl: string;
         submitUrl: string;
         dialog: ActionDialogData;
@@ -80,15 +80,15 @@ export type ActiveAction = {
   invocation: ActionInvocation;
 };
 
-export type ActiveAttach = {
+export type ActiveRecordPicker = {
   action: ActionData & {
-    behavior: Extract<ActionData['behavior'], { kind: 'attach' }>;
+    behavior: Extract<ActionData['behavior'], { kind: 'record-picker' }>;
   };
   invocation: ActionInvocation;
 };
 
 export type ActiveInteraction =
-  | { kind: 'attach'; context: ActiveAttach }
+  | { kind: 'record-picker'; context: ActiveRecordPicker }
   | { kind: 'command'; context: ActiveAction }
   | {
       kind: 'resource-form';

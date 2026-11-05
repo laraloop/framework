@@ -20,3 +20,12 @@ replaces review edits; follow [the safety checks](docs/testing.md). Do not seed 
 manual database to switch examples. `.env`, `database/manual.sqlite`, port 8000 and unrelated
 processes must be preserved. The Operations demo needs the controlled
 [queue worker](docs/panels.md#queued-actions-demo).
+
+### HasMany associations
+
+In Admin → Relation posts, open **G Associate review**, **H Association source** or
+**I Empty associations**. Comments offers Associate (required `post_id`); Notes offers
+Associate, Associate free notes, and row/bulk Dissociate (nullable `post_id`). Tags keeps
+Attach/Detach. The integrated `PlaygroundDemoSeeder` includes 24 Notes and 24 Comments;
+`HasManyAssociationsSeeder` is the independent browser fixture. Use only the verified
+isolated database described in [testing](docs/testing.md), never the manual database.
