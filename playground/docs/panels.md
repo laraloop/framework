@@ -139,7 +139,7 @@ The package login examples are `/auth/login` (English) and `/auth-it/login` (Ita
 guard and Laravel password broker, reuse PostResource with its owner query, and retain
 `/admin` and `/localization` on the host login. The shell's Sign out / Esci button submits
 an ordinary POST; the host login also displays the standard recovery `status` flash.
-See the [package authentication guide](../../../packages/laraloop/README.md#panel-authentication).
+See the [package authentication guide](../../../packages/laraloop/docs/authentication.md#panel-authentication).
 
 For qualification, use the isolated environment from `tests/browser/environment.mjs`, whose
 mailer is `array`: no external mail is sent. With ports checked and after the CLI/HTTP isolation
@@ -197,7 +197,7 @@ are in the [035 report](../../../specs/035-extensible-account/review.md).
 In `testing`/`browser-testing`, `/localization/posts` uses Italian; `/admin/posts` remains English. Both Panels reuse the
 existing records, policies and Resource implementations. The Italian Panel also exposes
 Extended posts, Related tables, Notes, Comments, attachments and the Dialog/panel examples.
-See the [package localization guide](../../../packages/laraloop/README.md#localization).
+See the [package localization guide](../../../packages/laraloop/docs/localization.md#localization).
 
 The host keeps application labels in `lang/{en,it}/demo.php` and the exercised Italian
 validation rules in `lang/it/validation.php`. Login and a complete Laravel validation catalog

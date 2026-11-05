@@ -7,7 +7,7 @@
 `PrimitivePostResource` extends PostResource and is registered in the English and Italian
 Panels at `/admin/primitive-posts` and `/localization/primitive-posts`. It demonstrates
 Textarea, integer Quantity, nullable Rating (0–5, step 0.5), NumberColumn/Entry, Edit in
-Dialog/panel and the Set quantity Action. The [package API](../../../packages/laraloop/README.md#multiline-text-and-numbers)
+Dialog/panel and the Set quantity Action. The [package API](../../../packages/laraloop/docs/fields-presentations.md#multiline-text-and-numbers)
 describes validation and numeric limits. Rating in Detail deliberately uses a custom
 `value / 5` format; the Table uses the request locale.
 
@@ -418,7 +418,7 @@ The dedicated **Dialog posts** (`/admin/form-dialog-posts`) and **Dialog comment
 ordinary Posts/Comments page flows. They reuse those models and Form definitions; Dialog posts
 adds Content/Publication tabs and a longer publication layout for scroll checks. Its Edit action
 also appears inline on desktop. Dialog comments exercises the native Post Typeahead.
-These examples configure [record titles](../../../packages/laraloop/README.md#record-titles)
+These examples configure [record titles](../../../packages/laraloop/docs/resources.md#record-titles)
 from Post title and Comment body, including Related Edit. Panel posts uses the same title
 attribute. The Form header shows Create/Edit with a loaded subtitle on Edit; compact touch
 uses a tall BottomSheet while mouse uses Dialog. Resize preserves the open Form draft.

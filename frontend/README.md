@@ -10,15 +10,15 @@ import '@laraloop/core/style.css';
 void createLaraloopApp();
 ```
 
-The runtime targets Astryx core and Neutral **0.7.5 stable**. The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
+The runtime targets Astryx core and Neutral **0.7.8**. The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
 dependencies from `package.json`. Vite compiles the host entry; a StyleX transformation plugin
 is not required. The core build uses `@stylexjs/unplugin` before React to compile its own styles;
 Astryx/Neutral remain precompiled dependencies. Core overrides are appended to the public
 `style.css` after the existing reset/base/theme layers. Hosts import that file once.
 An extension author using `stylex.create()` in host sources still needs their own compiler.
 The runtime renders the generic Resource pages and Account Settings in an Astryx AppShell.
-Account uses the shared Field registry (including Password) and three independent Inertia forms;
-its payload has Panel data without synthetic Resource properties.
+Account uses the shared Field registry (including Password), with one page per registered Form.
+Profile, Password, optional Language and custom forms use Panel data without synthetic Resource properties.
 
 ## Local renderers
 
@@ -119,7 +119,7 @@ Quick uses the final default operator; repeated or incompatible conditions remai
 a choice replaces only that field's conditions. `getString` formats the PowerSearch token.
 Native PowerSearch controls do not require registration; bootstrap registers core Quick controls
 as `enum` and `enum_list`. The registry and props remain separate from Form Fields.
-See the [Table query API](../README.md#table-search-sorting-and-filters) for the PHP definition.
+See the [Table query API](../docs/tables-filters.md#table-search-sorting-and-filters) for the PHP definition.
 Column-header filter surfaces remain future work.
 
 ## Build and qualify
@@ -160,7 +160,7 @@ ActionFormData includes nullable `form` and `dialog`; a present Form requires di
 If preparation returns null, the existing action owner opens AlertDialog or submits once from
 that active response callback. Closing/superseding a preparation cancels it and ignores late
 responses. No submission is triggered by a render effect, and no empty Form is fabricated.
-See the [PHP action API](../README.md#resource-actions) for permissions and execution semantics.
+See the [PHP action API](../docs/actions.md#resource-actions) for permissions and execution semantics.
 
 ## Resource Form Dialogs
 
@@ -180,7 +180,7 @@ On confirmed JSON success the existing action owner closes and clears Table sele
 one `router.reload()` refreshes the current page and delivers its existing flash feedback.
 Index and Related use the same flow; criteria stay in the current page URL. A failed reload
 never repeats the write. Validation errors remain in useHttp and reveal the affected tab;
-other failures use public banners. See the [PHP guide](../README.md#resource-forms-in-dialog)
+other failures use public banners. See the [PHP guide](../docs/dialogs-panels.md#resource-forms-in-dialog)
 for authorization, hook and error boundaries.
 
 ## Resource Detail Dialogs
@@ -228,7 +228,7 @@ View options uses native Astryx column settings/sticky plugins, density, Popover
 Only data columns are configurable; the adapter isolates technical keys without changing public
 `ColumnData.key`, `RowData.cells` or server sort parameters. View state lives in the keyed Index,
 separate from criteria and selection, with no provider, remember/storage API or server request.
-See [presentation behavior](../README.md#resource-icons-and-table-presentation) for the defaults and limits.
+See [presentation behavior](../docs/tables-filters.md#resource-icons-and-table-presentation) for the defaults and limits.
 
 ## Index selection and presentation
 
@@ -289,7 +289,7 @@ child route keys come from PHP; no dedicated Related dialog or client protocol i
 Action parameters remain separate from preserved, unsaved CRUD input. The parent header still
 uses the parent's ordinary commands and origin.
 
-See the [PHP guide](../README.md#structured-detail-and-hasmany-relations) for declarations,
+See the [PHP guide](../docs/details-relations.md#structured-detail-and-hasmany-relations) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through
 `registerEntry`, using the same typed Entry contract as core renderers.
 
@@ -309,7 +309,7 @@ The bootstrap installs one native Astryx `InternationalizationProvider` above th
 application layout. Core components and extensions use `useTranslator` from
 `@astryxdesign/core/i18n`; no Laraloop translation hook or extra library is required.
 Messages are configured in PHP, not in the frontend registry. See the
-[localization guide](../README.md#localization) for catalog shape, overrides and fallback.
+[localization guide](../docs/localization.md#localization) for catalog shape, overrides and fallback.
 The distributed bundle includes the native Italian catalog through Astryx's public locale export.
 
 ## Authentication pages
@@ -319,7 +319,7 @@ They use a guest AuthLayout with native Center/Card/stacks, the same Theme/color
 and LocalizationProvider, without AppShell, navigation or Resource props. No new bootstrap option,
 public renderer or host compiler is required. Their fixed forms use Inertia `useForm`; the shell
 logout is a normal CSRF POST so host authentication can return a non-Inertia document.
-See [Panel authentication](../README.md#panel-authentication) for the PHP opt-in and session boundary.
+See [Panel authentication](../docs/authentication.md#panel-authentication) for the PHP opt-in and session boundary.
 
 ## Widgets
 
@@ -420,7 +420,7 @@ Readonly adapters delegate to small shared Value components. Native Link handles
 navigation, AspectRatio owns image fit, and Timestamp owns formatting, hover and live timers.
 These renderers consume the existing locale/theme provider and compiled CSS. They introduce
 no host compiler, private Astryx imports, generic Value registry or new endpoint. PHP APIs,
-URL restrictions and defaults are documented in the [package README](../README.md#tokenizer-and-readonly-presentations).
+URL restrictions and defaults are documented in the [package README](../docs/fields-presentations.md#tokenizer-and-readonly-presentations).
 
 ## File and Image Resource Fields
 
