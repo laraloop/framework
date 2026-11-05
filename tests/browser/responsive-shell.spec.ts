@@ -386,6 +386,10 @@ test('invalid criteria recover in Index and empty views offer only contextual co
   );
   await indexPage.resetCriteria();
   await indexPage.addFilter('Nothing matches');
+  // This workaround avoids the reported focused-search condition.
+  // It does NOT prove that the lost first click is fixed.
+  await page.getByRole('heading', { name: 'Posts', exact: true }).click();
+  await expect(indexPage.search).not.toBeFocused();
   await expect(indexPage.emptyState).toContainText('No results');
   await expect(indexPage.emptyState).toContainText(
     'No records match the current view.',
@@ -402,11 +406,22 @@ test('invalid criteria recover in Index and empty views offer only contextual co
   await indexPage.emptyState
     .getByRole('button', { name: 'Clear filters', exact: true })
     .click();
+  await expect.poll(() => indexPage.criteria()).toEqual([]);
+  await expect(indexPage.rows).toHaveCount(25);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     indexPage.row('Action post 01').getByRole('checkbox'),
   ).not.toBeChecked();
   await expect(indexPage.rows).toHaveCount(25);
+  await indexPage.addFilter('Nothing matches');
+  const clear = indexPage.emptyState.getByRole('button', {
+    name: 'Clear filters',
+    exact: true,
+  });
+  await clear.focus();
+  await clear.press('Enter');
+  await expect(indexPage.rows).toHaveCount(25);
+  await expect.poll(() => indexPage.criteria()).toEqual([]);
   // A confirmed invalid search during an Inertia visit clears local selection.
   await indexPage.select('Action post 01');
   await page.route('**/admin/posts?**', async (route) => {

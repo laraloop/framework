@@ -45,7 +45,8 @@ export class ResourceDetailPage {
       name: 'Open navigation',
       exact: true,
     });
-    if (await opener.isVisible()) await opener.click();
+    // Keyboard activation avoids hovering the Panel switcher as the drawer enters.
+    if (await opener.isVisible()) await opener.press('Enter');
     const link = this.page.locator('a[aria-current="page"]');
     const href = await link.getAttribute('href');
     await link.click();

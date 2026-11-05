@@ -154,7 +154,7 @@ test('local extension, narrow viewport and separate host frontend', async ({
     ),
   ).toBe(true);
   await page.screenshot({
-    path: 'apps/playground/storage/app/foundation-mobile.png',
+    path: test.info().outputPath('foundation-mobile.png'),
     fullPage: true,
   });
   await page.goto('/host');

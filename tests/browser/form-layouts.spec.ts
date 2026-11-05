@@ -121,7 +121,7 @@ test('failed submissions reveal errors while keyboard tabs stay local and mounte
   );
   await expect(formPage.status).toBeFocused();
   await page.screenshot({
-    path: 'apps/playground/storage/app/form-followup-grid-error.png',
+    path: test.info().outputPath('form-followup-grid-error.png'),
     fullPage: true,
     animations: 'disabled',
   });
@@ -161,7 +161,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     (await formPage.title.boundingBox())!.x,
   );
   await page.screenshot({
-    path: 'apps/playground/storage/app/form-content-desktop.png',
+    path: test.info().outputPath('form-content-desktop.png'),
     fullPage: true,
     animations: 'disabled',
   });
@@ -200,7 +200,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     'A date without a time zone.',
   );
   await page.screenshot({
-    path: 'apps/playground/storage/app/form-publication-desktop.png',
+    path: test.info().outputPath('form-publication-desktop.png'),
     fullPage: true,
     animations: 'disabled',
   });
@@ -225,7 +225,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     .toBeLessThanOrEqual(374);
   await shell.mode('Dark');
   await page.screenshot({
-    path: 'apps/playground/storage/app/form-publication-mobile-dark.png',
+    path: test.info().outputPath('form-publication-mobile-dark.png'),
     fullPage: true,
     animations: 'disabled',
   });
@@ -237,7 +237,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
     ),
   ).toBe(true);
   await page.screenshot({
-    path: 'apps/playground/storage/app/form-content-mobile-dark.png',
+    path: test.info().outputPath('form-content-mobile-dark.png'),
     fullPage: true,
     animations: 'disabled',
   });
@@ -337,7 +337,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
         })
         .toBeLessThanOrEqual(390);
       await page.screenshot({
-        path: 'apps/playground/storage/app/form-horizontal-labels-mobile.png',
+        path: test.info().outputPath('form-horizontal-labels-mobile.png'),
         fullPage: true,
         animations: 'disabled',
       });
@@ -370,7 +370,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
       ).toHaveCount(1);
     }
     await page.screenshot({
-      path: `apps/playground/storage/app/form-${variant}-desktop.png`,
+      path: test.info().outputPath(`form-${variant}-desktop.png`),
       fullPage: true,
       animations: 'disabled',
     });
@@ -383,7 +383,7 @@ test('native Form layouts and Section Grid fit desktop/mobile in Light and Dark'
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `apps/playground/storage/app/form-${variant}-mobile-dark.png`,
+      path: test.info().outputPath(`form-${variant}-mobile-dark.png`),
       fullPage: true,
       animations: 'disabled',
     });

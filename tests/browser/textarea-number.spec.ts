@@ -167,7 +167,7 @@ test.describe('compact touch presentation', () => {
     await page.reload();
     await expect(rating).toHaveValue('2.3');
     await page.screenshot({
-      path: 'apps/playground/storage/app/textarea-number-mobile.png',
+      path: test.info().outputPath('textarea-number-mobile.png'),
       fullPage: true,
     });
   });

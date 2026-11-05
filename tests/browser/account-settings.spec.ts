@@ -8,6 +8,7 @@ test.use({ seeder: 'AccountSettingsSeeder' });
 test('Account links mount one Form, reveal its error tab and save Work without retaining drafts', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const account = new AccountPage(page);
   await page.goto('/account-custom/posts');
   await new AppShell(page).account();
@@ -34,9 +35,11 @@ test('Account links mount one Form, reveal its error tab and save Work without r
   await account.profile
     .getByLabel('Name', { exact: true })
     .fill('Account editor');
+  // AccountForm applies maxWidth to the direct VStack, not the form or an input.
   const profileWidth = (await account.profile
-    .getByLabel('Name', { exact: true })
+    .locator(':scope > div')
     .boundingBox())!.width;
+  expect((await account.profile.boundingBox())!.width).toBeGreaterThan(640);
   expect(profileWidth).toBeLessThanOrEqual(640);
   await account.profile.getByLabel('Name', { exact: true }).press('Enter');
   await expect(
@@ -47,7 +50,15 @@ test('Account links mount one Form, reveal its error tab and save Work without r
   await account.openForm('work');
   await expect(account.profile).toHaveCount(0);
   const company = account.work.getByLabel('Company', { exact: true });
-  expect((await company.boundingBox())!.width).toBeGreaterThan(640);
+  const workWidth = (await account.work.locator(':scope > div').boundingBox())!
+    .width;
+  expect(workWidth).toBeGreaterThan(640);
+  expect(workWidth).toBeGreaterThan(profileWidth);
+  const testInfo = test.info();
+  await testInfo.attach('form-widths', {
+    body: JSON.stringify({ profileWidth, workWidth }),
+    contentType: 'application/json',
+  });
   await company.fill('Saved Studio');
   await account.save(account.work);
   await expect(
@@ -184,7 +195,7 @@ test('compact Account navigates between localized Forms without keeping drafts o
   );
   await account.openForm('password');
   await page.screenshot({
-    path: 'apps/playground/storage/app/account-mobile-dark.png',
+    path: test.info().outputPath('account-mobile-dark.png'),
     fullPage: true,
   });
   expect(

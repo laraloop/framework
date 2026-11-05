@@ -10,25 +10,25 @@ Start with [host integration](docs/installation.md) and the working
 
 ## Guides
 
-| Topic | Guide |
-| --- | --- |
-| Host integration | [Host integration](docs/installation.md) |
-| Panels and navigation | [Panels and navigation](docs/panels-navigation.md) |
-| Panel authentication | [Panel authentication](docs/authentication.md) |
-| Account Settings | [Account Settings](docs/account.md) |
-| Resources, values and persistence | [Resources, values and persistence](docs/resources.md) |
-| Form composition | [Form composition](docs/forms.md) |
-| Fields and readonly presentations | [Fields and readonly presentations](docs/fields-presentations.md) |
-| Tables and filters | [Tables and filters](docs/tables-filters.md) |
-| Detail and related records | [Detail and related records](docs/details-relations.md) |
-| Relation fields and readings | [Relation fields and readings](docs/relation-fields.md) |
+| Topic                                    | Guide                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| Host integration                         | [Host integration](docs/installation.md)                              |
+| Panels and navigation                    | [Panels and navigation](docs/panels-navigation.md)                    |
+| Panel authentication                     | [Panel authentication](docs/authentication.md)                        |
+| Account Settings                         | [Account Settings](docs/account.md)                                   |
+| Resources, values and persistence        | [Resources, values and persistence](docs/resources.md)                |
+| Form composition                         | [Form composition](docs/forms.md)                                     |
+| Fields and readonly presentations        | [Fields and readonly presentations](docs/fields-presentations.md)     |
+| Tables and filters                       | [Tables and filters](docs/tables-filters.md)                          |
+| Detail and related records               | [Detail and related records](docs/details-relations.md)               |
+| Relation fields and readings             | [Relation fields and readings](docs/relation-fields.md)               |
 | Attach, Detach, Associate and Dissociate | [Attach, Detach, Associate and Dissociate](docs/relation-commands.md) |
-| Resource Dialogs and panels | [Resource Dialogs and panels](docs/dialogs-panels.md) |
-| Actions and Operations | [Actions and Operations](docs/actions.md) |
-| Database notifications | [Database notifications](docs/notifications.md) |
-| Localization | [Localization](docs/localization.md) |
-| Dashboard and widgets | [Dashboard and widgets](docs/widgets.md) |
-| File and Image uploads | [File and Image uploads](docs/uploads.md) |
+| Resource Dialogs and panels              | [Resource Dialogs and panels](docs/dialogs-panels.md)                 |
+| Actions and Operations                   | [Actions and Operations](docs/actions.md)                             |
+| Database notifications                   | [Database notifications](docs/notifications.md)                       |
+| Localization                             | [Localization](docs/localization.md)                                  |
+| Dashboard and widgets                    | [Dashboard and widgets](docs/widgets.md)                              |
+| File and Image uploads                   | [File and Image uploads](docs/uploads.md)                             |
 
 ## Frontend and examples
 

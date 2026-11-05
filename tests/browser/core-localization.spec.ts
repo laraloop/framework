@@ -213,13 +213,16 @@ test('mobile Italian toolbar and view options stay reachable', async ({
     page.getByRole('checkbox', { name: 'Colonna iniziale', exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: 'apps/playground/storage/app/localization-mobile-options.png',
+    path: test.info().outputPath('localization-mobile-options.png'),
   });
-  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+  // Narrow viewport with a fine pointer uses a Popover, not a BottomSheet.
+  await page
+    .getByRole('dialog', { name: 'Opzioni vista', exact: true })
+    .press('Escape');
   await expect(
     page.getByRole('dialog', { name: 'Opzioni vista', exact: true }),
   ).not.toBeVisible();
   await page.screenshot({
-    path: 'apps/playground/storage/app/localization-mobile.png',
+    path: test.info().outputPath('localization-mobile.png'),
   });
 });

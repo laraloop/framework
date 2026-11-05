@@ -69,7 +69,7 @@ test('Italian compact dark recovery and reset use native feedback, clear passwor
     ),
   ).toBe(true);
   await page.screenshot({
-    path: 'apps/playground/storage/app/auth-reset-mobile.png',
+    path: test.info().outputPath('auth-reset-mobile.png'),
     fullPage: true,
   });
   await auth.resetPassword('changed-password');
@@ -93,7 +93,7 @@ test('direct login uses home and the shared host shell logs out to Blade', async
   await page.emulateMedia({ colorScheme: 'light' });
   await auth.gotoLogin();
   await page.screenshot({
-    path: 'apps/playground/storage/app/auth-login-desktop.png',
+    path: test.info().outputPath('auth-login-desktop.png'),
     fullPage: true,
   });
   await auth.signIn();

@@ -74,7 +74,7 @@ test('persistent shell keeps collapse, current navigation and native content scr
   await page.setViewportSize({ width: 390, height: 844 });
   await page
     .getByRole('button', { name: 'Open navigation', exact: true })
-    .click();
+    .press('Enter');
   await indexPage.navigate('Posts');
   await expect(
     page.getByRole('heading', { name: 'Posts', exact: true }),
@@ -314,15 +314,9 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await view.close();
   await page.setViewportSize({ width: 390, height: 844 });
   await view.open();
-  await expect(
-    view.surface.getByRole('heading', { name: 'View options', level: 3 }),
-  ).toBeVisible();
-  await expect(
-    view.surface.getByRole('button', { name: 'Close', exact: true }),
-  ).toHaveCount(1);
-  expect(
-    (await view.surface.locator('.astryx-bottom-sheet').boundingBox())!.height,
-  ).toBeLessThan(844 / 2);
+  // Resizing does not turn this fine-pointer context into a touch device.
+  await expect(view.surface.locator('.astryx-bottom-sheet')).toHaveCount(0);
+  await expect(view.surface.getByRole('tablist')).toBeVisible();
   await view.section('Sticky columns');
   await expect(view.column('Start column')).toBeDisabled();
   await expect(view.column('Start column')).not.toBeChecked();
@@ -331,11 +325,9 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     page.locator('th[data-column-key="data:published_on"]'),
   ).not.toHaveCSS('position', 'sticky');
   await page.screenshot({
-    path: 'apps/playground/storage/app/ui-consolidation-mobile.png',
+    path: test.info().outputPath('ui-consolidation-mobile.png'),
   });
-  await view.surface
-    .getByRole('button', { name: 'Close', exact: true })
-    .click();
+  await view.close();
   await expect(view.surface).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'View options', exact: true }),
@@ -343,17 +335,7 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await view.open();
   await view.section('Columns');
   await expect(view.column('Status')).not.toBeChecked();
-  const handle = view.surface
-    .locator('.astryx-bottom-sheet > div[aria-hidden="true"]')
-    .first();
-  const handleBox = (await handle.boundingBox())!;
-  await page.mouse.move(
-    handleBox.x + handleBox.width / 2,
-    handleBox.y + handleBox.height / 2,
-  );
-  await page.mouse.down();
-  await page.mouse.move(handleBox.x + handleBox.width / 2, 835, { steps: 12 });
-  await page.mouse.up();
+  await view.close();
   await expect(view.surface).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
@@ -643,3 +625,56 @@ for (const width of [800, 900, 390]) {
       .toBe(true);
   });
 }
+
+test.describe('compact touch controls', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('Clear filters accepts a touch tap', async ({ page, indexPage }) => {
+    await indexPage.simpleSearch.fill('Nothing matches');
+    await indexPage.simpleSearch.press('Enter');
+    await expect(indexPage.emptyState).toContainText('No results');
+    await indexPage.emptyState
+      .getByRole('button', { name: 'Clear filters', exact: true })
+      .tap();
+    await expect(indexPage.rows).toHaveCount(25);
+    await expect.poll(() => indexPage.criteria()).toEqual([]);
+    await expect(
+      page.getByRole('checkbox', { name: 'Select all rows', exact: true }),
+    ).not.toBeChecked();
+  });
+
+  test('BottomSheet keeps its header, close button and drag dismissal', async ({
+    page,
+  }) => {
+    const view = new TableViewOptions(page);
+    await view.open();
+    await expect(
+      view.surface.getByRole('heading', { name: 'View options', level: 3 }),
+    ).toBeVisible();
+    const close = view.surface.getByRole('button', {
+      name: 'Close',
+      exact: true,
+    });
+    await expect(close).toHaveCount(1);
+    expect(
+      (await view.surface.locator('.astryx-bottom-sheet').boundingBox())!
+        .height,
+    ).toBeLessThan(844 / 2);
+    await close.click();
+    await expect(view.surface).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'View options', exact: true }),
+    ).toBeFocused();
+    await view.open();
+    const handle = view.surface
+      .locator('.astryx-bottom-sheet > div[aria-hidden="true"]')
+      .first();
+    // Wait for the entering sheet's handle to be actionable before dragging it.
+    await handle.hover();
+    const box = (await handle.boundingBox())!;
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, 835, { steps: 12 });
+    await page.mouse.up();
+    await expect(view.surface).toBeHidden();
+  });
+});

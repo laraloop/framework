@@ -129,7 +129,10 @@ test('badge overflow is keyboard accessible without selecting or opening the row
     (await row.locator('td').nth(3).boundingBox())!.width,
     0,
   );
+  const panel = page.getByRole('region', { name: 'Record panel', exact: true });
+  await expect(panel).toHaveCount(0);
   await trigger.press('Enter');
+  await expect(panel).toHaveCount(0);
   const popover = page.getByRole('dialog', {
     name: 'Show 3 more items',
     exact: true,
@@ -140,6 +143,7 @@ test('badge overflow is keyboard accessible without selecting or opening the row
     'Other',
   ]);
   await popover.getByText('Social', { exact: true }).click();
+  await expect(panel).toHaveCount(0);
   await expect(row.getByRole('checkbox')).not.toBeChecked();
   await expect(page).toHaveURL(path);
   await popover.press('Escape');
@@ -147,9 +151,20 @@ test('badge overflow is keyboard accessible without selecting or opening the row
   await expect(trigger).toBeFocused();
   await index.select('Foundation post 01');
   await trigger.click();
+  await expect(panel).toHaveCount(0);
+  await popover.getByText('Social', { exact: true }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(path);
   await expect(row.getByRole('checkbox')).toBeChecked();
   await popover.press('Escape');
+  await expect(trigger).toBeFocused();
   await index.clearSelection();
+  await row
+    .getByRole('cell', { name: 'Foundation post 01', exact: true })
+    .click();
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(panel).toHaveCount(0);
   const view = new TableViewOptions(page);
   await view.open();
   await view.visible('Rating', false);

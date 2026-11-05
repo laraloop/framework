@@ -24,9 +24,9 @@ test('record parameters, independent Edit state, standalone and destructive navi
   ).toBeVisible();
   await dialog.submit('Publish');
   await expect(
-    dialog.surface.getByText('The Published on field is required.', {
-      exact: true,
-    }),
+    dialog.surface
+      .locator('.astryx-field-status')
+      .filter({ hasText: 'The Published on field is required.' }),
   ).toBeVisible();
   await dialog.setDate('2026-10-23');
   await dialog.submit('Publish');
@@ -321,7 +321,7 @@ test('overflow retains keyboard commands, denial descriptions and page-owned dia
   await expect(dialog.date).toHaveValue('2026-10-22');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
-    path: 'apps/playground/storage/app/resource-actions-mobile.png',
+    path: test.info().outputPath('resource-actions-mobile.png'),
     fullPage: true,
   });
   expect(
