@@ -101,6 +101,6 @@ class DissociateActionTest extends HasManyAssociationsTestCase
             $this->fail('Expected failure');
         } catch (QueryException) {
         }
-        $this->assertSame(2,LookupComment::where('parent_title','0007')->count());
+        $this->assertSame(2, LookupComment::where('parent_title', '0007')->count());
     }
 }
