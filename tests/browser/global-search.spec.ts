@@ -131,10 +131,11 @@ test('late or closed searches stay obsolete; current errors preserve local pages
   await searchPalette.open();
   await searchPalette.search('search');
   await pending;
-  const emptyState = searchPalette.dialog.locator(
-    '.astryx-command-palette-empty',
-  );
-  await expect(emptyState).toHaveText('Loading…');
+  // Astryx shows a decorative Spinner beside the input and announces loading natively.
+  const loading = searchPalette.dialog.getByRole('progressbar', {
+    includeHidden: true,
+  });
+  await expect(loading).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('search-loading.png') });
   await searchPalette.search('needle');
   await expect(searchPalette.options).toHaveCount(1);
@@ -158,7 +159,7 @@ test('late or closed searches stay obsolete; current errors preserve local pages
   });
   await searchPalette.search('absent');
   await pendingClosed;
-  await expect(emptyState).toHaveText('Loading…');
+  await expect(loading).toBeVisible();
   await searchPalette.close();
   releaseClosed();
   await page.unrouteAll({ behavior: 'wait' });
@@ -205,7 +206,9 @@ test('late or closed searches stay obsolete; current errors preserve local pages
     }),
   ).toHaveCount(0);
   await searchPalette.search('nothing-matches-this-query');
-  await expect(emptyState).toHaveText('No results');
+  await expect(
+    searchPalette.dialog.locator('.astryx-command-palette-empty'),
+  ).toHaveText('No results');
   expect(errors).toEqual([]);
 });
 

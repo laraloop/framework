@@ -103,7 +103,7 @@ not every direction/control combination is guaranteed. GridSpan is not exposed.
 
 ## Adaptive controls
 
-The compiled package uses Astryx Core, Neutral and CLI 0.7.8. PowerSearch and Tokenizer
+The compiled package uses Astryx Core, Neutral and CLI 0.7.11. PowerSearch and Tokenizer
 use their native touch sheets; mouse input keeps the popover even in a narrow viewport.
 PowerSearch Done commits the full native draft in one list visit; Cancel keeps the
 committed criteria. Tokenizer Save confirms its selection, while dismissal uses the

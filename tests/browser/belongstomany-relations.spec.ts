@@ -48,7 +48,7 @@ test('Dialog searches, excludes membership, cancels without writes and resets on
   });
   const opening = picker.open();
   await expect(
-    picker.surface.getByRole('status', { name: 'Processing…' }),
+    picker.surface.getByRole('progressbar', { name: 'Processing…' }),
   ).toBeVisible();
   await expect(
     picker.surface.getByText('No available records', { exact: true }),

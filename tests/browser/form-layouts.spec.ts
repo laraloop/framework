@@ -26,6 +26,19 @@ test('structured Create/Edit keeps both tabs, flat values and the title route ke
     )
       writes++;
   });
+  const help = formPage.surface.getByRole('button', {
+    name: 'About Title',
+    exact: true,
+  });
+  await expect(help).toBeFocused();
+  await help.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await help.press('Enter');
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'Changing the title also changes the record URL.',
+  );
+  expect(writes).toBe(0);
+  await help.press('Escape');
   await formPage.fillTitle('Structured browser post');
   await formPage.openTab('Publication');
   await formPage.selectStatus('Published');
@@ -108,6 +121,12 @@ test('failed submissions reveal errors while keyboard tabs stay local and mounte
   await expect(page.locator('textarea')).toBeAttached();
   await expect(formPage.title).toBeHidden();
   await formPage.tab('Publication').press('Tab');
+  const statusHelp = formPage.surface.getByRole('button', {
+    name: 'About Status',
+    exact: true,
+  });
+  await expect(statusHelp).toBeFocused();
+  await statusHelp.press('Tab');
   await expect(formPage.status).toBeFocused();
   expect(requests).toEqual([]);
   expect(page.url()).toBe(url);

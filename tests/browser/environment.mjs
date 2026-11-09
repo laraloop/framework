@@ -8,7 +8,7 @@ export const database = resolve(
   'storage/framework/testing/browser.sqlite',
 );
 export const uploads = resolve(app, 'storage/framework/testing/uploads');
-export const baseURL = 'http://127.0.0.1:8011';
+export const baseURL = `http://127.0.0.1:${process.env.PLAYGROUND_BROWSER_PORT ?? '8011'}`;
 export const environment = {
   ...process.env,
   APP_ENV: 'browser-testing',

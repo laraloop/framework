@@ -251,7 +251,7 @@ test('preparation closes safely, ignores a late response and recovers a lost ses
   await indexPage.action('Publish', 'Action post 01');
   await entered;
   await expect(
-    dialog.surface.getByRole('status', { name: 'Processing…' }),
+    dialog.surface.getByRole('progressbar', { name: 'Processing…' }),
   ).toBeVisible();
   await dialog.cancel();
   await indexPage.action('New draft');

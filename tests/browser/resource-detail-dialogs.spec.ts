@@ -58,10 +58,8 @@ test('View preserves the mounted list, criteria, selection and scroll without wr
   ).toHaveCount(0);
   await dialogDetail.closeButton.press('Escape');
   await expect(dialogDetail.root).toHaveCount(0);
-  // Reuse the Action owner fallback when the native Dialog unmounts.
-  await expect(
-    page.getByRole('heading', { name: 'Detail dialog posts', exact: true }),
-  ).toBeFocused();
+  // Astryx restores the live opener after the native Dialog has left.
+  await expect(trigger).toBeFocused();
   expect(await table!.evaluate((node) => node.isConnected)).toBe(true);
   expect(
     await index.content.evaluateAll((nodes) =>

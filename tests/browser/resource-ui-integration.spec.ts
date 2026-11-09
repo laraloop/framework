@@ -1,3 +1,4 @@
+import { discardAfterCanceledClose } from './pages/nativeSheet';
 import { test, expect } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ResourcePanel } from './pages/ResourcePanel';
@@ -688,6 +689,11 @@ test.describe('native PowerSearch draft', () => {
     await index.sheetFilter('Status', 'Draft');
     await index.sheetFilter('Featured', 'No');
     expect(visits).toEqual([]);
+    await discardAfterCanceledClose(page, index.searchSheet);
+    expect(visits).toEqual([]);
+    await index.openSearchSheet();
+    await index.sheetFilter('Status', 'Draft');
+    await index.sheetFilter('Featured', 'No');
     await index.confirmSearchSheet();
     await expect
       .poll(() => index.criteria())

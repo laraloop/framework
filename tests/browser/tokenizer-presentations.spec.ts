@@ -237,11 +237,7 @@ test.describe('touch', () => {
     await shell.mode('Dark');
     await expect(shell.colorMode).toBeFocused();
     await formPage.addToken('Keywords', 'Touch token', 'Create "Touch token"');
-    await expect(
-      formPage
-        .tokenizer('Keywords')
-        .getByRole('button', { name: 'Keywords', exact: true }),
-    ).toContainText('Touch token');
+    await expect(formPage.tokenizer('Keywords')).toContainText('Touch token');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -252,11 +248,8 @@ test.describe('touch', () => {
     await formPage.save();
     await expect(page).toHaveURL(/presentation-posts\/\d+\/edit$/);
     await page.reload();
-    await expect(
-      formPage
-        .tokenizer('Channels')
-        .getByRole('button', { name: 'Channels', exact: true }),
-    ).toContainText('Email');
+    await expect(formPage.tokenizer('Channels')).toContainText('Email');
+    await expect(formPage.tokenizer('Keywords')).toContainText('Touch token');
     expect(warnings).toEqual([]);
   });
 });

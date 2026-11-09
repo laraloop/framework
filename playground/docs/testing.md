@@ -151,3 +151,14 @@ journeys use native sheets, wait for focus return after dismissal, and retain th
 popover path. Form Dialog tests preserve one draft during resize and reevaluate on reopening.
 Table/Related/selection screenshot evidence goes to `test.info().outputPath()`; it must not
 replace files in manual storage. Restore the integrated demo and worker as above.
+
+### Astryx 0.7.11 qualification (053)
+
+`PLAYGROUND_BROWSER_PORT` overrides the browser runner port (default `8011`). Use a free
+port when another worktree owns the manual preview; the existing DB/storage identity
+checks still apply. The 053 worktree uses `8053` with its own test database and uploads.
+The native-sheet journeys cover Keep editing followed by scrim dismissal and a subsequent
+selection/commit. They wait for leaving native dialogs rather than using fixed delays.
+Field help uses the named InfoTip button; Spinner assertions use `progressbar`.
+Qualification results and remaining baseline limits are recorded in
+[the 053 report](../../../specs/053-astryx-upgrade/review.md).

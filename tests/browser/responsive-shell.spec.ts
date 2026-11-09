@@ -35,8 +35,8 @@ test('page size follows criteria, history and Action returns without changing ta
   await indexPage.action('Publish', 'Action post 01');
   await dialog.submit('Publish');
   await expect(
-    dialog.surface.getByText('The Published on field is required.', {
-      exact: true,
+    dialog.surface.locator('.astryx-field-status').filter({
+      hasText: 'The Published on field is required.',
     }),
   ).toBeVisible();
   expect(new URL(page.url()).searchParams.get('per_page')).toBe('25');

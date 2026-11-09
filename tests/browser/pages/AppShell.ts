@@ -9,7 +9,7 @@ export class AppShell {
   panelTrigger(label: string) {
     return this.page
       .getByRole('navigation', { name: label, exact: true })
-      .getByRole('button', { name: 'Open menu', exact: true });
+      .getByRole('button', { name: `${label}, Open menu`, exact: true });
   }
   panelOption(label: string) {
     return this.page.getByRole('menuitem', { name: label, exact: true });

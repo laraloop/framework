@@ -482,7 +482,7 @@ test.describe('adaptive CRUD Form', () => {
     await dialogForm.closeButton.click();
     await expect(dialogForm.root).toHaveCount(0);
     await expect(
-      page.getByRole('heading', { name: 'Dialog posts', exact: true }),
+      page.getByRole('button', { name: 'Create', exact: true }),
     ).toBeFocused();
   });
 });

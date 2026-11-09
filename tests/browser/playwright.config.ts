@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { baseURL } from './environment.mjs';
 export default defineConfig({
   testDir: '.',
   testMatch: [
@@ -46,7 +47,7 @@ export default defineConfig({
   reporter: 'list',
   outputDir: '../../test-results',
   use: {
-    baseURL: 'http://127.0.0.1:8011',
+    baseURL,
     browserName: 'chromium',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -54,7 +55,7 @@ export default defineConfig({
   webServer: {
     command: 'node tests/browser/server.mjs',
     cwd: '../..',
-    url: 'http://127.0.0.1:8011/_browser/environment',
+    url: `${baseURL}/_browser/environment`,
     reuseExistingServer: false,
     timeout: 30000,
   },

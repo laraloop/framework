@@ -1,3 +1,4 @@
+import { discardAfterCanceledClose } from './nativeSheet';
 import { clickAction } from './actionTrigger';
 import { expect, type Page } from '@playwright/test';
 export class ResourceFormPage {
@@ -80,11 +81,7 @@ export class ResourceFormPage {
     ).toBeFocused();
   }
   async discardTokenSheet(label: string) {
-    await this.page.keyboard.press('Escape');
-    await this.page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Discard changes', exact: true })
-      .click();
+    await discardAfterCanceledClose(this.page, this.tokenSheet(label));
     await expect(this.tokenSheet(label)).toBeHidden();
     await expect(
       this.tokenizer(label).getByRole('button', { name: label, exact: true }),
@@ -192,10 +189,8 @@ export class ResourceFormPage {
   }
   async showLabelTooltip(label: string) {
     await this.surface
-      .locator('.astryx-field-label')
-      .filter({ hasText: label })
-      .locator('.astryx-icon')
-      .hover();
+      .getByRole('button', { name: `About ${label}`, exact: true })
+      .click();
   }
   relationInput(label: string) {
     return this.page.getByRole('combobox', { name: label, exact: true });
