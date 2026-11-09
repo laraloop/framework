@@ -62,7 +62,7 @@ test('pages and bounded records navigate to ordinary Details independently of th
   );
   await searchPalette.open();
   await searchPalette.choose('Account');
-  await expect(page).toHaveURL('/search-demo/account');
+  await expect(page).toHaveURL('/search-demo/account/profile');
   await searchPalette.open();
   await page.goBack();
   await expect(searchPalette.dialog).toBeHidden();
