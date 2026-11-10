@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build"
+    "dev": "pnpm build:themes && vite --host 127.0.0.1",
+    "build": "pnpm build:themes && vite build",
+    "build:themes": "astryx theme build resources/js/themes/ocean/oceanTheme.ts"
   },
   "dependencies": {
     "@laraloop/core": "workspace:*",

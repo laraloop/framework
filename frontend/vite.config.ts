@@ -8,9 +8,9 @@ export default defineConfig({
   plugins: [stylex.vite({ useCSSLayers: false }), react()],
   build: {
     lib: {
-      entry: 'src/index.ts',
+      entry: { index: 'src/index.ts', themes: 'src/themes/index.ts' },
       formats: ['es'],
-      fileName: 'index',
+      fileName: (_format, entryName) => `${entryName}.js`,
       cssFileName: 'style',
     },
     rollupOptions: {

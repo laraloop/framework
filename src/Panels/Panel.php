@@ -115,6 +115,11 @@ abstract class Panel
         return (string) config('app.locale');
     }
 
+    public function theme(): string
+    {
+        return 'laraloop:neutral';
+    }
+
     abstract public function label(): string;
 
     /** @return list<ResourceConfiguration> */

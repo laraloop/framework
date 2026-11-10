@@ -36,6 +36,7 @@ final class PanelPageData
             'panel' => [
                 'key' => $panel->key(),
                 'label' => $label,
+                'theme' => $panel->theme(),
                 'icon' => $icon,
                 'switcher' => $switcher,
                 'activeNavigationKey' => $activeNavigationKey,

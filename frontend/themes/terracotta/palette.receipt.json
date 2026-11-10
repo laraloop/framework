@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "recipe": "astryx-oklch-v1",
+  "generatorVersion": "palette-generator-v1",
+  "candidateFormatVersion": "palette-typescript-v1",
+  "candidateSha256": "8a2ed64954247d2d3994e00b3278e69aabd68b3732a402e19930a15f3cbb70d2",
+  "request": {
+    "recipe": "astryx-oklch-v1",
+    "vibrancy": 30,
+    "neutralProfile": "neutral-v1",
+    "modeStrategy": "light-and-dark",
+    "stops": [
+      0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90,
+      95, 100
+    ],
+    "families": [
+      {
+        "id": "accent",
+        "name": "accent",
+        "seed": "#a14e33",
+        "kind": "chromatic",
+        "anchors": []
+      }
+    ]
+  },
+  "diagnostics": {
+    "families": {
+      "accent": {
+        "light": {
+          "monotonic": true,
+          "minimumAdjacentDeltaE": 4.251387738889298,
+          "maximumAdjacentDeltaE": 18.803373852305562,
+          "maximumHueDrift": 2.387189608495305,
+          "hueIdentityRisk": null,
+          "gamutMappedStops": [85, 90, 95, 100],
+          "anchors": []
+        },
+        "dark": {
+          "monotonic": true,
+          "minimumAdjacentDeltaE": 4.195854000513168,
+          "maximumAdjacentDeltaE": 18.35040985919042,
+          "maximumHueDrift": 0.8257245151818324,
+          "hueIdentityRisk": null,
+          "gamutMappedStops": [85, 90, 95, 100],
+          "anchors": []
+        }
+      }
+    },
+    "coordination": [
+      {
+        "mode": "light",
+        "stop": 50,
+        "closestFamilies": null,
+        "minimumFamilyDeltaE": null,
+        "strongestFamily": "accent",
+        "weakestFamily": "accent",
+        "chromaRatio": 1
+      },
+      {
+        "mode": "dark",
+        "stop": 50,
+        "closestFamilies": null,
+        "minimumFamilyDeltaE": null,
+        "strongestFamily": "accent",
+        "weakestFamily": "accent",
+        "chromaRatio": 1
+      }
+    ]
+  }
+}

@@ -388,3 +388,17 @@ Use `HasManyAssociationsSeeder` for the dedicated journeys and restore `Playgrou
 for review, following [the isolated environment guide](testing.md). Sign in at
 `http://127.0.0.1:8011/login` as `editor@example.test` / `password`, then open
 `http://127.0.0.1:8011/admin/relation-posts`.
+
+## Temi del Panel
+
+- `/admin/posts`: Neutral predefinito, senza override PHP.
+- `/auth/login`, `/auth/forgot-password`, `/auth/posts`: Petrol, scelto da `AuthenticationPanel::theme()`.
+  Le sottoclassi Dashboard, Notifications, Operations e Account ereditano Petrol; i relativi
+  menu/Dialog/Drawer/sheet seguono lo stesso tema.
+- `/account-custom/account`: `app:ocean`, derivato dall'export compilato Petrol con radius
+  container di 16px. Resta il renderer Field/Form dell'Account configurato da `AppAccount`.
+
+`resources/js/laraloop.tsx` registra il tema custom e conserva le icone host esistenti.
+La modalità Light/Dark/System continua a essere salvata separatamente per Panel. Nessun
+selettore delle skin o form Appearance viene aggiunto. I link della preview isolata e i
+risultati della qualifica hanno fonte nel [report 055](../../../specs/055-panel-themes/review.md).

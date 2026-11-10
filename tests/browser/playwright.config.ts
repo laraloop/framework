@@ -3,6 +3,7 @@ import { baseURL } from './environment.mjs';
 export default defineConfig({
   testDir: '.',
   testMatch: [
+    'panel-themes.spec.ts',
     'hasone-relations.spec.ts',
     'hasmany-associations.spec.ts',
     'belongstomany-relations.spec.ts',

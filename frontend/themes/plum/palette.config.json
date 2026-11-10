@@ -1,0 +1,10 @@
+{
+  "recipe": "astryx-oklch-v1",
+  "vibrancy": 30,
+  "families": [
+    {
+      "id": "accent",
+      "seed": "#813C72"
+    }
+  ]
+}

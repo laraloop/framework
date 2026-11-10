@@ -20,7 +20,7 @@ final class AuthPageData
         $email = $request->old('email', $request->query('email', ''));
 
         return [
-            'panel' => ['key' => $panel->key(), 'label' => $panel->label()],
+            'panel' => ['key' => $panel->key(), 'label' => $panel->label(), 'theme' => $panel->theme()],
             'localization' => $this->catalog->data(),
             'submitUrl' => $this->urls->route($panel, $submit),
             'links' => [

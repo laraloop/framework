@@ -20,6 +20,11 @@ class AuthenticationPanel extends Panel
 
     protected static bool $passwordReset = true;
 
+    public function theme(): string
+    {
+        return 'laraloop:petrol';
+    }
+
     public function switchablePanels(): array
     {
         return PlaygroundPanels::demos();

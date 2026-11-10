@@ -1,3 +1,9 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/theme-neutral/theme.css';
+@import '../themes/petrol/laraloop-petrol.css';
+@import '../themes/sage/laraloop-sage.css';
+@import '../themes/sand/laraloop-sand.css';
+@import '../themes/indigo/laraloop-indigo.css';
+@import '../themes/plum/laraloop-plum.css';
+@import '../themes/terracotta/laraloop-terracotta.css';

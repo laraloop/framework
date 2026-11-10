@@ -44,7 +44,7 @@ JS
 
 Existing scenario seeders remain dedicated fixtures with their original assertions. Do not
 replace them with the integrated demo in tests that depend on precise counts or timestamps.
-`playground-navigation.spec.ts` alone exercises the integrated dataset. Language fixtures
+`playground-navigation.spec.ts` and `panel-themes.spec.ts` exercise the integrated dataset. Language fixtures
 are available only in `testing` and `browser-testing`; `BrowserPanel` only in the latter.
 After qualification, restore PlaygroundDemoSeeder and the controlled worker documented in
 [Queued Actions](panels.md#queued-actions-demo). Preserve manual data, `.env` and port 8000.
@@ -162,3 +162,18 @@ selection/commit. They wait for leaving native dialogs rather than using fixed d
 Field help uses the named InfoTip button; Spinner assertions use `progressbar`.
 Qualification results and remaining baseline limits are recorded in
 [the 053 report](../../../specs/053-astryx-upgrade/review.md).
+
+### Qualifica dei temi
+
+`panel-themes.spec.ts` riusa il dataset integrato e i Page Object per guest/protected, icone,
+overlay e modalità colore. Usare la porta libera concordata nel mandato, per esempio:
+
+```sh
+PLAYGROUND_BROWSER_PORT=8056 pnpm exec playwright test --config tests/browser/playwright.config.ts panel-themes.spec.ts
+```
+
+Con pnpm 12 non interporre `--` davanti al filtro: il comando Playwright deve ricevere il nome
+della suite come argomento diretto. `pnpm test:consumer` qualifica anche le sette palette
+in desktop/compatto light/dark; fixture frontend e screenshot restano nel consumer temporaneo.
+Non è necessario aggiungere Panel pubblici per ciascuna skin. Il report 055 indica gli artefatti
+esaminati e i limiti della prova visuale.

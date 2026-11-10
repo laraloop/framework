@@ -1,7 +1,7 @@
 # @laraloop/core
 
 Compiled React/Inertia runtime for the Laraloop PHP package. The public package contains ESM,
-TypeScript declarations and prepared Astryx/Neutral CSS. Import from the package, never from `src`.
+TypeScript declarations and prepared Astryx/Neutral/skin CSS. Import from the package, never from `src`.
 This README is the distributed frontend contract; PHP references named below live in the
 separately installed `laraloop/laraloop` Composer package.
 
@@ -127,7 +127,7 @@ Column-header filter surfaces remain future work.
 
 ## Build and qualify
 
-From the monorepo root, `pnpm build:core` emits `dist/index.js`, declarations and `dist/style.css`.
+From the monorepo root, `pnpm build:core` compiles the included themes with the native Astryx CLI, then emits `dist/index.js`, `dist/themes.js`, shared ESM chunks, declarations and `dist/style.css`.
 `pnpm test:consumer` builds and packs the package, then installs that tarball in a new temporary
 consumer with its peers. It runs TypeScript and Vite without a workspace, source aliases or host
 StyleX compiler, then checks actual filter/sticky styles in Light/Dark with Chromium.
@@ -135,6 +135,60 @@ This is a development archive, not a published release. Commercial distribution 
 
 These build and qualification commands are contributor commands for a monorepo checkout,
 not installation steps for the distributed frontend archive.
+
+## Panel themes
+
+Override `Panel::theme(): string` in PHP to choose a theme. Its default is `laraloop:neutral`.
+The included keys are `laraloop:neutral`, `laraloop:petrol`, `laraloop:sage`, `laraloop:sand`,
+`laraloop:indigo`, `laraloop:plum` and `laraloop:terracotta`. The same choice applies to
+protected pages, guest authentication and overlays. Light/Dark/System remains a separate
+per-Panel preference; there is no user-facing skin selector.
+
+`@laraloop/core/themes` exports compiled native `neutralTheme`, `petrolTheme`, `sageTheme`,
+`sandTheme`, `indigoTheme`, `plumTheme` and `terracottaTheme`. Their CSS is included in
+`@laraloop/core/style.css`. Import these definitions when extending an included theme:
+
+```ts
+// themes/ocean/oceanTheme.ts — authoring source, not passed to the bootstrap
+import { defineTheme } from '@astryxdesign/core/theme';
+import { petrolTheme } from '@laraloop/core/themes';
+
+export const oceanTheme = defineTheme({
+  name: 'app-ocean',
+  extends: petrolTheme,
+  tokens: { '--radius-container': '16px' },
+});
+```
+
+Compile in the authoring project with Astryx CLI 0.7.11:
+
+```sh
+pnpm exec astryx theme build themes/ocean/oceanTheme.ts
+```
+
+Import the generated `app-ocean.js` and `app-ocean.css`, not `oceanTheme.ts`:
+
+```tsx
+import { createLaraloopApp } from '@laraloop/core';
+import '@laraloop/core/style.css';
+import { appOceanTheme } from './themes/ocean/app-ocean.js';
+import './themes/ocean/app-ocean.css';
+
+void createLaraloopApp({
+  theme: { presets: { 'app:ocean': appOceanTheme } },
+});
+```
+
+The PHP Panel can then return `app:ocean`. The host owns the custom CSS import and, in a
+TypeScript Vite project, its usual `vite/client` CSS declarations. Neither `astryx init`
+nor a StyleX compiler is required to consume compiled themes. Theme authoring and the
+consumer build can run in separate projects.
+
+`LaraloopTheme` accepts optional `presets: Record<string, DefinedTheme>` and `icons`.
+The `laraloop:` key namespace is reserved. Unknown requested keys, invalid/uncompiled
+values and conflicting CSS names fail explicitly. A selection key differs from its CSS
+name: Neutral is `neutral`, included skins use `laraloop-SKIN`, and custom names must be
+unique. Catalogs and icon composition belong to each bootstrap; imports are not mutated.
 
 ## Icons and feedback
 
@@ -151,8 +205,9 @@ void createLaraloopApp({
 });
 ```
 
-Declare `lucide-react` directly in the host when importing it. The core bundles its three imports
-and does not require a new Lucide peer. `LaraloopTheme` exposes only `icons`. Native Theme and
+Declare `lucide-react` directly in the host when importing it. The core bundles its default icon imports
+and does not require a new Lucide peer. Theme icons are retained, missing Laraloop defaults are added,
+then host `theme.icons` overrides take precedence. Native factories and icon variants are preserved. Native Theme and
 LayerProvider supply layers and toast; no additional icon registry is needed.
 
 Public action types are `ActionData`, `ActionOrigin`, `ActionTarget`, `ActionInvocation`,

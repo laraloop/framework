@@ -9,7 +9,7 @@ import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { AppLayout } from '../layout/AppLayout/AppLayout';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
-import { createTheme, type LaraloopTheme } from './theme';
+import { createThemes, type LaraloopTheme } from './theme';
 import { createRuntime } from './runtime';
 import { RuntimeContext } from './context';
 import type { RegistryConfigurator } from './registry';
@@ -25,7 +25,7 @@ export function createLaraloopApp(
   } = {},
 ) {
   const runtime = createRuntime(options.configure);
-  const theme = createTheme(options.theme);
+  const resolveTheme = createThemes(options.theme);
   const pages = {
     Dashboard: DashboardPage,
     Account: AccountPage,
@@ -45,7 +45,7 @@ export function createLaraloopApp(
       return Object.assign(pages[name as keyof typeof pages], {
         layout: (page: ReactNode) => (
           <LocalizationProvider>
-            <Layout theme={theme}>{page}</Layout>
+            <Layout resolveTheme={resolveTheme}>{page}</Layout>
           </LocalizationProvider>
         ),
       });

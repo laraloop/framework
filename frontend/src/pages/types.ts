@@ -7,6 +7,7 @@ export type PanelPageProps = {
   panel: {
     activeNavigationKey: string | null;
     key: string;
+    theme: string;
     label: string;
     icon: string | null;
     switcher: PanelDestination[];

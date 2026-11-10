@@ -4,6 +4,8 @@ import { PublishingSummaryWidget } from './extensions/PublishingSummaryWidget';
 import { Newspaper, Send, Undo2 } from 'lucide-react';
 import { createLaraloopApp } from '@laraloop/core';
 import '@laraloop/core/style.css';
+import { appOceanTheme } from './themes/ocean/app-ocean.js';
+import './themes/ocean/app-ocean.css';
 import { PostStatusEntry } from './extensions/PostStatusEntry';
 import { ParagraphTitle } from './extensions/ParagraphTitle';
 import {
@@ -13,6 +15,7 @@ import {
 } from './extensions/SegmentedSelectFilter';
 void createLaraloopApp({
   theme: {
+    presets: { 'app:ocean': appOceanTheme },
     icons: {
       'app:publish': <Send />,
       'app:unpublish': <Undo2 />,

@@ -1,5 +1,5 @@
 export type AuthPageProps = {
-  panel: { key: string; label: string };
+  panel: { key: string; label: string; theme: string };
   localization: { locale: string; messages: Record<string, string> };
   submitUrl: string;
   links: { login: string; forgotPassword: string | null };

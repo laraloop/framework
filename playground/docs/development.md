@@ -88,3 +88,21 @@ Core watch preserves declarations; the type watcher updates them separately. The
 `dist`, with no alias to core sources. Core rebuilds reach the browser through Vite, and may cause
 a full page reload rather than preserving form drafts. Stop each process with Ctrl-C.
 Before a compiled-assets check, stop Vite and verify `apps/playground/public/hot` is absent.
+
+## Temi del Panel
+
+Il core prepara le skin native prima di build/typecheck/watch. Il Playground compila poi
+`resources/js/themes/ocean/oceanTheme.ts` con `pnpm --filter @laraloop/playground build:themes`:
+l'input estende l'export pubblico Petrol; l'entry importa solo `app-ocean.js` e `.css` generati.
+Non modificare gli intermedi ignorati e non usare alias ai sorgenti core.
+
+Dopo una modifica ai token, con i watcher attivi eseguire nell'ordine:
+
+```sh
+pnpm --filter @laraloop/core build:themes
+pnpm --filter @laraloop/playground build:themes
+```
+
+Il watcher core rileva il JS/CSS ricompilato; il watcher host consuma `dist` e l'output custom.
+La build iniziale rimane `pnpm build`; la sola `dev:types` non sostituisce la prima build JS.
+Vedere i [percorsi dei temi](panels.md#temi-del-panel) e la [qualifica 055](../../../specs/055-panel-themes/review.md).

@@ -1,7 +1,8 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { useCallback, type ReactNode } from 'react';
 import { HStack, AppShell, TopNav, SideNav } from '@astryxdesign/core';
-import { Theme, type DefinedTheme } from '@astryxdesign/core/theme';
+import { Theme } from '@astryxdesign/core/theme';
+import type { ThemeResolver } from '../../bootstrap/theme';
 import { LayerProvider } from '@astryxdesign/core';
 import { usePanelColorMode } from '../usePanelColorMode';
 import { AccountMenu } from './AccountMenu';
@@ -13,8 +14,8 @@ import { ColorModeMenu } from './ColorModeMenu';
 import { usePage } from '@inertiajs/react';
 import type { PanelPageProps } from '../../pages/types';
 
-type Props = { children: ReactNode; theme: DefinedTheme };
-export function AppLayout({ children, theme }: Props) {
+type Props = { children: ReactNode; resolveTheme: ThemeResolver };
+export function AppLayout({ children, resolveTheme }: Props) {
   const t = useTranslator();
   const { panel } = usePage<PanelPageProps>().props;
   const { mode, setMode } = usePanelColorMode(panel.key);
@@ -25,7 +26,7 @@ export function AppLayout({ children, theme }: Props) {
     return () => main.removeAttribute('scroll-region');
   }, []);
   return (
-    <Theme theme={theme} mode={mode}>
+    <Theme theme={resolveTheme(panel.theme)} mode={mode}>
       <LayerProvider>
         <AppShell
           ref={markScrollRegion}

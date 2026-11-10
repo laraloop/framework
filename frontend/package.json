@@ -14,6 +14,10 @@
     "./style.css": {
       "types": "./dist/style.css.d.ts",
       "default": "./dist/style.css"
+    },
+    "./themes": {
+      "types": "./dist/themes/index.d.ts",
+      "import": "./dist/themes.js"
     }
   },
   "sideEffects": [
@@ -37,10 +41,11 @@
     "react-dom": "^19.3.1"
   },
   "scripts": {
-    "build": "vite build && tsc --emitDeclarationOnly && cp src/style.css.d.ts dist/style.css.d.ts",
-    "dev": "vite build --watch --emptyOutDir false",
-    "dev:types": "tsc --emitDeclarationOnly --watch",
-    "typecheck": "tsc --noEmit"
+    "build": "pnpm build:themes && vite build && tsc --emitDeclarationOnly && cp src/style.css.d.ts dist/style.css.d.ts",
+    "dev": "pnpm build:themes && vite build --watch --emptyOutDir false",
+    "dev:types": "pnpm build:themes && tsc --emitDeclarationOnly --watch",
+    "typecheck": "pnpm build:themes && tsc --noEmit",
+    "build:themes": "astryx theme build themes/petrol/petrolTheme.ts themes/sage/sageTheme.ts themes/sand/sandTheme.ts themes/indigo/indigoTheme.ts themes/plum/plumTheme.ts themes/terracotta/terracottaTheme.ts"
   },
   "license": "UNLICENSED",
   "dependencies": {

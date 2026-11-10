@@ -13,6 +13,11 @@ class CustomAccountPanel extends AccountPanel
 
     protected static string $path = 'account-custom';
 
+    public function theme(): string
+    {
+        return 'app:ocean';
+    }
+
     public function label(): string
     {
         return __('demo.custom_account_panel');

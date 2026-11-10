@@ -16,6 +16,11 @@ class AuthenticationPanel extends TestPanel
 
     protected static ?string $passwordBroker = 'members';
 
+    public function theme(): string
+    {
+        return 'laraloop:petrol';
+    }
+
     public function homeUrl(): string
     {
         return url('/auth/posts');
