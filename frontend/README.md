@@ -2,6 +2,8 @@
 
 Compiled React/Inertia runtime for the Laraloop PHP package. The public package contains ESM,
 TypeScript declarations and prepared Astryx/Neutral CSS. Import from the package, never from `src`.
+This README is the distributed frontend contract; PHP references named below live in the
+separately installed `laraloop/laraloop` Composer package.
 
 ```tsx
 import { createLaraloopApp } from '@laraloop/core';
@@ -67,7 +69,7 @@ Textarea passes `string`. Numeric cells/entries receive server-formatted `{ text
 
 Public types include `FieldData`, `FieldValue`, `FormData`, `ColumnData`, `RowData`, `TableData`,
 `EntryData`, `DetailNode`, `DetailData`, and `RegistryConfigurator`. `RowData.actions` replaces the former row
-links; page actions provide resolved header/bulk groups while the structural Index link remains separate. The [PHP package](../README.md) describes
+links; page actions provide resolved header/bulk groups while the structural Index link remains separate. The PHP package README describes
 server configuration, authorization and value semantics.
 
 ## Multiple values and badge lists
@@ -105,7 +107,8 @@ registerFilter('app:segmented-select', {
 });
 ```
 
-These components and `readValue` belong to the [Playground extension](../../../apps/playground/resources/js/extensions/SegmentedSelectFilter.tsx).
+This registration fragment assumes the host defines `SegmentedSelectFilter`,
+`SegmentedSelectQuickFilter` and `readValue`; they are application code, not core exports.
 `FilterRendererProps<TValue, TProps>` includes `value: TValue | null`, `onChange`, optional
 `isDisabled`, `placeholder` and PHP configuration in `props`. `FilterRegistration<TValue, TProps>`
 types the registration. Both capabilities are optional, but at least one is required. One compatible
@@ -119,7 +122,7 @@ Quick uses the final default operator; repeated or incompatible conditions remai
 a choice replaces only that field's conditions. `getString` formats the PowerSearch token.
 Native PowerSearch controls do not require registration; bootstrap registers core Quick controls
 as `enum` and `enum_list`. The registry and props remain separate from Form Fields.
-See the [Table query API](../docs/tables-filters.md#table-search-sorting-and-filters) for the PHP definition.
+See the Table query API (`docs/tables-filters.md` in the Composer package) for the PHP definition.
 Column-header filter surfaces remain future work.
 
 ## Build and qualify
@@ -130,7 +133,8 @@ consumer with its peers. It runs TypeScript and Vite without a workspace, source
 StyleX compiler, then checks actual filter/sticky styles in Light/Dark with Chromium.
 This is a development archive, not a published release. Commercial distribution remains separate.
 
-For development, follow the [Playground guide](../../../apps/playground/README.md).
+These build and qualification commands are contributor commands for a monorepo checkout,
+not installation steps for the distributed frontend archive.
 
 ## Icons and feedback
 
@@ -160,7 +164,7 @@ ActionFormData includes nullable `form` and `dialog`; a present Form requires di
 If preparation returns null, the existing action owner opens AlertDialog or submits once from
 that active response callback. Closing/superseding a preparation cancels it and ignores late
 responses. No submission is triggered by a render effect, and no empty Form is fabricated.
-See the [PHP action API](../docs/actions.md#resource-actions) for permissions and execution semantics.
+See the PHP action API (`docs/actions.md` in the Composer package) for permissions and execution semantics.
 
 ## Resource Form Dialogs
 
@@ -180,7 +184,7 @@ On confirmed JSON success the existing action owner closes and clears Table sele
 one `router.reload()` refreshes the current page and delivers its existing flash feedback.
 Index and Related use the same flow; criteria stay in the current page URL. A failed reload
 never repeats the write. Validation errors remain in useHttp and reveal the affected tab;
-other failures use public banners. See the [PHP guide](../docs/dialogs-panels.md#resource-forms-in-dialog)
+other failures use public banners. See the PHP guide (`docs/dialogs-panels.md` in the Composer package)
 for authorization, hook and error boundaries.
 
 ## Resource Detail Dialogs
@@ -228,7 +232,7 @@ View options uses native Astryx column settings/sticky plugins, density, Popover
 Only data columns are configurable; the adapter isolates technical keys without changing public
 `ColumnData.key`, `RowData.cells` or server sort parameters. View state lives in the keyed Index,
 separate from criteria and selection, with no provider, remember/storage API or server request.
-See [presentation behavior](../docs/tables-filters.md#resource-icons-and-table-presentation) for the defaults and limits.
+See presentation behavior (`docs/tables-filters.md` in the Composer package) for the defaults and limits.
 
 ## Index selection and presentation
 
@@ -289,7 +293,7 @@ child route keys come from PHP; no dedicated Related dialog or client protocol i
 Action parameters remain separate from preserved, unsaved CRUD input. The parent header still
 uses the parent's ordinary commands and origin.
 
-See the [PHP guide](../docs/details-relations.md#structured-detail-and-hasmany-relations) for declarations,
+See the PHP guide (`docs/details-relations.md` in the Composer package) for declarations,
 access rules and replacement semantics. The Playground registers `app:post-status` through
 `registerEntry`, using the same typed Entry contract as core renderers.
 
@@ -309,7 +313,7 @@ The bootstrap installs one native Astryx `InternationalizationProvider` above th
 application layout. Core components and extensions use `useTranslator` from
 `@astryxdesign/core/i18n`; no Laraloop translation hook or extra library is required.
 Messages are configured in PHP, not in the frontend registry. See the
-[localization guide](../docs/localization.md#localization) for catalog shape, overrides and fallback.
+localization guide (`docs/localization.md` in the Composer package) for catalog shape, overrides and fallback.
 The distributed bundle includes the native Italian catalog through Astryx's public locale export.
 
 ## Authentication pages
@@ -319,7 +323,7 @@ They use a guest AuthLayout with native Center/Card/stacks, the same Theme/color
 and LocalizationProvider, without AppShell, navigation or Resource props. No new bootstrap option,
 public renderer or host compiler is required. Their fixed forms use Inertia `useForm`; the shell
 logout is a normal CSRF POST so host authentication can return a non-Inertia document.
-See [Panel authentication](../docs/authentication.md#panel-authentication) for the PHP opt-in and session boundary.
+See Panel authentication (`docs/authentication.md` in the Composer package) for the PHP opt-in and session boundary.
 
 ## Widgets
 
@@ -420,7 +424,7 @@ Readonly adapters delegate to small shared Value components. Native Link handles
 navigation, AspectRatio owns image fit, and Timestamp owns formatting, hover and live timers.
 These renderers consume the existing locale/theme provider and compiled CSS. They introduce
 no host compiler, private Astryx imports, generic Value registry or new endpoint. PHP APIs,
-URL restrictions and defaults are documented in the [package README](../docs/fields-presentations.md#tokenizer-and-readonly-presentations).
+URL restrictions and defaults are documented in the package README (`docs/fields-presentations.md` in the Composer package).
 
 ## File and Image Resource Fields
 

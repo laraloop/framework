@@ -4,13 +4,30 @@
 
 ## Host integration
 
-The package targets PHP 8.3 and Laravel 13. Its service provider is discovered by Laravel.
-For the complete working installation, follow the [Playground guide](../../../apps/playground/README.md).
-Composer uses a local path repository there; no private registry or release has been published.
+The package requires PHP 8.3 or later, the `intl` extension and Laravel 13. Its service
+provider is discovered by Laravel. Use the Composer repository URL and authentication
+authority supplied by your Laraloop account; replace these placeholders:
+
+```sh
+composer config repositories.laraloop composer REPOSITORY_URL
+composer config --auth http-basic.REPOSITORY_HOST token YOUR_TOKEN
+composer require laraloop/laraloop
+```
+
+Keep `auth.json` out of version control. `REPOSITORY_HOST` is the authority, including a port
+when present, without scheme or path. The Composer release contains a matching frontend archive:
+
+```sh
+pnpm add @laraloop/core@file:vendor/laraloop/laraloop/frontend/laraloop-core-VERSION.tgz
+```
+
+Replace `VERSION` with the installed release. Install the runtime peers declared in that
+archive's `package.json` and follow its README for the public bootstrap. Composer must run
+before the frontend install because the local archive lives in `vendor`.
 
 Define a `Laraloop\Resources\Resource` with protected static `$key`, `$slug` and `$model`,
 and implement `label(): string`, `table(): Table`, `form(FormContext $context): Form` and
-`detail(): Detail`. See the complete [PostResource](../../../apps/playground/app/Laraloop/Resources/Posts/PostResource.php).
+`detail(): Detail`. See [Resource configuration and persistence](resources.md).
 The surfaces are independent:
 
 ```php
@@ -39,8 +56,7 @@ booleans are localized text. Presentation does not change sorting or authorizati
 
 Define a `Laraloop\Panels\Panel` with static `$key`, `$path`, optional `$guard` (default `web`),
 and `label()` / `resources()` methods. Register it in the host provider. This example assumes
-your host defines `App\Laraloop\AdminPanel`; the Playground uses its own
-[demo Panel](../../../apps/playground/app/Laraloop/Panels/Demo/AdminPanel.php):
+your host defines `App\Laraloop\AdminPanel` as described in [Panels](panels-navigation.md):
 
 ```php
 use App\Laraloop\AdminPanel;
@@ -58,8 +74,16 @@ structural metadata; do not capture an authenticated user in `resources()` durin
 
 ## Frontend and separate host pages
 
-The host entry imports `createLaraloopApp` and `@laraloop/core/style.css`; see the
-[frontend contract](../frontend/README.md). It must be included in the host Vite inputs.
+The host entry imports `createLaraloopApp` and `@laraloop/core/style.css` from the installed
+frontend package. Its README documents the public contract. Include the entry in host Vite inputs:
+
+```tsx
+import { createLaraloopApp } from '@laraloop/core';
+import '@laraloop/core/style.css';
+
+void createLaraloopApp();
+```
+
 The default is `resources/js/laraloop.tsx`. Publish `laraloop-config` with Laravel's
 `vendor:publish` command to change `laraloop.vite_entry`, and change the Vite input too.
 The package root view remains in the package.
@@ -68,17 +92,13 @@ Keep the host's own Inertia middleware on its own routes, rather than the global
 Cross between the separate frontends with a full document navigation. Route caching is supported;
 register panels deterministically for both Artisan and HTTP.
 
-The [local extension](../../../apps/playground/app/Laraloop/Fields/ParagraphTitle.php) subclasses
-`Text`, emits `playground:paragraph-title`, and uses a host Astryx TextArea renderer registered
-through the public API. The core Form needs no changes.
+A host extension can subclass `Text`, emit a namespaced type such as `app:paragraph-title`,
+and register a matching Astryx TextArea renderer through the public API. The core Form
+needs no changes; the frontend README includes the renderer contract.
 
-## Package checks
+## Access and further configuration
 
-From the repository root:
-
-```sh
-composer --working-dir=packages/laraloop test
-composer --working-dir=packages/laraloop quality
-```
-
-See the [delivery report](../../../specs/001-foundation/review.md) for the tested environment and limits.
+Panel access and model policy decisions are separate. Configure both before opening the
+admin. [Panels and navigation](panels-navigation.md), [authentication](authentication.md) and
+[Resource persistence](resources.md) describe the server boundaries. Use the published guides
+for a progressive first Resource, and these packaged references for detailed behavior.

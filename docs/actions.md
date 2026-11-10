@@ -170,10 +170,6 @@ per destination is kept. Success appears only after the callback returns; a call
 precedence over the generic success. Excluded records use a warning Banner, without claiming a
 modified-record count. Feedback is not replayed by Back/Forward.
 
-The [Playground catalog](../../../apps/playground/app/Laraloop/Resources/Posts/PostResource.php) demonstrates record,
-standalone, destructive and bulk actions. See the [003 report](../../../specs/003-resource-actions/review.md)
-for qualification and remaining limits.
-
 ## Delete, Restore and ForceDelete
 
 Use the same presets in independently declared groups; names may be reused across groups:

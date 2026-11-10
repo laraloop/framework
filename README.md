@@ -2,11 +2,14 @@
 
 PHP-first administration for Laravel, with Inertia, React and native Astryx components.
 Define Panels, Resources and reusable components in PHP; extend the frontend through its
-public renderer registries. The package is under local development and has not been published.
+public renderer registries.
 
-Start with [host integration](docs/installation.md) and the working
-[Playground](../../apps/playground/README.md). Runtime requirements are in
-[composer.json](composer.json) and the [frontend manifest](frontend/package.json).
+Start with [host integration](docs/installation.md). The guides below are the technical
+reference shipped with the Composer package and remain usable without a monorepo checkout.
+These references focus on API behavior, host integration and operational boundaries.
+
+PHP requirements are in [composer.json](composer.json). The matching frontend archive under
+`frontend/` contains its own `package.json` and README with runtime peers and public exports.
 
 ## Guides
 
@@ -30,13 +33,12 @@ Start with [host integration](docs/installation.md) and the working
 | Dashboard and widgets                    | [Dashboard and widgets](docs/widgets.md)                              |
 | File and Image uploads                   | [File and Image uploads](docs/uploads.md)                             |
 
-## Frontend and examples
+## Frontend reference
 
-The [frontend guide](frontend/README.md) covers bootstrap, extension registries, theme and
-compiled assets. The [Playground catalog](../../apps/playground/docs/resources.md) connects
-examples to their sources; its [Panel map](../../apps/playground/docs/panels.md) distinguishes
-the integrated demo from isolated test fixtures.
+Install the versioned `frontend/laraloop-core-VERSION.tgz` shipped with this Composer release.
+Its README is available in the archive and in the installed `@laraloop/core` package. It covers
+bootstrap, extension registries, theme and compiled assets. Keep PHP and frontend versions paired.
 
-The [verification guide](../../apps/playground/docs/testing.md) describes available checks
-and isolated environments. Internal delivery reports are indexed in
-[specs](../../specs/README.md) (Italian); they record actual qualification and accepted limits.
+The packaged guides retain detailed serialization, query, authorization and failure boundaries.
+Contributor-only examples and delivery reports live in the development repository and are not
+required to follow the host integration instructions.

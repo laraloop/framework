@@ -5,7 +5,7 @@
 ## Structured Detail and HasMany relations
 
 `Detail::schema()` is the only Detail composition API, including flat lists. It accepts Entry,
-`Laraloop\Layouts\Section` and `Laraloop\Layouts\Grid` nodes in declaration order:
+`Laraloop\Layouts\Section`, `Laraloop\Layouts\Card` and `Laraloop\Layouts\Grid` nodes in declaration order:
 
 ```php
 use Laraloop\Details\Detail;
@@ -31,7 +31,8 @@ are nonempty and unique among sibling Sections. Grid defaults to one column: a p
 is fixed. Responsive columns accept positive finite `minWidth`, optional positive integer `max`,
 and optional `repeat: 'fill' | 'fit'`. Detail preserves native `stretch` alignment unless explicitly
 configured with `align('start' | 'center' | 'end' | 'stretch')`.
-Section/Grid can be nested. Unsupported nodes and invalid declarations fail with configuration
+Section/Card/Grid can be nested. Card uses `Card::make()->schema([...])`, with optional
+`label()` and `description()`. Unsupported nodes and invalid declarations fail with configuration
 errors; no Form changes or universal schema engine are introduced.
 
 Consecutive Entry nodes form a semantic MetadataList. Flat labels sit beside values on desktop
@@ -109,7 +110,7 @@ canonical Detail and explicit application redirects still win.
 A HasMany uses the effective child Table, including its standalone, row and bulk groups.
 Customize each group independently through `table()`; replacing a group never changes the
 others. A replacement Table starts with empty groups. Related supports Create/View/Edit presets
-and record/bulk commands, plus the explicit Associate preset described below. Generic standalone
+and record/bulk commands, plus the explicit [Associate preset](relation-commands.md#associate-and-dissociate-for-related-hasmany-tables). Generic standalone
 commands and generic links are omitted equally from reused and local Tables and from the child's
 own Detail/Edit headers.
 

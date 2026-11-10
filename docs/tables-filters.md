@@ -99,7 +99,7 @@ Select supports `is`, `is_not`, `is_one_of`, `is_not_one_of`; Boolean supports `
 supports `between`, `not_between`. All three also support explicitly enabled `is_null` and
 `is_not_null`. Negations follow SQL NULL semantics and do not include NULL records.
 Missing values, empty lists, undeclared options and reversed ranges are errors. `"0"` is a valid
-Select choice and Boolean `"0"` becomes false. DATE endpoints are inclusive UTC calendar days;
+Select choice and Boolean `"0"` becomes false. DATE endpoints are inclusive calendar dates compared by the database, without reader-timezone conversion;
 relative dates and application timestamps are outside this contract.
 
 ### Text and number filters
@@ -216,10 +216,8 @@ Apply/Cancel. Quick applies immediately, and `onChange(null)` removes only that 
 The bootstrap registers core `enum`/`enum_list` Quick controls; native PowerSearch controls remain
 with Astryx. Boolean and Trashed reuse `enum`. Filter renderers do not use Form Field contracts.
 
-See the [segmented PHP filter](../../../apps/playground/app/Laraloop/Filters/SegmentedSelectFilter.php),
-[shared React control](../../../apps/playground/resources/js/extensions/SegmentedSelectFilter.tsx) and
-[Quick wrapper](../../../apps/playground/resources/js/extensions/SegmentedSelectQuickFilter.tsx).
-The wrapper adds a native clear button using `clearLabel` translated by PHP. PowerSearch keeps
-its own Cancel and token removal: Astryx 0.7.5 does not forward null from its custom Editor.
+A host Quick wrapper can add a native clear button using `clearLabel` translated by PHP.
+PowerSearch retains its own Cancel and token removal; implement Quick clearing through
+`onChange(null)` rather than relying on the custom PowerSearch Editor.
 No renderer is loaded from a browser-supplied module name; registrations belong to each app runtime.
 Inline/popover column-header filters are not implemented.

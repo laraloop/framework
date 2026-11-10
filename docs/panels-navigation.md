@@ -66,7 +66,7 @@ sidebar and color-mode preferences stay scoped to their Panel.
 Internal Dashboard/Resource links continue to use Inertia. The command palette projects only
 these pages from the same ordered navigation tree, excluding custom links; Account remains
 available separately. No additional frontend registration or navigation store is required.
-Try the [Panel navigation demo](../../../apps/playground/docs/panels.md#panel-navigation-demo).
+The definitions above can be used in any registered host Panel.
 
 ## Global search
 
@@ -104,4 +104,4 @@ The palette uses a cancellable 150 ms debounce, retains local pages on read fail
 on navigation. An empty list shows the native loading message while a search is pending;
 “No results” is shown only after completion. A failed read replaces the empty message when no pages match; otherwise a
 native footer notice accompanies the still-selectable local pages. Cmd/Ctrl+K ignores typing surfaces and an already open modal. Existing navigation
-and dirty-form behavior remain unchanged. Try the [isolated search demo](../../../apps/playground/docs/panels.md#global-search-demo).
+and dirty-form behavior remain unchanged.

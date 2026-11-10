@@ -82,9 +82,9 @@ SQLite is qualified. Daily SQL expressions are provided for MySQL/MariaDB/Postgr
 SQL Server, but those drivers have not been integration-tested in this delivery.
 
 For a new UI family, extend Widget, implement `type()` and protected `resolveData(WidgetContext):
-array`, and register its renderer as described in the [frontend guide](../frontend/README.md#widgets).
-See the [DashboardPanel](../../../apps/playground/app/Laraloop/Panels/Demo/DashboardPanel.php) and
-[local Widgets](../../../apps/playground/app/Laraloop/Widgets/) for runnable examples.
+array`, and register its renderer with `registerWidget` as described in the Widgets section
+of the installed `@laraloop/core` README. The examples here require the named model attributes
+and explicit host query scopes.
 
 ### Partition, Chart and TableWidget
 
