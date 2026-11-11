@@ -23,7 +23,15 @@ class Account
      */
     public function forms(FormContext $context): array
     {
-        return [ProfileForm::make(), PasswordForm::make(), ...($this->locales() === [] ? [] : [LanguageForm::make()])];
+        $forms = [ProfileForm::make(), PasswordForm::make()];
+        if ($this->locales() !== []) {
+            $forms[] = LanguageForm::make();
+        }
+        if (($context->panel?->themeOptions() ?? []) !== []) {
+            $forms[] = AppearanceForm::make();
+        }
+
+        return $forms;
     }
 
     /** @return non-empty-array<string, AccountForm> */

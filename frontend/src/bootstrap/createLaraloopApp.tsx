@@ -2,6 +2,7 @@ import { LocalizationProvider } from '../localization/LocalizationProvider';
 import type { ReactNode } from 'react';
 import { DashboardPage } from '../pages/DashboardPage';
 import { AccountPage } from '../pages/AccountPage/AccountPage';
+import { PanelThemeProvider } from '../layout/PanelThemeProvider';
 import { AuthLayout } from '../layout/AuthLayout';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
@@ -45,7 +46,9 @@ export function createLaraloopApp(
       return Object.assign(pages[name as keyof typeof pages], {
         layout: (page: ReactNode) => (
           <LocalizationProvider>
-            <Layout resolveTheme={resolveTheme}>{page}</Layout>
+            <PanelThemeProvider resolveTheme={resolveTheme}>
+              <Layout>{page}</Layout>
+            </PanelThemeProvider>
           </LocalizationProvider>
         ),
       });

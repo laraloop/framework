@@ -21,7 +21,7 @@ Panel classes live in `app/Laraloop/Panels/Demo`; the single host list is
 | OperationsPanel     | `/operations-demo/posts`                 | Recalculate word count with a real database worker; results appear in the Bell. No completed Operations are fabricated by the seeder.                                                                                                  |
 | AuthenticationPanel | `/auth/posts` (`/auth/login` for guests) | Native login, logout and password recovery.                                                                                                                                                                                            |
 | AccountPanel        | `/account-demo/account`                  | Base Profile/Password, intentionally no Language form.                                                                                                                                                                                 |
-| CustomAccountPanel  | `/account-custom/account`                | Profile with Tabs, custom Work/company, Password and Language.                                                                                                                                                                         |
+| CustomAccountPanel  | `/account-custom/account`                | Profile with Tabs, custom Work/company, Password, Language and local Appearance.                                                                                                                                                       |
 
 ## Multi-value review
 
@@ -168,7 +168,9 @@ Two Panels reuse the host login and the existing PostResource:
 - `/account-demo/account`: default Profile and Password, no language preference.
 - `/account-custom/account`: redirects to Profile with Personal/Contact Tabs, horizontal labels
   and maxWidth(640). `/account-custom/account/work` is a separate custom Company form without
-  an additional width limit; Password and EN/IT Language complete the collection. Its Post list confirms the shared shell and effective language.
+  an additional width limit. The collection also includes Password, EN/IT Language and Appearance.
+  Open `/account-custom/account/appearance` to select Sage or Ocean. Save the theme and return
+  to Profile with the browser Back button. The saved theme applies to both pages in this browser.
 
 See [AccountPanel](../app/Laraloop/Panels/Demo/AccountPanel.php),
 [CustomAccountPanel](../app/Laraloop/Panels/Demo/CustomAccountPanel.php) and
@@ -396,9 +398,8 @@ for review, following [the isolated environment guide](testing.md). Sign in at
   Le sottoclassi Dashboard, Notifications, Operations e Account ereditano Petrol; i relativi
   menu/Dialog/Drawer/sheet seguono lo stesso tema.
 - `/account-custom/account`: `app:ocean`, derivato dall'export compilato Petrol con radius
-  container di 16px. Resta il renderer Field/Form dell'Account configurato da `AppAccount`.
+  container di 16px. Appearance offre Sage e Ocean. «Panel default» ripristina il tema configurato.
 
-`resources/js/laraloop.tsx` registra il tema custom e conserva le icone host esistenti.
-La modalità Light/Dark/System continua a essere salvata separatamente per Panel. Nessun
-selettore delle skin o form Appearance viene aggiunto. I link della preview isolata e i
-risultati della qualifica hanno fonte nel [report 055](../../../specs/055-panel-themes/review.md).
+`resources/js/laraloop.tsx` registra il tema custom. La skin si salva nel browser per utente.
+Light/Dark/System si applica subito e si conserva sul dispositivo per Panel.
+[Preview di Appearance e verifiche](../../../specs/057-account-appearance/review.md).

@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laraloop\Accounts\Account;
+use Laraloop\Accounts\AppearanceForm;
 use Laraloop\Forms\FormContext;
 use Laraloop\Notifications\Notification;
 use Laraloop\Panels\Panel;
@@ -58,7 +59,9 @@ final class AccountController
                 'key' => $active->key, 'label' => $active->getLabel(), 'description' => $active->description(),
                 'submitLabel' => $active->submitLabel(), 'clearOnFinish' => $active->clearOnFinish(),
                 'form' => $active->data($context, $account)->toArray(),
-                'submit' => ['method' => 'patch', 'url' => route("laraloop.{$panel->key()}.account.update", ['form' => $active->key], absolute: false)],
+                'submit' => $active instanceof AppearanceForm
+                    ? ['method' => 'local', 'message' => $active->successMessage()]
+                    : ['method' => 'patch', 'url' => route("laraloop.{$panel->key()}.account.update", ['form' => $active->key], absolute: false)],
             ],
         ]);
     }
@@ -68,6 +71,7 @@ final class AccountController
         [$panel, $account, , $context] = $this->context($request);
         $forms = $account->resolveForms($context);
         $active = $forms[$form] ?? abort(404);
+        abort_if($active instanceof AppearanceForm, 405, '', ['Allow' => 'GET, HEAD']);
         try {
             $data = $active->validate($context, $account);
             if (! $active->save($context, $account, $data)) {

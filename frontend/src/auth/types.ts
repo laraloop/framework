@@ -1,5 +1,6 @@
+import type { ThemePanel } from '../layout/PanelThemeProvider';
 export type AuthPageProps = {
-  panel: { key: string; label: string; theme: string };
+  panel: ThemePanel & { label: string };
   localization: { locale: string; messages: Record<string, string> };
   submitUrl: string;
   links: { login: string; forgotPassword: string | null };

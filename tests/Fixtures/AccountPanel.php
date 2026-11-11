@@ -12,6 +12,20 @@ class AccountPanel extends AuthenticationPanel
 
     public static ?Account $definition;
 
+    public array $themes = [];
+
+    public string $defaultTheme = 'laraloop:petrol';
+
+    public function theme(): string
+    {
+        return $this->defaultTheme;
+    }
+
+    public function availableThemes(): array
+    {
+        return $this->themes;
+    }
+
     public function account(): ?Account
     {
         return static::$definition;

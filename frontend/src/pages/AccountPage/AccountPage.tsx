@@ -12,6 +12,7 @@ import { Head, Link } from '@inertiajs/react';
 import { useRef } from 'react';
 import { Feedback } from '../../notifications/Feedback';
 import type { PanelPageProps } from '../types';
+import { AccountColorMode } from './AccountColorMode';
 import { AccountForm } from './AccountForm';
 import type { AccountFormData } from './useAccountForm';
 
@@ -73,11 +74,16 @@ export function AccountPage(page: AccountPageProps) {
             label={title}
           >
             <Feedback />
-            <AccountForm
-              key={`${page.panel.key}:${page.accountForm.key}`}
-              panelKey={page.panel.key}
-              definition={page.accountForm}
-            />
+            <VStack gap={6}>
+              <AccountForm
+                key={`${page.panel.key}:${page.accountForm.key}`}
+                panelKey={page.panel.key}
+                definition={page.accountForm}
+              />
+              {page.accountForm.submit.method === 'local' && (
+                <AccountColorMode />
+              )}
+            </VStack>
           </LayoutContent>
         }
       />

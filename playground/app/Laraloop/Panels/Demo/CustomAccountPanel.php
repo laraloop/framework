@@ -18,6 +18,11 @@ class CustomAccountPanel extends AccountPanel
         return 'app:ocean';
     }
 
+    public function availableThemes(): array
+    {
+        return ['laraloop:sage' => 'Sage', 'app:ocean' => 'Ocean'];
+    }
+
     public function label(): string
     {
         return __('demo.custom_account_panel');

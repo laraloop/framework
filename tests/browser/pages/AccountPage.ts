@@ -1,6 +1,7 @@
 import { expect, type Page, type Locator } from '@playwright/test';
 
 export class AccountPage {
+  readonly appearance: Locator;
   readonly profile: Locator;
   readonly password: Locator;
   readonly language: Locator;
@@ -10,6 +11,9 @@ export class AccountPage {
     readonly page: Page,
     readonly path = '/account-custom',
   ) {
+    this.appearance = page.getByRole('form', {
+      name: /^(Appearance|Aspetto)$/,
+    });
     this.work = page.getByRole('form', { name: /^(Work|Lavoro)$/ });
     this.profile = page.getByRole('form', {
       name: /^(Edit profile|Modifica profilo)$/,
@@ -25,8 +29,11 @@ export class AccountPage {
   goto() {
     return this.page.goto(`${this.path}/account`);
   }
-  async openForm(form: 'profile' | 'password' | 'language' | 'work') {
+  async openForm(
+    form: 'profile' | 'password' | 'language' | 'work' | 'appearance',
+  ) {
     const labels = {
+      appearance: /^(Appearance|Aspetto)$/,
       profile: /^(Edit profile|Modifica profilo)$/,
       password: /^(Change password|Cambia password)$/,
       language: /^(Language|Lingua)$/,
@@ -39,7 +46,7 @@ export class AccountPage {
   }
   async save(form: Locator) {
     const button = form.getByRole('button', {
-      name: /^(Save|Salva|Save profile|Update password|Save language|Salva profilo|Aggiorna password|Salva lingua)$/,
+      name: /^(Save|Salva|Save profile|Update password|Save language|Save theme|Salva tema|Salva profilo|Aggiorna password|Salva lingua)$/,
     });
     await button.click();
     await expect(button).toBeEnabled();
@@ -69,6 +76,10 @@ export class AccountPage {
     await this.password
       .getByLabel(/^(Confirm password|Conferma password)$/, { exact: true })
       .fill(confirmation);
+  }
+  async chooseTheme(label: 'Panel default' | 'Sage' | 'Ocean') {
+    await this.appearance.getByRole('combobox').click();
+    await this.page.getByRole('option', { name: label, exact: true }).click();
   }
   async chooseLanguage(label: 'English' | 'Italiano') {
     if (!(await this.language.isVisible())) await this.openForm('language');

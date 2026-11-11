@@ -1,4 +1,6 @@
 import type { FormEvent } from 'react';
+import { useToast } from '@astryxdesign/core';
+import { usePanelTheme } from '../../layout/PanelThemeProvider';
 import { useForm } from '@inertiajs/react';
 import { useFormLayout } from '../../forms/useFormLayout';
 import type { FieldValue, FormData } from '../../forms/types';
@@ -11,15 +13,33 @@ export type AccountFormData = {
   submitLabel: string;
   clearOnFinish: string[];
   form: FormData;
-  submit: { method: 'patch'; url: string };
+  submit:
+    { method: 'patch'; url: string } | { method: 'local'; message: string };
 };
 
 export function useAccountForm(panelKey: string, definition: AccountFormData) {
-  const form = useForm<Record<string, FieldValue>>(definition.form.values);
+  const { selectedTheme, saveTheme } = usePanelTheme();
+  const toast = useToast();
+  const initial =
+    definition.submit.method === 'local'
+      ? { ...definition.form.values, theme: selectedTheme ?? '@panel' }
+      : definition.form.values;
+  const form = useForm<Record<string, FieldValue>>(initial);
   const { formRef, ...layout } = useFormLayout(definition.form.schema);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.processing) return;
+    if (definition.submit.method === 'local') {
+      const choice = form.data.theme;
+      if (
+        typeof choice === 'string' &&
+        saveTheme(choice === '@panel' ? null : choice)
+      ) {
+        form.setDefaults(form.data);
+        toast({ body: definition.submit.message, type: 'info' });
+      }
+      return;
+    }
     form.submit(definition.submit.method, definition.submit.url, {
       errorBag: 'laraloopAccount',
       preserveScroll: true,

@@ -30,6 +30,17 @@ final class PanelPageData
         $icon = $panel->icon();
         $switcher = $this->switcher->forPanel($panel, $label, $icon);
 
+        $themes = $panel->themeOptions();
+        $guard = $panel->guard();
+        $user = request()->user($guard);
+        $appearance = null;
+        if ($themes !== [] && $user !== null) {
+            $provider = config("auth.guards.$guard.provider") ?? $guard;
+            $appearance = [
+                'userKey' => hash('sha256', json_encode([$provider, $user::class, (string) $user->getAuthIdentifier()], JSON_THROW_ON_ERROR)),
+                'themes' => array_keys($themes),
+            ];
+        }
         $logout = $this->authUrls->logout($panel);
 
         return [
@@ -37,6 +48,7 @@ final class PanelPageData
                 'key' => $panel->key(),
                 'label' => $label,
                 'theme' => $panel->theme(),
+                'appearance' => $appearance,
                 'icon' => $icon,
                 'switcher' => $switcher,
                 'activeNavigationKey' => $activeNavigationKey,

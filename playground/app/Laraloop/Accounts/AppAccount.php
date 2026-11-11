@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Validation\Rule;
 use Laraloop\Accounts\Account;
 use Laraloop\Accounts\AccountForm;
+use Laraloop\Accounts\AppearanceForm;
 use Laraloop\Accounts\LanguageForm;
 use Laraloop\Accounts\PasswordForm;
 use Laraloop\Accounts\ProfileForm;
@@ -49,7 +50,7 @@ final class AppAccount extends Account
 
                 return $user->save();
             }),
-            PasswordForm::make(), LanguageForm::make(),
+            PasswordForm::make(), LanguageForm::make(), AppearanceForm::make(),
         ];
     }
 

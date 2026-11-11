@@ -1,14 +1,9 @@
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { DropdownMenu, Icon } from '@astryxdesign/core';
-import type { PanelColorMode } from '../usePanelColorMode';
+import { panelColorModes, usePanelTheme } from '../PanelThemeProvider';
 
-export function ColorModeMenu({
-  mode,
-  onChange,
-}: {
-  mode: PanelColorMode;
-  onChange: (mode: PanelColorMode) => void;
-}) {
+export function ColorModeMenu() {
+  const { mode, setMode } = usePanelTheme();
   const t = useTranslator();
   return (
     <DropdownMenu
@@ -21,14 +16,14 @@ export function ColorModeMenu({
         isIconOnly: true,
         variant: 'ghost',
       }}
-      items={(['light', 'dark', 'system'] as const).map((value) => ({
+      items={panelColorModes.map((value) => ({
         label: t(`@laraloop.shell.${value}_mode`),
         icon: `laraloop:mode-${value}`,
         endContent:
           mode === value ? (
             <Icon icon="laraloop:check" label={t('@laraloop.shell.selected')} />
           ) : undefined,
-        onClick: () => onChange(value),
+        onClick: () => setMode(value),
       }))}
     />
   );

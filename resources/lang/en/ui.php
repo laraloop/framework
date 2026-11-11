@@ -48,6 +48,8 @@ return [
     '@laraloop.widget.unfavorable' => 'Unfavorable',
     '@laraloop.widget.neutral' => 'Neutral',
 
+    '@laraloop.account.color_mode' => 'Color mode',
+    '@laraloop.account.color_mode_description' => 'Changes apply immediately on this device for this panel.',
     '@laraloop.account.settings' => 'Account settings',
     '@laraloop.account.title' => 'Account',
 

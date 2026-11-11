@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraloop\Panels;
 
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Laraloop\Accounts\Account;
 use Laraloop\Dashboards\Dashboard;
 use Laraloop\Navigation\NavigationItem;
@@ -12,6 +14,9 @@ use Laraloop\Resources\ResourceConfiguration;
 
 abstract class Panel
 {
+    /** @internal Reserved Select value that restores the Panel default. */
+    public const DEFAULT_THEME_OPTION = '@panel';
+
     final public function __construct() {}
 
     protected static string $key;
@@ -118,6 +123,30 @@ abstract class Panel
     public function theme(): string
     {
         return 'laraloop:neutral';
+    }
+
+    /** @return array<array-key, mixed> Ordered map of theme keys to their display labels. */
+    public function availableThemes(): array
+    {
+        return [];
+    }
+
+    /**
+     * @internal
+     *
+     * @return array<string, string>
+     */
+    final public function themeOptions(): array
+    {
+        $options = [];
+        foreach ($this->availableThemes() as $key => $label) {
+            if (! is_string($key) || $key === '' || Str::trim($key) !== $key || $key === self::DEFAULT_THEME_OPTION || ! is_string($label) || Str::trim($label) === '') {
+                throw new InvalidArgumentException('Expected a nonempty, trimmed theme key and a nonempty label. The key @panel is reserved.');
+            }
+            $options[$key] = $label;
+        }
+
+        return $options;
     }
 
     abstract public function label(): string;

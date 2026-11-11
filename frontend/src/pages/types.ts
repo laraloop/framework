@@ -3,11 +3,10 @@ import type { GlobalSearchCapability } from '../search/types';
 import type { NotificationCapability } from '../notifications/database/types';
 import type { DetailData } from '../details/types';
 import type { ActionData } from '../actions/types';
+import type { ThemePanel } from '../layout/PanelThemeProvider';
 export type PanelPageProps = {
-  panel: {
+  panel: ThemePanel & {
     activeNavigationKey: string | null;
-    key: string;
-    theme: string;
     label: string;
     icon: string | null;
     switcher: PanelDestination[];

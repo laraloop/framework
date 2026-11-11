@@ -17,7 +17,7 @@ class AccountSettingsTest extends TestCase
         $user = User::factory()->create(['company' => 'Initial company']);
         $this->actingAs($user)->get('/account-custom/account')->assertRedirect('/account-custom/account/profile');
         $this->get('/account-custom/account/profile')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('accountNavigation.1.key', 'work')->has('accountNavigation', 4)
+            ->where('accountNavigation.1.key', 'work')->where('accountNavigation.4.key', 'appearance')->has('accountNavigation', 5)
             ->where('accountForm.form.maxWidth', 640)->where('accountForm.form.schema.0.kind', 'tabs')
             ->where('accountForm.form.schema.0.schema.1.key', 'contact'));
         $this->patch('/account-custom/account/profile', ['name' => 'Updated editor', 'email' => $user->email, 'company' => 'Not from profile', 'can_access_panel' => false])->assertRedirect('/account-custom/account/profile');
