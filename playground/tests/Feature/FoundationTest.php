@@ -130,6 +130,7 @@ class FoundationTest extends TestCase
         $this->get('/admin/posts')->assertViewIs('laraloop::app');
         $this->get('/host')->assertViewIs('host');
         config(['laraloop.vite_entry' => 'resources/js/custom-admin.tsx']);
+        Vite::shouldReceive('isRunningHot')->andReturn(false);
         Vite::shouldReceive('reactRefresh')->once()->andReturn('');
         Vite::shouldReceive('__invoke')->with('resources/js/custom-admin.tsx')->once()->andReturn('<script data-custom-entry></script>');
         $this->get('/admin/posts')->assertSee('data-custom-entry', false);

@@ -3,6 +3,9 @@
   "description": "PHP-first administration with Inertia and Astryx.",
   "type": "library",
   "license": "proprietary",
+  "bin": [
+    "bin/laraloop-pack-plugin"
+  ],
   "require": {
     "php": "^8.3",
     "composer-runtime-api": "^2.2",

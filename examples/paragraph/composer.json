@@ -1,0 +1,15 @@
+{
+  "name": "laraloop-examples/paragraph",
+  "description": "A small distributable Paragraph Field and Entry for Laraloop.",
+  "type": "library",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "laraloop/laraloop": "^0.1.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "LaraloopExamples\\Paragraph\\": "src/"
+    }
+  }
+}

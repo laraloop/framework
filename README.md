@@ -42,3 +42,23 @@ bootstrap, extension registries, theme and compiled assets. Keep PHP and fronten
 The packaged guides retain detailed serialization, query, authorization and failure boundaries.
 Contributor-only examples and delivery reports live in the development repository and are not
 required to follow the host integration instructions.
+
+## Package a plugin
+
+From a plugin repository with its Composer and frontend dependencies installed, run:
+
+```sh
+vendor/bin/laraloop-pack-plugin --version=0.1.0
+```
+
+The command reads `composer.json` and `frontend/package.json` and runs the frontend's
+`build` script with pnpm. Paths such as `../design/note.css` resolve from the build
+to the plugin root. Only the staged frontend manifest receives the requested build version.
+
+Declare PHP autoload paths and binaries in the Composer manifest. The ZIP includes
+these paths, `src/` when present, and runtime resources from `lang/` and `resources/`.
+Composer applies `archive.exclude` to this payload. The generated tarball under
+`frontend/` is included even when the author excludes that source directory.
+The packer reads the final ZIP and checks the manifest, declared paths
+and tarball before publishing under `dist/`. If an exclusion removes a required file,
+the command reports the path. Each release needs its own version.
