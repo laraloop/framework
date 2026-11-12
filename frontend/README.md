@@ -12,9 +12,9 @@ import '@laraloop/core/style.css';
 void createLaraloopApp();
 ```
 
-The runtime targets Astryx core and Neutral **0.7.14**. The host provides compatible React, React DOM, Inertia React, Astryx, Neutral and StyleX peer
-dependencies from `package.json`. Vite compiles the host entry; a StyleX transformation plugin
-is not required. The core build uses `@stylexjs/unplugin` before React to compile its own styles;
+The host provides the versions of React, React DOM, Inertia React, Astryx Core, Neutral
+and StyleX declared in this package's `peerDependencies`. Vite compiles the host entry.
+The core build uses `@stylexjs/unplugin` before React to compile its own styles.
 Astryx/Neutral remain precompiled dependencies. Core overrides are appended to the public
 `style.css` after the existing reset/base/theme layers. Hosts import that file once.
 An extension author using `stylex.create()` in host sources still needs their own compiler.
@@ -160,7 +160,8 @@ export const oceanTheme = defineTheme({
 });
 ```
 
-Compile in the authoring project with Astryx CLI 0.7.14:
+Compile in the authoring project using the Astryx CLI version that matches the installed
+`@astryxdesign/core`. Check that version with `pnpm list @astryxdesign/core --depth 0`.
 
 ```sh
 pnpm exec astryx theme build themes/ocean/oceanTheme.ts

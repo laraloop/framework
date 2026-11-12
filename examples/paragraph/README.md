@@ -6,14 +6,14 @@ frontend loader or plugin lifecycle. The Playground's local ParagraphTitle remai
 
 ## Install in a Laravel host
 
-Make the Composer archives available through your repository. For local qualification,
-point an `artifact` repository at the directory containing the core and Paragraph ZIPs:
+Start with Laraloop installed in the host. For local qualification, enable the PHP `zip`
+extension and point an `artifact` repository at the directory containing a compatible
+core ZIP and the Paragraph ZIP. The version numbers in this example belong to Paragraph.
 
 ```sh
 composer config repositories.paragraph-example artifact /absolute/path/to/archives
-composer require laraloop/laraloop:0.1.0 laraloop-examples/paragraph:0.1.0
-pnpm add '@laraloop/core@file:vendor/laraloop/laraloop/frontend/laraloop-core-0.1.0.tgz'
-pnpm add '@laraloop-examples/paragraph@file:vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-0.1.0.tgz'
+composer require laraloop-examples/paragraph:0.1.0
+pnpm add ./vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz ./vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-*.tgz
 ```
 
 Use a normal React/Vite Laravel entry. Install compatible peer dependencies from the
@@ -82,7 +82,7 @@ Install the author dependencies from the plugin root:
 ```sh
 composer config repositories.core artifact /absolute/path/to/archives
 composer install
-(cd frontend && pnpm add --save-dev '@laraloop/core@file:../vendor/laraloop/laraloop/frontend/laraloop-core-0.1.0.tgz')
+(cd frontend && pnpm add --save-dev ../vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz)
 ```
 
 From the plugin root, run the binary installed by Composer:
@@ -112,7 +112,7 @@ For a newly prepared `0.1.1` archive in the same Composer repository:
 
 ```sh
 composer require laraloop-examples/paragraph:0.1.1
-pnpm add '@laraloop-examples/paragraph@file:vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-0.1.1.tgz'
+pnpm add ./vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-*.tgz
 pnpm exec tsc --noEmit
 pnpm exec vite build
 ```

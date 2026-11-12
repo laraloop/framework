@@ -15,15 +15,23 @@ composer require laraloop/laraloop
 ```
 
 Keep `auth.json` out of version control. `REPOSITORY_HOST` is the authority, including a port
-when present, without scheme or path. The Composer release contains a matching frontend archive:
+when present, without scheme or path. The Composer release contains one matching frontend
+archive. Its `package.json` declares the peers required by that release.
 
 ```sh
-pnpm add @laraloop/core@file:vendor/laraloop/laraloop/frontend/laraloop-core-VERSION.tgz
+tar -xOf vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz package/package.json
 ```
 
-Replace `VERSION` with the installed release. Install the runtime peers declared in that
-archive's `package.json` and follow its README for the public bootstrap. Composer must run
-before the frontend install because the local archive lives in `vendor`.
+Add the declared `peerDependencies` to the application's `dependencies`, keeping
+existing compatible versions. With pnpm 12, merge `esbuild: true` and
+`'@astryxdesign/core': false` into `allowBuilds` in the application's `pnpm-workspace.yaml`.
+Then install the archive and follow its README for the public bootstrap.
+
+```sh
+pnpm add ./vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz
+```
+
+After a Composer update, check the new archive's peers and repeat the frontend install.
 
 Define a `Laraloop\Resources\Resource` with protected static `$key`, `$slug` and `$model`,
 and implement `label(): string`, `table(): Table`, `form(FormContext $context): Form` and
