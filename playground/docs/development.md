@@ -4,8 +4,9 @@
 
 ## Requirements and installation
 
-PHP 8.3 with SQLite/PDO and intl, Composer 2, Node 24.22.1 and pnpm 12.15.0 are required.
-The Composer locks target PHP 8.3.33; `composer check-platform-reqs` verifies the running PHP.
+The development checkout pins PHP 8.5 and Node 24.22.3. Use Composer 2 and pnpm 12.15.0.
+The Playground supports PHP 8.3+ with SQLite/PDO and intl. The Composer locks target
+PHP 8.3.33. Run `composer check-platform-reqs` to verify the running PHP.
 Use your normal Node installation method. Corepack is not assumed: if pnpm is absent,
 `npm install --global pnpm@12.15.0` installs it into the active Node environment.
 
