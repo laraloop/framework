@@ -692,8 +692,8 @@ test.describe('native PowerSearch draft', () => {
     await discardAfterCanceledClose(page, index.searchSheet);
     expect(visits).toEqual([]);
     await index.openSearchSheet();
-    await index.sheetFilter('Status', 'Draft');
-    await index.sheetFilter('Featured', 'No');
+    await index.sheetFilter('Status', 'Published');
+    await index.sheetFilter('Featured', 'Yes');
     await index.confirmSearchSheet();
     await expect
       .poll(() => index.criteria())
@@ -701,32 +701,45 @@ test.describe('native PowerSearch draft', () => {
         {
           field: 'status',
           operator: 'is',
-          value: { type: 'enum', value: 'draft' },
+          value: { type: 'enum', value: 'published' },
         },
         {
           field: 'is_featured',
           operator: 'is',
-          value: { type: 'enum', value: '0' },
+          value: { type: 'enum', value: '1' },
         },
       ]);
     expect(visits).toHaveLength(1);
-    await expect(index.row('Foundation post 03')).toBeVisible();
-    await expect(index.row('Foundation post 02')).toHaveCount(0);
+    const titles = await index.column('Title');
+    const publishedTitles = Array.from(
+      { length: 15 },
+      (_, i) => `Foundation post ${String((i + 1) * 2).padStart(2, '0')}`,
+    );
+    await expect(titles).toHaveText(publishedTitles);
     const committed = page.url();
     await index.openSearchSheet();
     await index.searchSheet
-      .getByRole('button', { name: 'Status is Draft', exact: true })
+      .getByRole('button', { name: 'Status is Published', exact: true })
       .click();
     await page
       .getByRole('dialog')
-      .getByRole('radio', { name: 'Published', exact: true })
+      .getByRole('radio', { name: 'Draft', exact: true })
       .check();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Cancel', exact: true })
       .click();
     await index.confirmSearchSheet();
-    expect(page.url()).toBe(committed);
+    await expect(page).toHaveURL(committed);
+    await expect(titles).toHaveText(publishedTitles);
+    await index.openSearchSheet();
+    await expect(
+      index.searchSheet.getByRole('button', {
+        name: 'Status is Published',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await index.confirmSearchSheet();
     expect(visits).toHaveLength(1);
   });
 });

@@ -35,5 +35,7 @@ class RelationFieldsSeeder extends Seeder
         $unavailable = Post::firstOrCreate(['user_id' => $user->id, 'title' => 'B Unavailable relation']);
         $unavailable->tags()->sync([$private->id]);
         Post::firstOrCreate(['user_id' => $user->id, 'title' => 'C Empty relation']);
+        $single = Post::firstOrCreate(['user_id' => $user->id, 'title' => 'D Single tag']);
+        $single->tags()->sync([$tags[0]->id]);
     }
 }

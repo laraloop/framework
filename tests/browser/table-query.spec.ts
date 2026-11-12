@@ -56,6 +56,27 @@ test('criteria, SQL sort, pagination and Inertia history agree', async ({
   await expect(indexPage.rows).toHaveCount(18);
   expect(indexPage.criteria()).toHaveLength(2);
   const publishedURL = page.url();
+  const titles = await indexPage.column('Title');
+  const publishedTitles = Array.from({ length: 26 }, (_, i) => i + 1)
+    .filter((number) => number % 3 !== 0)
+    .map((number) =>
+      number <= 2
+        ? 'Atlas duplicate'
+        : `Atlas post ${String(number).padStart(2, '0')}`,
+    );
+  await expect(titles).toHaveText(publishedTitles);
+  await indexPage.editFilter('Status: is');
+  await indexPage.operator('is one of');
+  await page
+    .getByRole('combobox', { name: 'Values', exact: true })
+    .fill('Draft');
+  await page.getByRole('option', { name: 'Draft', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page).toHaveURL(publishedURL);
+  await expect(indexPage.filterToken('Status: is').locator('..')).toContainText(
+    'Published',
+  );
+  await expect(titles).toHaveText(publishedTitles);
   await indexPage.editFilter('Status: is');
   await indexPage.operator('is one of');
   await page

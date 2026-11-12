@@ -306,3 +306,57 @@ test.describe('touch', () => {
     await expect(page).toHaveURL(/\/relation-posts\/\d+\/edit$/);
   });
 });
+
+for (const hasTouch of [false, true]) {
+  test.describe(hasTouch ? 'touch persistence' : 'desktop persistence', () => {
+    test.use(
+      hasTouch
+        ? { viewport: { width: 390, height: 844 }, hasTouch, isMobile: true }
+        : { hasTouch },
+    );
+    test('saved tags survive reopening and a discarded edit', async ({
+      page,
+      formPage,
+    }) => {
+      const index = new ResourceIndexPage(page, path);
+      const panel = new ResourcePanel(page);
+      const field = formPage.tokenizer('Tags');
+      const open = async () => {
+        await index.action('Edit in panel', 'D Single tag');
+        await formPage.openTab('Tags and file');
+      };
+      const expectSaved = async () => {
+        await expect(field).toContainText('Design');
+        await expect(field).toContainText('Engineering');
+        await expect(field).not.toContainText('Research');
+      };
+      await index.goto();
+      await open();
+      await expect(field).toContainText('Design');
+      await expect(field).not.toContainText('Engineering');
+      await formPage.addRelatedToken('Tags', 'Engineering');
+      await panel.saveButton.click();
+      await expect(panel.root).toBeHidden();
+      await page.reload();
+      await open();
+      await expectSaved();
+      if (hasTouch) {
+        await formPage.openTokenSheet('Tags');
+        await formPage.searchTokenSheet('Tags', 'Research');
+        await formPage
+          .tokenSheet('Tags')
+          .getByRole('checkbox', { name: 'Research', exact: true })
+          .check();
+        await formPage.discardTokenSheet('Tags');
+      }
+      await formPage.addRelatedToken('Tags', 'Research');
+      await expect(field).toContainText('Research');
+      await panel.close();
+      await panel.discard();
+      await expect(panel.root).toBeHidden();
+      await page.reload();
+      await open();
+      await expectSaved();
+    });
+  });
+}
