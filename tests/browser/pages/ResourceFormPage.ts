@@ -1,7 +1,28 @@
 import { discardAfterCanceledClose } from './nativeSheet';
 import { clickAction } from './actionTrigger';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 export class ResourceFormPage {
+  async expectNativeRejection(
+    input: Locator,
+    previousDescriptions: string | null,
+  ) {
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toBeEditable();
+    const descriptions =
+      (await input.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
+    const previous = new Set(previousDescriptions?.split(/\s+/));
+    const errors = descriptions.filter((id) => !previous.has(id));
+    expect(
+      errors.length,
+      'The native error must add a visible message',
+    ).toBeGreaterThan(0);
+    for (const id of errors) {
+      const message = this.page.locator(`[id="${id}"]`);
+      await expect(message).toBeVisible();
+      await expect(message).not.toHaveText('');
+    }
+  }
+
   tokenizer(label: string) {
     return this.surface.locator('.astryx-field').filter({
       has: this.page.getByText(label, { exact: true }),

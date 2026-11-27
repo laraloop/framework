@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [
     laravel({
+      buildDirectory: process.env.PLAYGROUND_BROWSER_BUILD_DIRECTORY ?? 'build',
       input: ['resources/js/laraloop.tsx', 'resources/js/host.tsx'],
       refresh: true,
     }),

@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@laraloop/core": "workspace:*",
-    "@astryxdesign/core": "0.7.14",
-    "@astryxdesign/theme-neutral": "0.7.14",
+    "@astryxdesign/core": "0.7.16",
+    "@astryxdesign/theme-neutral": "0.7.16",
     "@inertiajs/react": "^3.9.1",
     "@stylexjs/stylex": "^0.19.1",
     "react": "^19.3.1",

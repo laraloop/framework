@@ -107,8 +107,8 @@ class PrimitivePostResource extends PostResource
             MultiSelect::make('channels')->label(__('demo.channels'))->description(__('demo.channels_description'))->labelTooltip(__('demo.channels_tooltip'))->options($this->channelOptions())->rules(['max:5']),
             CheckboxList::make('audiences')->label(__('demo.audiences'))->description(__('demo.audiences_description'))->options($this->audienceOptions())->rules(['max:3']),
             Date::make('published_on')->label(__('demo.published_on'))->min('2026-01-01')->max('2027-12-31')->rules(['nullable']),
-            DateTime::make('published_at')->label(__('demo.published_at'))->description(__('demo.published_at_description'))->timezone('Europe/Zurich')->presentation('adaptive-bottom-sheet')->hourFormat('24h')->timeOptionInterval(15)->rules(['nullable']),
-            Time::make('opens_at')->label(__('demo.opens_at'))->description(__('demo.opens_at_description'))->hasSeconds(false)->hourFormat('24h')->rules(['nullable']),
+            DateTime::make('published_at')->label(__('demo.published_at'))->description(__('demo.published_at_description'))->timezone('Europe/Zurich')->presentation('adaptive-bottom-sheet')->hourFormat('24h')->timeOptionInterval(15)->min('2026-01-01T00:00:00')->max('2027-12-31T23:00:00')->rules(['nullable']),
+            Time::make('opens_at')->label(__('demo.opens_at'))->description(__('demo.opens_at_description'))->hasSeconds(false)->hourFormat('24h')->min('00:00:00')->max('23:00:00')->rules(['nullable']),
         ]);
     }
 

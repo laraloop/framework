@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
+import { openConsumerBrowser } from '../../../scripts/consumer-browser.mjs';
 
 class ParagraphFormPage {
   constructor(page) {
@@ -26,7 +27,7 @@ export async function verifyParagraph({
   revision,
   previous,
 }) {
-  const browser = await chromium.launch();
+  const browser = await openConsumerBrowser(chromium);
   const context = await browser.newContext({
     viewport: { width: 1360, height: 900 },
     colorScheme: 'light',

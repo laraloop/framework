@@ -172,3 +172,85 @@ test.describe('compact touch presentation', () => {
     });
   });
 });
+
+for (const surface of ['page', 'dialog', 'action'] as const) {
+  for (const gesture of ['click', 'Enter'] as const) {
+    test(`${surface} corrects native numeric feedback before ${gesture} and persists the correction`, async ({
+      page,
+      formPage,
+      dialogForm,
+    }) => {
+      const index = new ResourceIndexPage(page, '/admin/primitive-posts');
+      const action = new ActionDialog(page);
+      if (surface === 'page') await page.goto('/admin/primitive-posts/3/edit');
+      else {
+        await index.goto();
+        await index.action(
+          surface === 'dialog' ? 'Edit in dialog' : 'Set quantity',
+          'Foundation post 03',
+        );
+      }
+      const input = page.getByRole('spinbutton', {
+        name: 'Quantity',
+        exact: true,
+      });
+      const descriptions = await input.getAttribute('aria-describedby');
+      await input.fill('invalid');
+      await input.press('Tab');
+      await formPage.expectNativeRejection(input, descriptions);
+      await input.fill('17');
+      const saved = page.waitForResponse((response) =>
+        ['POST', 'PATCH'].includes(response.request().method()),
+      );
+      if (gesture === 'Enter') await input.press('Enter');
+      else if (surface === 'page') await formPage.save();
+      else if (surface === 'dialog') await dialogForm.save();
+      else await action.submit('Set quantity');
+      expect((await saved).request().postDataJSON()).toMatchObject(
+        surface === 'action' ? { data: { quantity: 17 } } : { quantity: 17 },
+      );
+      await page.goto('/admin/primitive-posts/3/edit');
+      await expect(formPage.number('Quantity')).toHaveValue('17');
+      await expect(formPage.number('Quantity')).not.toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
+    });
+  }
+}
+
+for (const surface of ['dialog', 'action'] as const) {
+  test(`${surface} discards an invalid draft on cancel and reopens a usable form`, async ({
+    page,
+    formPage,
+    dialogForm,
+  }) => {
+    const index = new ResourceIndexPage(page, '/admin/primitive-posts');
+    const action = new ActionDialog(page);
+    const label = surface === 'dialog' ? 'Edit in dialog' : 'Set quantity';
+    await index.goto();
+    await index.action(label, 'Foundation post 03');
+    const input = page.getByRole('spinbutton', {
+      name: 'Quantity',
+      exact: true,
+    });
+    const descriptions = await input.getAttribute('aria-describedby');
+    await input.fill('invalid');
+    await input.press('Tab');
+    await formPage.expectNativeRejection(input, descriptions);
+    if (surface === 'dialog') await dialogForm.cancel();
+    else await action.cancel();
+    await index.action(label, 'Foundation post 03');
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    await input.fill('18');
+    const saved = page.waitForResponse((response) =>
+      ['POST', 'PATCH'].includes(response.request().method()),
+    );
+    await input.press('Enter');
+    expect((await saved).request().postDataJSON()).toMatchObject(
+      surface === 'action' ? { data: { quantity: 18 } } : { quantity: 18 },
+    );
+    await page.goto('/admin/primitive-posts/3/edit');
+    await expect(formPage.number('Quantity')).toHaveValue('18');
+  });
+}

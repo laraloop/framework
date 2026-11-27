@@ -261,3 +261,68 @@ test.describe('touch temporal controls', () => {
     ).toBe(true);
   });
 });
+
+test('DateTime preset confirms the selected time before immediate Save', async ({
+  page,
+  formPage,
+}) => {
+  await page.goto(`${path}/3/edit`);
+  const input = formPage.temporalTime('Published at time');
+  await input.click();
+  await page.getByRole('option', { name: '14:15:00', exact: true }).click();
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  );
+  await formPage.save();
+  expect((await saved).request().postDataJSON().published_at).toMatch(
+    /T14:15:00$/,
+  );
+  await page.reload();
+  await expect(input).toHaveValue('14:15:00');
+});
+
+for (const [label, draft, correction, field] of [
+  ['Published on', '2026-02-30', '2026-11-05', 'published_on'],
+  ['Published at', '2026-', '2026-11-05', 'published_at'],
+  ['Opening time', '25:00', '14:15', 'opens_at'],
+  ['Published at time', '25:00', '14:15', 'published_at'],
+] as const) {
+  for (const gesture of ['click', 'Enter'] as const) {
+    test(`${label} corrects native feedback before ${gesture} and persists the correction`, async ({
+      page,
+      formPage,
+    }) => {
+      await page.goto(`${path}/3/edit`);
+      const isTime = label === 'Opening time' || label === 'Published at time';
+      const input = isTime
+        ? formPage.temporalTime(label)
+        : formPage.temporalDate(label);
+      const descriptions = await input.getAttribute('aria-describedby');
+      await input.fill(draft);
+      if (isTime) await input.press('Escape');
+      await input.press('Tab');
+      await formPage.expectNativeRejection(input, descriptions);
+      await input.fill(correction);
+      if (isTime) await input.press('Escape');
+      const saved = page.waitForResponse(
+        (response) => response.request().method() === 'PATCH',
+      );
+      if (gesture === 'click') await formPage.save();
+      else {
+        await input.press('Enter');
+        if (!isTime) await input.press('Enter');
+      }
+      const value = (await saved).request().postDataJSON()[field];
+      expect(value).toMatch(isTime ? /14:15(?::00)?$/ : /^2026-11-05/);
+      await page.reload();
+      await expect(input).toHaveValue(
+        label === 'Published at'
+          ? 'November 5, 2026'
+          : label === 'Published at time'
+            ? '14:15:00'
+            : correction,
+      );
+      await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    });
+  }
+}

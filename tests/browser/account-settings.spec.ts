@@ -222,8 +222,10 @@ test('compact Account navigates between localized Forms without keeping drafts o
     .click();
   // Exercise the native keyboard path as well as pointer selection above.
   const language = account.language.getByRole('combobox');
-  await language.press('ArrowUp');
   await language.press('Enter');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
   await expect(language).toContainText('Italiano');
   await account.save(account.language);
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');

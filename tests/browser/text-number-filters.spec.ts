@@ -136,14 +136,33 @@ test.describe('touch text and number filters', () => {
     for (const mode of ['Light', 'Dark'] as const) {
       await shell.mode(mode);
       await expect(shell.colorMode).toBeFocused();
-      await index.addFilter('Title');
+      await index.openSearchSheet();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Title', exact: true })
+        .click();
       await index.textValue('Foundation');
-      await index.apply.tap();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Add filter', exact: true })
+        .click();
+      await index.confirmSearchSheet();
       await expect.poll(() => index.criteria().length).toBe(1);
       await expect(index.rows).toHaveCount(25);
-      await index.addFilter('Quantity');
+      await index.openSearchSheet();
+      await index.searchSheet
+        .getByRole('button', { name: 'Add filter', exact: true })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Quantity', exact: true })
+        .click();
       await index.numberValue('0');
-      await index.apply.tap();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Add filter', exact: true })
+        .click();
+      await index.confirmSearchSheet();
       await expect(index.row('Foundation post 01')).toBeVisible();
       await expect(index.rows).toHaveCount(1);
       expect(
@@ -151,9 +170,17 @@ test.describe('touch text and number filters', () => {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await index.removeFilter('Quantity: is');
+      await index.openSearchSheet();
+      await index.searchSheet
+        .getByRole('button', { name: 'Remove Quantity filter', exact: true })
+        .click();
+      await index.confirmSearchSheet();
       await expect.poll(() => index.criteria().length).toBe(1);
-      await index.removeFilter('Title: contains');
+      await index.openSearchSheet();
+      await index.searchSheet
+        .getByRole('button', { name: 'Remove Title filter', exact: true })
+        .click();
+      await index.confirmSearchSheet();
       await expect.poll(() => index.criteria().length).toBe(0);
       await expect(index.rows).toHaveCount(25);
     }
