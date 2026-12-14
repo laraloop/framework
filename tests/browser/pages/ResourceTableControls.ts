@@ -6,12 +6,14 @@ export class ResourceTableControls {
     return this.page.locator('tbody tr');
   }
   async column(label: string) {
-    await this.page
-      .getByRole('columnheader', { name: label, exact: true })
-      .waitFor({ state: 'visible' });
-    const headers = await this.page.getByRole('columnheader').allTextContents();
-    const index = headers.findIndex((text) => text.trim() === label);
-    if (index < 0) throw new Error(`Column is not visible: ${label}`);
+    const header = this.page.getByRole('columnheader', {
+      name: label,
+      exact: true,
+    });
+    await header.waitFor({ state: 'visible' });
+    const index = await header.evaluate(
+      (cell: HTMLTableCellElement) => cell.cellIndex,
+    );
     return this.rows.locator(`td:nth-child(${index + 1})`);
   }
   get toolbar() {

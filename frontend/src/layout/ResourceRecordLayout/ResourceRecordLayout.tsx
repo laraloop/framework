@@ -52,7 +52,7 @@ export function ResourceRecordLayout({
                   ref={navigation}
                   value={page.recordNavigation.activeKey}
                   aria-label={t('@laraloop.record_navigation')}
-                  isFullBleed
+                  edge="bleed"
                   // Link owns navigation. The native selection callback keeps focus on the activated link;
                   // the selected value remains authoritative server data, including browser history.
                   onChange={(key) => {

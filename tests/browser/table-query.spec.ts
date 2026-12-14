@@ -169,10 +169,23 @@ test('native dates, recoverable server errors and malformed document URLs', asyn
   await indexPage.apply.click();
   await expect(indexPage.rows).toHaveCount(10);
   await expect(
-    indexPage.searchField
-      .getByText('date range', { exact: true })
-      .filter({ visible: true }),
+    indexPage.searchField.getByRole('button', {
+      name: /^Published on: between (date range|Oct 20\s*–\s*22, 2026)$/,
+    }),
   ).toBeVisible();
+  expect(indexPage.criteria()).toMatchObject([
+    {
+      field: 'published_on',
+      operator: 'between',
+      value: {
+        type: 'date_range',
+        value: {
+          start: { unixSeconds: Date.UTC(2026, 9, 20) / 1000 },
+          end: { unixSeconds: Date.UTC(2026, 9, 22) / 1000 },
+        },
+      },
+    },
+  ]);
   await indexPage.editFilter('Published on: between');
   await indexPage.operator('is null'); // Native empty operators confirm immediately.
   await expect(indexPage.rows).toHaveCount(6);

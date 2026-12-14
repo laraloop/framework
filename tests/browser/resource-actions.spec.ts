@@ -1,5 +1,5 @@
 import { expectFooterAtEnd } from './pages/dialogFooter';
-import { test, expect } from './fixtures';
+import { test, expect, trackSubmissions } from './fixtures';
 import { ActionDialog } from './pages/ActionDialog';
 test.use({ seeder: 'ResourceActionsSeeder' });
 
@@ -148,14 +148,19 @@ test('explicit selection persists across pages and sort; global selection exclud
       exact: true,
     }),
   ).toBeVisible();
-  const submission = page.waitForRequest(
-    (request) =>
-      request.method() === 'POST' &&
-      request.url().includes('/_actions/publish-many'),
+  const submissions = trackSubmissions(page, 'POST', '/_actions/publish-many');
+  await indexPage.bulkAction('Publish selected');
+  await dialog.cancel();
+  await expect(dialog.surface).toHaveCount(0);
+  await expect(indexPage.selectionSummary).toHaveText(
+    'All selected · 1 excluded',
   );
+  expect(submissions).toHaveLength(0);
   await indexPage.bulkAction('Publish selected');
   await dialog.submit('Publish selected');
-  const payload = (await submission).postDataJSON();
+  await expect(dialog.surface).toHaveCount(0);
+  expect(submissions).toHaveLength(1);
+  const payload = submissions[0].postDataJSON();
   expect(payload.target.selection.mode).toBe('all');
   expect(payload.target.selection.excluded).toHaveLength(1);
   expect(payload.target.selection.ids).toBeUndefined();
@@ -185,6 +190,18 @@ test('explicit selection persists across pages and sort; global selection exclud
       .row('Action post 30')
       .getByRole('cell', { name: 'Published', exact: true }),
   ).toBeVisible();
+  await indexPage.setPageSize(50);
+  await page.reload();
+  await expect(indexPage.rows).toHaveCount(31);
+  // Posts 03 and 28 are denied by policy, 31 was explicitly excluded.
+  for (let number = 1; number <= 31; number++) {
+    const row = indexPage.row(`Action post ${String(number).padStart(2, '0')}`);
+    const status = [3, 28, 31].includes(number) ? 'Draft' : 'Published';
+    await expect(
+      row.getByRole('cell', { name: status, exact: true }),
+    ).toBeVisible();
+  }
+  expect(submissions).toHaveLength(1);
 });
 
 test('preparation closes safely, ignores a late response and recovers a lost session without replay', async ({

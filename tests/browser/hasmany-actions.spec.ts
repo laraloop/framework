@@ -39,7 +39,7 @@ test('Create pins the parent, reveals validation and returns to the relation def
   await formPage.openTab('Post');
   await expect(formPage.relationInput('Post')).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: parentTitle, exact: true }),
+    page.getByRole('button', { name: `Post ${parentTitle}`, exact: true }),
   ).toBeDisabled();
   await formPage.save();
   const body = page.getByRole('textbox', { name: 'Comment', exact: true });
@@ -51,7 +51,7 @@ test('Create pins the parent, reveals validation and returns to the relation def
   await body.fill('Created through HasMany');
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: parentTitle, exact: true }),
+    page.getByRole('button', { name: `Post ${parentTitle}`, exact: true }),
   ).toBeVisible();
   await formPage.save();
   await expect(page).toHaveURL(
@@ -94,7 +94,7 @@ test('View and Edit preserve the relation through refresh, cancel, validation an
   await formPage.openTab('Post');
   await expect(formPage.relationInput('Post')).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: parentTitle, exact: true }),
+    page.getByRole('button', { name: `Post ${parentTitle}`, exact: true }),
   ).toBeVisible();
   await formPage.cancel();
   await expect(page).toHaveURL(
@@ -122,7 +122,7 @@ test('View and Edit preserve the relation through refresh, cancel, validation an
   await detailPage.edit();
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: parentTitle, exact: true }),
+    page.getByRole('button', { name: `Post ${parentTitle}`, exact: true }),
   ).toBeVisible();
 });
 
@@ -148,7 +148,10 @@ test('ordinary BelongsTo reports denied addition on the Field and retains entere
       .first(),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Comments closed example', exact: true }),
+    page.getByRole('button', {
+      name: 'Post Comments closed example',
+      exact: true,
+    }),
   ).toBeVisible();
   await formPage.openTab('Content');
   await expect(body).toHaveValue('Kept after denied addition');
@@ -161,6 +164,6 @@ test('ordinary BelongsTo reports denied addition on the Field and retains entere
   await expect(body).toHaveValue('Kept after denied addition');
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 30', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 30', exact: true }),
   ).toBeVisible();
 });

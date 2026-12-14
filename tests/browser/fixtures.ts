@@ -1,4 +1,9 @@
-import { test as base, expect } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { GlobalSearchPalette } from './pages/GlobalSearchPalette';
@@ -142,3 +147,19 @@ export const test = base.extend<Fixtures>({
   detailPage: async ({ page }, use) => use(new ResourceDetailPage(page)),
 });
 export { expect };
+
+export function trackSubmissions(
+  page: Page,
+  method: 'PATCH' | 'POST',
+  pathSuffix: string,
+) {
+  const requests: Request[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === method &&
+      new URL(request.url()).pathname.endsWith(pathSuffix)
+    )
+      requests.push(request);
+  });
+  return requests;
+}

@@ -10,7 +10,7 @@ test('one dataset supports the demo tour and a return to Admin', async ({
   detailPage,
 }) => {
   const shell = new AppShell(page);
-  await expect(shell.sidebar.getByRole('group')).toHaveCount(4);
+  await expect(shell.sidebar.getByRole('group')).toHaveCount(5);
   await shell.navigate('Related table posts');
   await expect(page).toHaveURL('/admin/related-table-posts');
   const related = new ResourceIndexPage(page, '/admin/related-table-posts');

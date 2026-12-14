@@ -26,7 +26,7 @@ test('searches beyond the first candidates and saves the relation in Create and 
   );
   await formPage.relationInput('Post').press('Enter');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 30', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 30', exact: true }),
   ).toBeVisible();
   await formPage.save();
   await expect(page).toHaveURL(/\/admin\/comments\/[\w-]+\/edit$/);
@@ -36,7 +36,7 @@ test('searches beyond the first candidates and saves the relation in Create and 
   ).toHaveValue('Browser relationship');
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 30', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 30', exact: true }),
   ).toBeVisible();
   await formPage.searchRelation('Post', 'Foundation post 28');
   await formPage.chooseRelation('Foundation post 28');
@@ -49,7 +49,7 @@ test('searches beyond the first candidates and saves the relation in Create and 
   await page.reload();
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 28', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 28', exact: true }),
   ).toBeVisible();
 });
 
@@ -71,7 +71,7 @@ test('Laravel errors preserve selection metadata and reveal the invalid tab with
   await body.fill('Kept after validation');
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 30', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 30', exact: true }),
   ).toBeVisible();
   await formPage.clearRelation('Post');
   await formPage.openTab('Content');
@@ -100,7 +100,7 @@ test('an existing draft remains selected outside the candidate filter until repl
   await page.goto('/admin/comments/belongs-to-draft/edit');
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 01', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 01', exact: true }),
   ).toBeVisible();
   await formPage.searchRelation('Post', 'Foundation post 01');
   await expect(
@@ -120,7 +120,7 @@ test('an existing draft remains selected outside the candidate filter until repl
   await page.reload();
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 01', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 01', exact: true }),
   ).toBeVisible();
   await formPage.searchRelation('Post', 'Foundation post 30');
   await formPage.chooseRelation('Foundation post 30');
@@ -133,6 +133,6 @@ test('an existing draft remains selected outside the candidate filter until repl
   await page.reload();
   await formPage.openTab('Post');
   await expect(
-    page.getByRole('button', { name: 'Foundation post 30', exact: true }),
+    page.getByRole('button', { name: 'Post Foundation post 30', exact: true }),
   ).toBeVisible();
 });

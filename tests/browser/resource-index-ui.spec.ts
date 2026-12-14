@@ -242,6 +242,12 @@ test('global selection filters the dataset, retains exclusions across pages and 
     indexPage.row('Action post 01').getByRole('checkbox'),
   ).not.toBeChecked();
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    indexPage.toolbar.getByRole('button', {
+      name: 'Bulk actions',
+      exact: true,
+    }),
+  ).toBeVisible();
   const submitted = page.waitForRequest(
     (request) =>
       request.method() === 'POST' &&

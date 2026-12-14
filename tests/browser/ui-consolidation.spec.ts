@@ -213,13 +213,10 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   expect(page.url()).toBe(originalURL);
   expect(visits).toEqual([]);
   page.off('request', recordVisit);
-  await expect(page.getByRole('columnheader')).toHaveText([
-    'Select all rows',
-    'Published on',
-    'Title',
-    'Featured',
-    '',
-  ]);
+  await expect(page.getByRole('columnheader')).toHaveText(
+    ['Select all rows', 'Published on', 'Title', 'Featured', ''],
+    { useInnerText: true },
+  );
   await expect(indexPage.row('Action post 02').getByRole('cell')).toHaveText([
     /Select #\d+/,
     '22 October 2026',
@@ -248,13 +245,10 @@ test('view options remain local while criteria, sort, pagination and bulk comman
   await expect.poll(() => indexPage.criteria().length).toBe(1);
   await indexPage.next();
   await expect(indexPage.rows).toHaveCount(6);
-  await expect(page.getByRole('columnheader')).toHaveText([
-    'Select all rows',
-    'Published on',
-    'Title',
-    'Featured',
-    '',
-  ]);
+  await expect(page.getByRole('columnheader')).toHaveText(
+    ['Select all rows', 'Published on', 'Title', 'Featured', ''],
+    { useInnerText: true },
+  );
   await indexPage.select('Action post 30');
   await expect(
     page.getByRole('button', { name: 'View options', exact: true }),
@@ -342,14 +336,10 @@ test('view options remain local while criteria, sort, pagination and bulk comman
     page.locator('th[data-column-key="data:published_on"]'),
   ).toHaveCSS('position', 'sticky');
   await indexPage.navigate('Extended posts');
-  await expect(page.getByRole('columnheader')).toHaveText([
-    'Select all rows',
-    'Title',
-    'Status',
-    'Published on',
-    'Featured',
-    '',
-  ]);
+  await expect(page.getByRole('columnheader')).toHaveText(
+    ['Select all rows', 'Title', 'Status', 'Published on', 'Featured', ''],
+    { useInnerText: true },
+  );
   await expect(page.getByRole('columnheader').first()).toHaveAttribute(
     'data-density',
     'balanced',
@@ -413,12 +403,18 @@ test('frontend column adapter renders colliding public names and omits absent ro
   await expect(
     page.getByRole('link', { name: 'Posts', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
-  await expect(
-    page.locator('th[data-column-key="data:_actions"]'),
-  ).toHaveAttribute('aria-sort', 'ascending');
-  await expect(
-    page.locator('th[data-column-key="data:__xds_selection"]'),
-  ).toHaveText('Status');
+  const title = page.getByRole('columnheader', { name: 'Title', exact: true });
+  await expect(title).toHaveAttribute('data-column-key', 'data:_actions');
+  await expect(title).toHaveAttribute('aria-sort', 'ascending');
+  const status = page.getByRole('columnheader', {
+    name: 'Status',
+    exact: true,
+  });
+  await expect(status).toHaveAttribute(
+    'data-column-key',
+    'data:__xds_selection',
+  );
+  await expect(status).toHaveText('Status');
   await expect((await indexPage.column('Title')).first()).toHaveText(
     'Action post 01',
   );

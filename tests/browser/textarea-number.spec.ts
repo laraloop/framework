@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, trackSubmissions } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { ActionDialog } from './pages/ActionDialog';
 import { ResourcePanel } from './pages/ResourcePanel';
@@ -57,6 +57,7 @@ test('validation preserves drafts, distinguishes null and zero, and commits nati
   formPage,
 }) => {
   await page.goto('/admin/primitive-posts/3/edit');
+  const submissions = trackSubmissions(page, 'PATCH', '/primitive-posts/3');
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('');
   await page
     .getByRole('textbox', { name: 'Description', exact: true })
@@ -73,6 +74,7 @@ test('validation preserves drafts, distinguishes null and zero, and commits nati
     page.getByRole('textbox', { name: 'Description', exact: true }),
   ).toHaveValue('Retained\ncontent');
   await expect(formPage.number('Rating')).toHaveValue('');
+  expect(submissions).toHaveLength(1);
   await page
     .getByRole('textbox', { name: 'Title', exact: true })
     .fill('Repaired');
@@ -84,12 +86,18 @@ test('validation preserves drafts, distinguishes null and zero, and commits nati
   await page.reload();
   await expect(formPage.number('Quantity')).toHaveValue('0');
   await expect(formPage.number('Rating')).toHaveValue('5');
+  await expect(formPage.title).toHaveValue('Repaired');
+  await expect(
+    page.getByRole('textbox', { name: 'Description', exact: true }),
+  ).toHaveValue('Retained\ncontent');
+  expect(submissions).toHaveLength(2);
   await page.getByRole('button', { name: 'Clear Rating', exact: true }).click();
   const cleared = page.waitForResponse((r) => r.request().method() === 'PATCH');
   await formPage.save();
   await cleared;
   await page.reload();
   await expect(formPage.number('Rating')).toHaveValue('');
+  expect(submissions).toHaveLength(3);
 });
 
 test('panel and Action parameters share numeric commit and validation', async ({
@@ -107,22 +115,24 @@ test('panel and Action parameters share numeric commit and validation', async ({
   await index.action('Set quantity', 'Foundation post 03');
   const actionDialog = new ActionDialog(page);
   const dialog = actionDialog.surface;
+  const submissions = trackSubmissions(page, 'POST', '/_actions/set-quantity');
   await dialog
     .getByRole('spinbutton', { name: 'Quantity', exact: true })
     .fill('');
   await actionDialog.submit('Set quantity');
-  await expect(
-    dialog
-      .getByText('The Quantity field is required.', { exact: true })
-      .and(dialog.locator('.astryx-field-status')),
-  ).toBeVisible();
+  const status = dialog.locator('.astryx-field-status');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('The Quantity field is required.');
+  expect(submissions).toHaveLength(1);
   await dialog
     .getByRole('spinbutton', { name: 'Quantity', exact: true })
     .fill('14');
   await actionDialog.submit('Set quantity');
   await expect(dialog).not.toBeVisible();
+  await page.reload();
   await index.action('Edit in panel', 'Foundation post 03');
   await expect(panel.number('Quantity')).toHaveValue('14');
+  expect(submissions).toHaveLength(2);
 });
 
 test.describe('compact touch presentation', () => {

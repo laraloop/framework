@@ -29,11 +29,12 @@ export class ResourceFormPage {
     });
   }
   async addToken(label: string, query: string, option = query) {
-    const input = this.tokenizer(label).getByRole('combobox', {
-      name: label,
-      exact: true,
-    });
-    if (await input.count()) {
+    const field = this.tokenizer(label);
+    const options = { name: label, exact: true };
+    const input = field.getByRole('combobox', options);
+    const trigger = field.getByRole('button', options);
+    await expect(input.or(trigger)).toBeVisible();
+    if (await input.isVisible()) {
       await input.click();
       await input.fill(query);
       await this.page

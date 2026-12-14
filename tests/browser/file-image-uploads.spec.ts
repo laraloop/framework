@@ -63,18 +63,22 @@ test('page Create keeps uploads local until Save and downloads without row navig
   await expect(
     page.getByRole('link', { name: documentUpload.name, exact: true }),
   ).toBeVisible();
-  expect(
-    await page
-      .locator('img')
-      .evaluateAll((images) =>
-        images.every(
-          (image) =>
-            image instanceof HTMLImageElement &&
-            image.complete &&
-            image.naturalWidth > 0,
+  await expect
+    .poll(() =>
+      page
+        .locator('img')
+        .evaluateAll(
+          (images) =>
+            images.length > 0 &&
+            images.every(
+              (image) =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0,
+            ),
         ),
-      ),
-  ).toBe(true);
+    )
+    .toBe(true);
   void detailPage;
 });
 

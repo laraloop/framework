@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, trackSubmissions } from './fixtures';
 import { ResourceIndexPage } from './pages/ResourceIndexPage';
 import { AppShell } from './pages/AppShell';
 
@@ -72,6 +72,7 @@ test('server errors retain temporal input until the ordinary Form succeeds', asy
   formPage,
 }) => {
   await page.goto(`${path}/1/edit`);
+  const submissions = trackSubmissions(page, 'PATCH', `${path}/1`);
   await formPage.title.fill('');
   await formPage.setTime('Published at time', '13:07:45');
   await formPage.save();
@@ -81,14 +82,17 @@ test('server errors retain temporal input until the ordinary Form succeeds', asy
   await expect(formPage.temporalTime('Published at time')).toHaveValue(
     '13:07:45',
   );
+  expect(submissions).toHaveLength(1);
   await formPage.title.fill('Corrected temporal');
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');
   await formPage.save();
   await saved;
   await page.reload();
+  await expect(formPage.title).toHaveValue('Corrected temporal');
   await expect(formPage.temporalTime('Published at time')).toHaveValue(
     '13:07:45',
   );
+  expect(submissions).toHaveLength(2);
 });
 
 test.describe('western browser timezone', () => {
