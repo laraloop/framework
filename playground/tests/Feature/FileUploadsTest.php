@@ -14,6 +14,38 @@ class FileUploadsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_private_download_urls_deny_another_user_in_ordinary_and_related_contexts(): void
+    {
+        $this->withoutVite();
+        Storage::fake('post_media');
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $parent = Post::factory()->create(['user_id' => $owner->id]);
+        $contents = 'Private document belonging to the owner';
+        $this->actingAs($owner)->post('/admin/file-attachments', [
+            'name' => 'Private attachment',
+            'post' => (string) $parent->id,
+            'document' => ['action' => 'replace', 'file' => UploadedFile::fake()->createWithContent('private.txt', $contents)],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $record = Attachment::sole();
+        $urls = [];
+        foreach (['/admin/file-attachments/'.$record->id, '/admin/file-posts/'.$parent->id.'/attachments/'.$record->id] as $detail) {
+            $urls[] = $this->getJson($detail)->assertOk()->json('detail.schema.1.content.downloadUrl');
+        }
+        foreach ($urls as $url) {
+            $this->assertSame($contents, $this->get($url)->assertOk()->assertDownload('private.txt')->streamedContent());
+        }
+
+        $this->actingAs($other);
+        foreach ($urls as $url) {
+            $this->get($url)->assertNotFound()->assertDontSee($contents);
+        }
+        $this->actingAs($owner);
+        foreach ($urls as $url) {
+            $this->assertSame($contents, $this->get($url)->assertOk()->streamedContent());
+        }
+    }
+
     public function test_demo_crud_and_related_use_private_storage_and_existing_resource_paths(): void
     {
         $this->withoutVite();

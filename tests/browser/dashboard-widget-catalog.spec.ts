@@ -193,7 +193,9 @@ test.describe('touch viewport', () => {
     await dashboard.assertNoOverflow();
     const chart = dashboard.widget('Daily posts').getByRole('application');
     await expect(chart).toBeVisible();
-    await chart.tap();
+    // Move the emulated mouse away before switching to touch input.
+    await page.mouse.move(0, 0);
+    await chart.locator('.recharts-line-dot').nth(1).tap();
     await expect(
       dashboard.widget('Daily posts').getByRole('tooltip'),
     ).toContainText('Current');

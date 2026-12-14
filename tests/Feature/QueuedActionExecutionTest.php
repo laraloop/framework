@@ -125,6 +125,32 @@ class QueuedActionExecutionTest extends QueuedActionsTestCase
         $this->assertSame('draft', $post->fresh()->status);
     }
 
+    public function test_operation_permission_revoked_after_acceptance_is_reloaded_before_execution(): void
+    {
+        $actor = AuthenticationUser::findOrFail(1);
+        $actor->update(['manage_posts' => true]);
+        $this->actingAs($actor, 'panel');
+        Gate::before(fn ($user, $ability) => $ability === 'update' && ! $user->manage_posts ? false : null);
+        $post = $this->record();
+        $calls = 0;
+        ActionResource::$rows = [$this->command()->action(function (Post $post) use (&$calls) {
+            $calls++;
+            $post->update(['status' => 'published']);
+        })];
+        $this->assertTrue(Gate::forUser($actor)->allows('update', $post));
+        $job = $this->accept($this->input($post));
+        $this->assertSame('queued', $this->state($job)->status);
+
+        AuthenticationUser::whereKey($actor->id)->update(['manage_posts' => false]);
+        $this->assertTrue(Gate::forUser($actor)->allows('update', $post));
+        $this->assertFalse(Gate::forUser($actor->fresh())->allows('update', $post));
+        $this->assertNotNull($this->execute($job));
+        $this->assertSame('failed', $this->state($job)->status);
+        $this->assertSame(trans('laraloop::messages.not_allowed'), $this->state($job)->result['message']);
+        $this->assertSame(0, $calls);
+        $this->assertSame('draft', $post->fresh()->status);
+    }
+
     public function test_standalone_registration_and_form_revalidation_without_refilling(): void
     {
         $fills = 0;

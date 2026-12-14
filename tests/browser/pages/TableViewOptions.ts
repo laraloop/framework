@@ -38,11 +38,17 @@ export class TableViewOptions {
     await this.column(`${edge} column`).setChecked(value);
   }
   async close() {
-    // Astryx gives an open tooltip the first Escape before the containing popover.
+    // Escape dismisses the active keyboard hint or tooltip before its popover.
+    const hint = this.surface.getByText('to navigate', { exact: true });
     const tooltip = this.page.getByRole('tooltip');
-    if (await tooltip.isVisible()) {
-      await this.page.keyboard.press('Escape');
-      await expect(tooltip).toBeHidden();
+    if (!(await this.surface.locator('[role=tab]:focus').count()))
+      await expect(hint).toBeHidden();
+    for (const layer of [hint, tooltip]) {
+      if (await layer.isVisible()) {
+        await this.page.keyboard.press('Escape');
+        await expect(layer).toBeHidden();
+        await expect(this.surface).toBeVisible();
+      }
     }
     await this.page.keyboard.press('Escape');
     await expect(this.surface).toBeHidden();

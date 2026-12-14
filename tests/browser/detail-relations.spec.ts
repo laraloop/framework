@@ -60,6 +60,101 @@ const parentTitle =
 
 test.describe('related records', () => {
   test.use({ seeder: 'DetailRelationsSeeder' });
+  for (const width of [1280, 390]) {
+    test(`keyboard record navigation preserves filtered history at ${width}px`, async ({
+      page,
+      detailPage,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const index = new ResourceIndexPage(page, relatedIndex);
+      const relation = new ResourceRelationPage(page);
+      const tab = (name: string) =>
+        relation.navigation.getByRole('link', { name, exact: true });
+      await index.goto();
+      await index.simpleSearch.fill('Detail example');
+      await index.simpleSearch.press('Enter');
+      await expect(index.rows).toHaveCount(1);
+      const filteredUrl = page.url();
+      await index.view(parentTitle);
+      const detailUrl = page.url();
+      await tab('Details').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(tab('Comments')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(relation.rows).toHaveCount(10);
+      await expect(tab('Comments')).toHaveAttribute('aria-current', 'true');
+      const commentsUrl = page.url();
+      // Inertia may drop focus on a visit. Start the next step from the active link.
+      await tab('Comments').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(tab('Attachment metadata')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(relation.rows).toHaveCount(2);
+      await expect(tab('Attachment metadata')).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      await page.goBack();
+      await expect(page).toHaveURL(commentsUrl);
+      await expect(tab('Comments')).toHaveAttribute('aria-current', 'true');
+      await page.goBack();
+      await expect(page).toHaveURL(detailUrl);
+      await expect(tab('Details')).toHaveAttribute('aria-current', 'true');
+      await expect(detailPage.value('Title')).toHaveText(parentTitle);
+      await page.goBack();
+      await expect(page).toHaveURL(filteredUrl);
+      await expect(index.simpleSearch).toHaveValue('Detail example');
+      await expect(index.rows).toHaveCount(1);
+      await page.goForward();
+      await expect(page).toHaveURL(detailUrl);
+      await expect(tab('Details')).toHaveAttribute('aria-current', 'true');
+    });
+  }
+
+  test('a completed record visit does not reclaim focus moved during loading', async ({
+    page,
+  }) => {
+    const index = new ResourceIndexPage(page, relatedIndex);
+    const relation = new ResourceRelationPage(page);
+    await index.goto();
+    await index.view(parentTitle);
+    const comments = relation.navigation.getByRole('link', {
+      name: 'Comments',
+      exact: true,
+    });
+    let release!: () => void;
+    let started!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const requested = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    await page.route('**/comments', async (route) => {
+      const response = await route.fetch();
+      started();
+      await pending;
+      await route.fulfill({ response });
+    });
+    try {
+      await comments.press('Enter');
+      await requested;
+      const details = relation.navigation.getByRole('link', {
+        name: 'Details',
+        exact: true,
+      });
+      await details.focus();
+      await expect(details).toBeFocused();
+      release();
+      await expect(relation.rows).toHaveCount(10);
+      await expect(comments).toHaveAttribute('aria-current', 'true');
+      await expect(comments).not.toBeFocused();
+    } finally {
+      release();
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+  });
+
   test('URL, sorting, pagination, tabs and child View keep distinct datasets', async ({
     page,
     detailPage,

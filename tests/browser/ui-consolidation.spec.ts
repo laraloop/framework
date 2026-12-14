@@ -652,10 +652,14 @@ test.describe('compact touch controls', () => {
       exact: true,
     });
     await expect(close).toHaveCount(1);
-    expect(
-      (await view.surface.locator('.astryx-bottom-sheet').boundingBox())!
-        .height,
-    ).toBeLessThan(844 / 2);
+    const sheet = view.surface.locator('.astryx-bottom-sheet');
+    const last = view.surface.getByRole('button', { name: 'Move Featured up' });
+    // The sheet extends below the viewport even in its collapsed state.
+    await last.tap({ trial: true });
+    const height = page.viewportSize()!.height;
+    expect(height - (await sheet.boundingBox())!.y).toBeLessThan(height / 2);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
     await close.click();
     await expect(view.surface).toBeHidden();
     await expect(

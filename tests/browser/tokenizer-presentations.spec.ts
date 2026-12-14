@@ -184,6 +184,8 @@ test('Timestamp uses native auto, absolute, hover and live formats with a contro
   await expect(detailPage.value('Published at')).toContainText(
     '4 November 2026, 00:07:45',
   );
+  // The native hover card attaches its listeners after its module loads.
+  await page.waitForLoadState('networkidle');
   await recent.hover();
   await expect(
     page.getByRole('dialog', { name: 'Timestamp details', exact: true }),

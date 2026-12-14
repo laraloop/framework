@@ -169,19 +169,25 @@ test('sidebar dimensions and collapse persist across reload, Resource and mobile
   const width = await shell.resize.getAttribute('aria-valuenow');
   await shell.collapse();
   await indexPage.navigate('Extended posts');
+  await expect(page).toHaveURL('/admin/extended-posts');
   await page.reload();
   await shell.expand();
   await expect(shell.resize).toHaveAttribute('aria-valuenow', width!);
   await page.setViewportSize({ width: 390, height: 844 });
   await shell.openNavigation();
+  // The moving drawer can bring the panel menu under a stationary mouse.
+  await page.mouse.move(0, 0);
   await indexPage.navigate('Posts');
+  await expect(page).toHaveURL('/admin/posts');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(shell.resize).toHaveAttribute('aria-valuenow', width!);
   await shell.collapse();
   await page.setViewportSize({ width: 390, height: 844 });
   await shell.openNavigation();
+  await page.mouse.move(0, 0);
   await indexPage.navigate('Extended posts');
+  await expect(page).toHaveURL('/admin/extended-posts');
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     page.getByRole('button', { name: 'Expand sidebar', exact: true }),
