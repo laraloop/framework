@@ -4,7 +4,8 @@ PHP-first administration for Laravel, with Inertia, React and native Astryx comp
 Define Panels, Resources and reusable components in PHP; extend the frontend through its
 public renderer registries.
 
-Start with [host integration](docs/installation.md). The guides below are the technical
+Read the [release notes and known limitations](docs/changelog.md) and follow
+[host integration](docs/installation.md). The guides below are the technical
 reference shipped with the Composer package and remain usable without a monorepo checkout.
 These references focus on API behavior, host integration and operational boundaries.
 

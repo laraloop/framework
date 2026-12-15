@@ -14,6 +14,8 @@ export default defineConfig({
       cssFileName: 'style',
     },
     rollupOptions: {
+      // Module IDs can expose the workspace path when building in a temporary directory.
+      experimental: { attachDebugInfo: 'none' },
       external: (id) =>
         /^(recharts|react-is|react|react-dom|@inertiajs\/react|@astryxdesign\/core|@astryxdesign\/theme-neutral|@stylexjs\/stylex)(\/|$)/.test(
           id,

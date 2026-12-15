@@ -25,13 +25,17 @@ tar -xOf vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz package/package.j
 Add the declared `peerDependencies` to the application's `dependencies`, keeping
 existing compatible versions. With pnpm 12, merge `esbuild: true` and
 `'@astryxdesign/core': false` into `allowBuilds` in the application's `pnpm-workspace.yaml`.
-Then install the archive and follow its README for the public bootstrap.
+Install the archive by package name and follow its README for the public
+bootstrap. This example uses 1.0.0. Match the filename to your installed release.
 
 ```sh
-pnpm add ./vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz
+pnpm add @laraloop/core@file:vendor/laraloop/laraloop/frontend/laraloop-core-1.0.0.tgz
 ```
 
-After a Composer update, check the new archive's peers and repeat the frontend install.
+Use the tarball from the installed PHP package. For 1.0.0, check that both
+`composer show laraloop/laraloop` and `pnpm list @laraloop/core` report 1.0.0.
+
+## Register a Resource
 
 Define a `Laraloop\Resources\Resource` with protected static `$key`, `$slug` and `$model`,
 and implement `label(): string`, `table(): Table`, `form(FormContext $context): Form` and
@@ -110,3 +114,31 @@ Panel access and model policy decisions are separate. Configure both before open
 admin. [Panels and navigation](panels-navigation.md), [authentication](authentication.md) and
 [Resource persistence](resources.md) describe the server boundaries. Use the published guides
 for a progressive first Resource, and these packaged references for detailed behavior.
+
+## Update and reinstall
+
+Update the PHP package with `composer update laraloop/laraloop` within your
+current constraint. If you are moving from an earlier major that excludes
+1.0.0, explicitly select it with `composer require laraloop/laraloop:1.0.0`.
+Read the new archive's peer requirements, update your app's dependencies as
+needed, then install the matching frontend and rebuild. Keep the existing
+`package.json`. Naming `@laraloop/core` tells pnpm which entry to replace even
+after Composer removes the previous archive. Use the new version in the filename.
+
+```sh
+pnpm add @laraloop/core@file:vendor/laraloop/laraloop/frontend/laraloop-core-1.0.0.tgz
+pnpm exec vite build
+```
+
+Commit both manifests and both lockfiles. To reproduce the build on another
+machine, configure your Composer token outside version control, then run
+the following from the application root.
+
+```sh
+composer install
+pnpm install --frozen-lockfile
+pnpm exec vite build
+```
+
+The frontend file is supplied by Composer. A fresh download requires a valid
+token and a license covering the locked release.

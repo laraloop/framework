@@ -101,6 +101,19 @@ Field, including its status message, rather than the control baseline. Fixed col
 horizontal FormLayout do not promise reflow. Nested horizontal-labels uses native behavior;
 not every direction/control combination is guaranteed. GridSpan is not exposed.
 
+## Check numbers and dates before saving
+
+A number, date or time control can reject the text you just entered. If you
+save or press Enter immediately, the server can receive the previous value.
+For example, replacing a quantity of 10 with `-` can save 10 and show **Saved**.
+Changing the day of a DateTime and entering `25:00` can save the new day with
+the previous time.
+
+Correct the field before submitting. Check that the error clears and that
+the control shows the value you intended. After saving, reopen the record
+and verify the stored number or both parts of the DateTime. If you already
+submitted the rejected input, edit the record again to correct it.
+
 ## Adaptive controls
 
 PowerSearch and Tokenizer
