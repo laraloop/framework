@@ -1,0 +1,45 @@
+# Local files and private data
+.DS_Store
+.lerd.yaml
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.sqlite
+*.sqlite-*
+*.sqlite3
+
+# Dependencies and local artifacts
+node_modules/
+.pnpm-store/
+vendor/
+!playground/lang/vendor/
+!playground/lang/vendor/**
+.venv/
+playwright-report/
+test-results/
+
+# Local agent state
+.codex/
+/.claude/settings.local.json
+/.claude/worktrees/
+
+# Build, test and runtime output
+dist/
+public/build/
+public/hot
+coverage/
+.phpunit.cache/
+.phpstan/
+*.tgz
+.specify/feature.json
+
+.idea/
+.vscode/
+
+frontend/themes/*/laraloop-*.js
+frontend/themes/*/laraloop-*.d.ts
+frontend/themes/*/laraloop-*.css
+playground/resources/js/themes/ocean/app-ocean.*
+playground/public/build-browser/

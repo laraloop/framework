@@ -1,0 +1,37 @@
+{
+  "name": "laraloop-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24.22.1 <25"
+  },
+  "scripts": {
+    "build:core": "pnpm --filter @laraloop/core build",
+    "test:ts": "pnpm --filter @laraloop/core build:themes && vitest run",
+    "test:browser": "playwright test --config tests/browser/playwright.config.ts",
+    "test:consumer": "pnpm build:core && node scripts/check-consumer.mjs",
+    "test:plugin-consumer": "node scripts/check-plugin-consumer.mjs",
+    "build": "pnpm build:core && pnpm --filter @laraloop-examples/paragraph build && pnpm --filter @laraloop/playground build",
+    "typecheck": "tsc --noEmit && pnpm --filter @laraloop/core typecheck && pnpm --filter @laraloop-examples/paragraph typecheck",
+    "quality:check": "composer quality && composer --working-dir=playground quality && pnpm typecheck && eslint . && prettier --check . && vendor/bin/phpstan analyse examples/paragraph/src --memory-limit=1G",
+    "format": "prettier --write . && composer format && composer --working-dir=playground format"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "0.7.24",
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.10.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.3.7",
+    "vitest": "5.0.5"
+  }
+}

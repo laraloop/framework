@@ -2,7 +2,7 @@ import process from 'node:process';
 import { URL, fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 export const root = fileURLToPath(new URL('../../', import.meta.url));
-export const app = resolve(root, 'apps/playground');
+export const app = resolve(root, 'playground');
 export const database = resolve(
   app,
   'storage/framework/testing/browser.sqlite',

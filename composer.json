@@ -2,7 +2,7 @@
   "name": "laraloop/laraloop",
   "description": "PHP-first administration with Inertia and Astryx.",
   "type": "library",
-  "license": "proprietary",
+  "license": "MIT",
   "bin": [
     "bin/laraloop-pack-plugin"
   ],
@@ -52,9 +52,17 @@
   "scripts": {
     "test": "phpunit",
     "quality": [
-      "pint --test",
+      "pint --test src tests config database resources/lang examples/paragraph/src",
       "phpstan analyse --memory-limit=1G"
     ],
-    "format": "pint"
-  }
+    "format": "pint src tests config database resources/lang examples/paragraph/src"
+  },
+  "homepage": "https://github.com/laraloop/framework",
+  "keywords": [
+    "laravel",
+    "admin",
+    "inertia",
+    "react",
+    "astryx"
+  ]
 }

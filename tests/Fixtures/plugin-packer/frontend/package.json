@@ -1,0 +1,11 @@
+{
+  "name": "@fixture/note",
+  "version": "0.0.1",
+  "packageManager": "pnpm@12.15.0",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

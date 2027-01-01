@@ -1,6 +1,6 @@
 {
   "name": "@laraloop/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "files": [
     "dist",
@@ -48,10 +48,18 @@
     "typecheck": "pnpm build:themes && tsc --noEmit",
     "build:themes": "astryx theme build themes/petrol/petrolTheme.ts themes/sage/sageTheme.ts themes/sand/sandTheme.ts themes/indigo/indigoTheme.ts themes/plum/plumTheme.ts themes/terracotta/terracottaTheme.ts"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "lucide-react": "1.61.0",
     "react-is": "19.3.1",
     "recharts": "3.9.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laraloop/framework.git",
+    "directory": "frontend"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

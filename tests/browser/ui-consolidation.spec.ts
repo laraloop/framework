@@ -1,10 +1,10 @@
-import type { NavigationNode } from '../../packages/laraloop/frontend/src/navigation/types';
+import type { NavigationNode } from '../../frontend/src/navigation/types';
 import { test, expect } from './fixtures';
 import { TableViewOptions } from './pages/TableViewOptions';
 import type {
   ColumnData,
   RowData,
-} from '../../packages/laraloop/frontend/src/tables/types';
+} from '../../frontend/src/tables/types';
 
 test.use({ seeder: 'ResourceActionsSeeder' });
 

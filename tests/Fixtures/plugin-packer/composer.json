@@ -1,0 +1,25 @@
+{
+  "name": "fixture/notes",
+  "description": "Plugin packaging regression fixture.",
+  "license": "proprietary",
+  "config": {
+    "vendor-dir": "deps"
+  },
+  "autoload": {
+    "files": [
+      "helpers.php"
+    ],
+    "psr-4": {
+      "Fixture\\Notes\\": [
+        "lib/",
+        ""
+      ]
+    }
+  },
+  "archive": {
+    "exclude": [
+      "/frontend/",
+      "/lang/en/"
+    ]
+  }
+}

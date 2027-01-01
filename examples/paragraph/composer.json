@@ -2,7 +2,7 @@
   "name": "laraloop-examples/paragraph",
   "description": "A small distributable Paragraph Field and Entry for Laraloop.",
   "type": "library",
-  "license": "proprietary",
+  "license": "MIT",
   "require": {
     "php": "^8.3",
     "laraloop/laraloop": "^0.1.0 || ^1.0"

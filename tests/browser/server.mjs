@@ -6,6 +6,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { app, database, environment, baseURL } from './environment.mjs';
 mkdirSync(dirname(database), { recursive: true });
 mkdirSync(environment.VIEW_COMPILED_PATH, { recursive: true });
+mkdirSync(environment.PLAYGROUND_UPLOADS_ROOT, { recursive: true });
 if (!existsSync(database)) closeSync(openSync(database, 'wx'));
 if (existsSync(resolve(app, 'public/hot')))
   throw new Error('Stop Vite before the compiled-assets browser suite.');

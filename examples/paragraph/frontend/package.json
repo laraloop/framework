@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "packageManager": "pnpm@12.15.0",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist",
     "README.md"
@@ -36,7 +36,7 @@
     "@vitejs/plugin-react": "6.1.2",
     "react": "^19.3.1",
     "typescript": "6.0.3",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly && cp src/style.css.d.ts dist/style.css.d.ts",

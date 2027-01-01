@@ -410,7 +410,7 @@ test.describe('touch file controls', () => {
     });
     await expect(remove.locator('..')).toHaveCSS('opacity', '1');
     await page.screenshot({
-      path: 'apps/playground/storage/framework/testing/041-cover-touch.png',
+      path: 'playground/storage/framework/testing/041-cover-touch.png',
     });
     await remove.tap();
     await expect(
@@ -434,7 +434,7 @@ test.describe('touch file controls', () => {
       ),
     ).toBe(true);
     await page.screenshot({
-      path: 'apps/playground/storage/framework/testing/041-mobile-dark.png',
+      path: 'playground/storage/framework/testing/041-mobile-dark.png',
     });
     await page.emulateMedia({ colorScheme: 'light' });
     await page
@@ -444,7 +444,7 @@ test.describe('touch file controls', () => {
       page.getByRole('img', { name: 'Cover', exact: true }),
     ).not.toHaveAttribute('src', /^blob:/);
     await page.screenshot({
-      path: 'apps/playground/storage/framework/testing/041-mobile-light.png',
+      path: 'playground/storage/framework/testing/041-mobile-light.png',
     });
   });
 });

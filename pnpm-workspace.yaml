@@ -1,0 +1,12 @@
+packages:
+  - frontend
+  - examples/paragraph/frontend
+  - playground
+allowBuilds:
+  esbuild: true
+  '@astryxdesign/cli': false
+  '@astryxdesign/core': false
+minimumReleaseAgeExclude:
+  - '@astryxdesign/cli@0.7.24'
+  - '@astryxdesign/core@0.7.24'
+  - '@astryxdesign/theme-neutral@0.7.24'
