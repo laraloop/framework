@@ -1,7 +1,7 @@
 {
   "name": "fixture/notes",
   "description": "Plugin packaging regression fixture.",
-  "license": "proprietary",
+  "license": "MIT",
   "config": {
     "vendor-dir": "deps"
   },
