@@ -25,7 +25,7 @@ export default tseslint.config(
     files: [
       'frontend/src/**/*.{ts,tsx}',
       'examples/paragraph/frontend/src/**/*.{ts,tsx}',
-      'tests/fixtures/plugin-consumer/resources/js/**/*.{ts,tsx}',
+      'tests/plugin-fixtures/plugin-consumer/resources/js/**/*.{ts,tsx}',
       'playground/resources/js/**/*.{ts,tsx}',
     ],
     plugins: { 'react-hooks': hooks, 'jsx-a11y': a11y },

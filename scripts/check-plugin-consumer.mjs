@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { verifyParagraph } from '../tests/fixtures/plugin-consumer/browser.mjs';
+import { verifyParagraph } from '../tests/plugin-fixtures/plugin-consumer/browser.mjs';
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const keep = process.argv.includes('--keep');
@@ -34,7 +34,7 @@ const root = realpathSync(
 );
 const host = join(root, 'host');
 const archives = join(root, 'archives');
-const fixture = join(workspace, 'tests/fixtures/plugin-consumer');
+const fixture = join(workspace, 'tests/plugin-fixtures/plugin-consumer');
 const source = join(workspace, 'examples/paragraph');
 const author = join(root, 'author');
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));

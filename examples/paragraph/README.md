@@ -129,7 +129,7 @@ author repository and one external Laravel 13 host with an English Panel, instal
 from archives, runs HTTP and browser checks, then upgrades the same host and data to 0.1.1.
 For the second release the fixture changes the Entry's font weight in the author repository to show that
 the new CSS and renderer are used. The source package remains at 0.1.0. The fixture contains
-ordinary PHP/TS files, migration and seeder under `tests/fixtures/plugin-consumer`.
+ordinary PHP/TS files, migration and seeder under `tests/plugin-fixtures/plugin-consumer`.
 
 The script prints Form/Detail URLs and the local credentials file. `result.json` records
 artifact sizes, revision evidence and the preview PID. With `--keep`, leave that process

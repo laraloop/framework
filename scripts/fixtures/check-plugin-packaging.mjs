@@ -22,7 +22,7 @@ try {
   const consumer = join(root, 'consumer');
   cpSync(
     fileURLToPath(
-      new URL('../../tests/fixtures/plugin-packer/', import.meta.url),
+      new URL('../../tests/plugin-fixtures/plugin-packer/', import.meta.url),
     ),
     author,
     { recursive: true },
