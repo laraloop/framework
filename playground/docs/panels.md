@@ -36,7 +36,7 @@ five Channels and three Audiences. Try exceeding the limits, correcting, saving 
 View reads the same choices. The row menu also offers Edit in dialog/panel; clicking the row
 opens the existing Edit panel. The existing Feature selected command enables selection checks.
 The isolated demo includes the nullable JSON migration and array casts; the manual database
-is deliberately not migrated by this delivery.
+is left untouched by the test suite.
 
 ## Fixtures
 
@@ -125,7 +125,7 @@ The `Posts` page is deliberately not opted into record search; `Published posts`
 `GlobalSearchSeeder` uses the existing `foundation:database --reset --seeder=GlobalSearchSeeder`
 command and **only** the explicit `tests/browser/environment.mjs` environment, after matching CLI
 `foundation:database` and HTTP `/_browser/environment` against the designated browser SQLite file
-with uncached configuration. Never run that reset against `.env` or the manual DB. The 030 demo
+with uncached configuration. Never run that reset against `.env` or the manual DB. The Operations demo
 worker, if active on that file, must be identified and stopped before fixture resets and restored
 afterward; see [queued actions demo](#queued-actions-demo). The search itself needs no worker.
 For tests, run `pnpm test:browser global-search.spec.ts` with port 8011 free; the runner owns its
@@ -156,8 +156,7 @@ qualify real broker issuance and links; the browser fixture does not demonstrate
 
 The ordinary seeded password is `password`. Recovery/reset does not automatically sign in.
 After editing credentials or consuming the token in the isolated demo, prepare the fixture again
-only when the database is not being used for a review. The live review state is recorded in the
-spec report; process restart alone must not reset it. No new migration or manual seeding is
+only when the database is not being used for a review. Restarting the process must preserve the data. No new migration or manual seeding is
 needed for the authentication feature. The app User now uses Laravel Notifiable, and the Italian
 validation catalog includes the fixed authentication forms' rules.
 
@@ -230,13 +229,13 @@ user's post stays excluded. Examples cover all Counter appearances, a reusable c
 independent periods, a custom CounterResult, missing ratings, Goal over 100% and the local
 PublishingSummary Widget. These values remain reproducible when the fixture is regenerated.
 
-The English Panel also demonstrates the 028 catalog: matching status bar/donut Partitions,
+The English Panel also demonstrates the widget catalog: matching status bar/donut Partitions,
 Daily posts with current/previous dates, Daily ratings with null gaps, Quantity by status bars,
 and Top posts with a local Badge Column. At 30 days, the Partitions show 9 Draft and 9 Published
 (50% each); Top posts lists posts 11–15 at quantity 3, ordered by ID for ties. Its 90-day period
 shows posts 19–23 at quantity 4. Choosing 1 day on Top posts or the status/rating examples shows
 the empty state; the Table link remains available. Each period is independent. The Italian
-Panel retains the 027 examples. No additional seeder or migration changes these fixture totals.
+Panel retains the original examples. No additional seeder or migration changes these fixture totals.
 
 The browser fixture verifies CLI/HTTP environment, real SQLite path and uncached config before
 `foundation:database --reset --seeder=DashboardWidgetsSeeder`. It uses only
@@ -326,7 +325,7 @@ exit before the next reset. To review queued behavior, stop the dedicated worker
 record command and confirm that the value stays unchanged; then start the worker, reload
 the Table, open the Bell and follow the result. Try global selection with one exclusion,
 Back/Close, and the controlled failure. An unsaved Create Form remains intact behind the
-Drawer. The spec report records the currently running worker PID/log and exact checks.
+Drawer. Record the worker PID so you can stop it after testing.
 
 ### Temporal primitives
 
@@ -342,7 +341,7 @@ in application storage (`4 November, 00:07:45` in Zurich); #3/#4/#5 straddle `10
 Opening time #1/#3/#4 share `10:07` with different seconds, #5 is `10:08`, #6 midnight.
 Other rows include null. PlaygroundDemoSeeder composes these values with the existing demos;
 some integrated records have no Quantity and require that existing mandatory field before saving.
-Run the additive migration only in the verified isolated environment for this delivery.
+Run the additive migration only in the verified isolated environment.
 
 ### Text and numeric filters
 

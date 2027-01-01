@@ -351,7 +351,7 @@ size 10, Select all plus an exclusion demonstrates execution across pages; a Res
 active rows shows the existing no-records feedback. The browser regression file is
 `tests/browser/record-deletion.spec.ts`.
 
-The manual database is **not migrated or seeded** by this delivery. Its existing pages remain
+The browser suite leaves the manual database unchanged. Its existing pages remain
 available, but Notes requires the additive `2026_10_27_000002_create_notes_table.php` migration
 before use there. Applying pending migrations to a preserved manual database requires a separate
 authorized step after inspecting the actual target and pending migrations. Do not run the browser
@@ -372,7 +372,7 @@ Use `RelatedTablesSeeder` through the verified isolated Artisan workflow above. 
 **Related review A**, **Related review B** and **Related empty**. Each populated parent has 32 owned
 comments and 32 notes (half trashed), plus foreign-owner records to check scope boundaries. Existing
 unparented notes remain valid. The nullable `notes.post_id` migration runs only in the isolated
-qualification database; this delivery does not migrate or seed the manual database.
+qualification database; keep it separate from the manual database.
 
 Review [Related review A → Comments](http://127.0.0.1:8011/admin/related-table-posts/Related%20review%20A/comments)
 with `editor@example.test` / `password`. Try search + Approved, View options, sorting and pagination;
@@ -388,7 +388,7 @@ empty, Create stays available and Save returns to the canonical Comments tab. Bu
 inherit the child Index-only query, and cannot reach another parent.
 
 Parent tabs, Related header and pagination remain visible while the table body scrolls on
-both desktop and mobile. The 021 layout uses fill height within AppShell. UI Human approval remains separate.
+both desktop and mobile. The layout uses fill height within AppShell.
 
 ## Resource Forms in Dialog
 
@@ -403,7 +403,7 @@ attribute. The Form header shows Create/Edit with a loaded subtitle on Edit; com
 uses a tall BottomSheet while mouse uses Dialog. Resize preserves the open Form draft.
 
 For an isolated demo use the existing `RelatedTablesSeeder` through the verified browser fixture,
-never the manual database. The 019 delivery leaves this scenario at
+never the manual database. Run the scenario at
 [preview 8011](http://127.0.0.1:8011/admin/form-dialog-posts); sign in with
 `editor@example.test` / `password`. To restart the isolated server without resetting data:
 
@@ -433,13 +433,13 @@ Use the same isolated `RelatedTablesSeeder` scenario and demo credentials above.
 **Related review A → View → Open full page → Comments**, then View a Comment. In **Notes**,
 filter **Deletion status → Deleted** and View a trashed Note. Close retains the current list;
 Open full page shows its ordinary commands and the contextual return link. No reset of the
-manual database is required. The 020 demo is available at
+manual database is required. The demo is available at
 [preview 8011](http://127.0.0.1:8011/admin/detail-dialog-posts).
 
 `resource-detail-dialogs.spec.ts` reuses the Laravel fixture and ResourceDetailDialog Page
 Object to check reads, list state, Related routes, cancellation, public errors and mobile scroll.
 
-## Resource UI integration (021)
+## Resource UI integration
 
 Core, Neutral and the Astryx build CLI are pinned to **0.7.5 stable**. No lab package or
 prototype source alias is used. The prototype is a visual reference, not the CRUD implementation.
@@ -484,7 +484,7 @@ prepared `@laraloop/core/style.css` and does not compile core/Astryx/Neutral sou
 quick filters keep their input border and use token background/weight; sticky cells use the
 page surface in Light/Dark. `pnpm test:consumer` verifies the same styles in an isolated host.
 
-## Presentation posts (040)
+## Presentation posts
 
 Open `/admin/presentation-posts` in the existing English Admin Panel. The isolated demo
 uses `editor@example.test` / `password` at `/login`. It shares Post, its policy and owner

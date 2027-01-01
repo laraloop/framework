@@ -79,7 +79,7 @@ be real columns, optionally qualified, rather than select aliases. A full Counte
 most three aggregate reads, with one grouped query for the daily series. Missing days use
 zero for count/sum and null for avg/min/max; averages use all records, not averages of days.
 SQLite is qualified. Daily SQL expressions are provided for MySQL/MariaDB/PostgreSQL and
-SQL Server, but those drivers have not been integration-tested in this delivery.
+SQL Server, but those drivers have not been integration-tested for this release.
 
 For a new UI family, extend Widget, implement `type()` and protected `resolveData(WidgetContext):
 array`, and register its renderer with `registerWidget` as described in the Widgets section

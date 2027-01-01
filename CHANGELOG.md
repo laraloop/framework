@@ -27,7 +27,7 @@ and `@laraloop/core` from npm, both at 1.0.0. Follow [Installation](docs/guides/
 
 ### Verification scope
 
-The release installation and upgrade checks use PHP 8.3, Laravel 13.46.0,
-SQLite and Chromium on macOS. The core test suite also ran on PHP 8.4 and 8.5
-with SQLite. Selected browser paths were checked in Firefox. Safari was not
-tested. These checks do not cover every supported database or browser combination.
+The 1.0.0 package checks cover PHP 8.3, Laravel 13, SQLite and Chromium on
+macOS. The external consumer installs the PHP archive and npm tarball separately
+and upgrades the example plugin. These checks do not cover every database
+or browser. Safari was not tested.
