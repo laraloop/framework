@@ -1,5 +1,7 @@
 # @laraloop/core
 
+Install `@laraloop/core@1.0.0` with `laraloop/laraloop:1.0.0`. See [Installation](https://github.com/laraloop/framework/blob/main/docs/guides/installation.md) for peer dependencies, Vite configuration and updates.
+
 Compiled React/Inertia runtime for the Laraloop PHP package. The public package contains ESM,
 TypeScript declarations and prepared Astryx/Neutral/skin CSS. Import from the package, never from `src`.
 This README is the distributed frontend contract; PHP references named below live in the
@@ -131,7 +133,7 @@ From the monorepo root, `pnpm build:core` compiles the included themes with the 
 `pnpm test:consumer` builds and packs the package, then installs that tarball in a new temporary
 consumer with its peers. It runs TypeScript and Vite without a workspace, source aliases or host
 StyleX compiler, then checks actual filter/sticky styles in Light/Dark with Chromium.
-This is a development archive, not a published release. Commercial distribution remains separate.
+This check runs locally without publishing.
 
 These build and qualification commands are contributor commands for a monorepo checkout,
 not installation steps for the distributed frontend archive.

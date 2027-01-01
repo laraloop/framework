@@ -7,7 +7,7 @@
 `PrimitivePostResource` extends PostResource and is registered in the English and Italian
 Panels at `/admin/primitive-posts` and `/localization/primitive-posts`. It demonstrates
 Textarea, integer Quantity, nullable Rating (0–5, step 0.5), NumberColumn/Entry, Edit in
-Dialog/panel and the Set quantity Action. The [package API](../../../packages/laraloop/docs/fields-presentations.md#multiline-text-and-numbers)
+Dialog/panel and the Set quantity Action. The [package API](../../docs/fields-presentations.md#multiline-text-and-numbers)
 describes validation and numeric limits. Rating in Detail deliberately uses a custom
 `value / 5` format; the Table uses the request locale.
 
@@ -43,8 +43,8 @@ including duplicate titles, independent status/boolean combinations and fixed da
 Final qualification includes formatting and a quality gate **after** building:
 
 ```sh
-composer --working-dir=packages/laraloop test
-composer --working-dir=apps/playground test
+composer test
+composer --working-dir=playground test
 pnpm test:ts
 pnpm format
 pnpm build
@@ -55,8 +55,7 @@ pnpm test:consumer
 
 The browser suite includes Foundation, Table query, Resource Actions and UI consolidation. Its mobile evidence is saved to
 ignored `storage/app/table-query-mobile.png`. The consumer check also compiles a typed custom
-filter registration from the packed public exports. See the
-[Table query developer report](../../../specs/002-table-query/review.md) for executed checks and limits.
+filter registration from the packed public exports.
 
 ## Resource Actions scenario
 
@@ -87,13 +86,9 @@ Edit commands in Form. Each surface is explicit; the host PostActions factory sh
   **Unpublish selected** is a separate bulk operation and processes only published records. Try a denial, then clear selection: the banner stays separate from
   both the bulk and ordinary toolbar. Keyboard navigation and Escape remain native.
 
-Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario.
-The browser fixture selects `ResourceActionsSeeder` explicitly: 31 numbered owned posts, two
+Use existing data on port 8000. Never reseed the manual database to reproduce an action scenario. The browser fixture selects `ResourceActionsSeeder` explicitly: 31 numbered owned posts, two
 already published (02 and 29), two featured drafts denied publication (03 and 28), one owned
-post outside the numbered search, and a foreign match.
-Reset still requires the verified, designated browser database. The current preview and environment
-are recorded in the [017 developer report](../../../specs/017-dynamic-actions/review.md); temporary
-exploration assets from earlier sessions are not assumed to remain available.
+post outside the numbered search, and a foreign match. Reset still requires the verified, designated browser database.
 
 The Action journeys cover parameters/unsaved Edit state, standalone/destructive navigation,
 bulk selection and denials, preparation cancellation/late response/session recovery, keyboard,
@@ -130,8 +125,6 @@ Use existing manual data on port 8000; these presentation checks need no reseedi
 The UI journeys reuse ResourceActionsSeeder on the isolated browser database. A DTO-only response
 fixture covers colliding column names and absent row commands without adding a test-only Resource,
 migration or API. Server authorization and queries remain covered by the PHP and existing journeys.
-The [004 developer report](../../../specs/004-ui-consolidation/review.md) records actual qualification,
-preview state and UI items awaiting Human review.
 
 ## Responsive shell scenario
 
@@ -157,9 +150,6 @@ response followed by a document load; props are not replaced. Internal Resource 
 document, and returning to each Panel restores its own preferences. PHP tests cover asset-version
 changes and access controls. Invalid Index URLs and empty views have contextual recovery without
 changing global selection; use a nonexistent search in the manual preview to inspect Clear filters.
-
-The [007 report](../../../specs/007-responsive-shell/review.md) records actual checks,
-environment limits and the separate pending independent/UI reviews.
 
 ## Structured Forms and related records
 
@@ -206,8 +196,8 @@ retains its own label arrangement; it does not have a label tooltip.
 Before touching an existing manual database, inspect the command and target:
 
 ```sh
-php apps/playground/artisan foundation:database
-php apps/playground/artisan migrate:status
+php playground/artisan foundation:database
+php playground/artisan migrate:status
 ```
 
 Require `local`, `sqlite`, the intended manual file and `configCached: false`. Back up that
@@ -215,8 +205,8 @@ verified SQLite database, check the existing users/posts tables and `editor@exam
 account, and preserve `.env`. Only if the relational migration is missing, apply that file:
 
 ```sh
-php apps/playground/artisan migrate --path=database/migrations/2026_10_27_000001_create_detail_relations_tables.php
-php apps/playground/artisan db:seed --class=RelationExamplesSeeder
+php playground/artisan migrate --path=database/migrations/2026_10_27_000001_create_detail_relations_tables.php
+php playground/artisan db:seed --class=RelationExamplesSeeder
 ```
 
 When the migration is already applied, run only the seeder. RelationExamplesSeeder requires the
@@ -282,7 +272,6 @@ Comments, whose `viewAny` requires the editor capability.
 The relational migration is a host example, not a core migration. Other hosts must define their own
 models, HasMany methods, registered Resources and policies. Stop only the isolated server you
 started before running Playwright; the suite refuses server reuse and resets the same fixture.
-Evidence and current review status are in the [009 report](../../../specs/009-detail-relations/review.md).
 
 The Form journeys cover Create/Edit with title route keys, false/null, local tab state,
 server errors and focus, keyboard activation, and native layout at desktop/mobile sizes in
@@ -290,8 +279,7 @@ Light/Dark. A DTO fixture removes the host status default to exercise errors in 
 Laravel validation and saving remain real. Layout-only DTO variants qualify native horizontal
 and horizontal-labels using the same Field renderers. The ordinary demo uses responsive Grid
 because horizontal intentionally does not wrap. The Action suite exercises the shared schema
-composer in parameter dialogs. See the [010 report](../../../specs/010-form-layouts/review.md) for
-executed checks, manual additions and independent/UI review status.
+composer in parameter dialogs.
 
 ## Comment → Post selector
 
@@ -313,9 +301,6 @@ Comment and submit to inspect Laravel errors, tab revelation, focus and retained
 This seeder refuses non-browser database targets. Use the verified fixture workflow above;
 never seed/reset the manual database for these checks. A running isolated preview must be
 coordinated before test fixture resets. The three BelongsTo journeys reuse ResourceFormPage.
-
-See the [011 delivery report](../../../specs/011-belongs-to/review.md) for executed checks, preview
-addresses and independent/UI review status.
 
 ## HasMany CRUD
 
@@ -346,8 +331,7 @@ to try refresh, return and Save. In `/admin/comments/create`, select “Comments
 to inspect the addition denial and retained form values.
 
 Three HasMany journeys reuse the existing fixture and page objects; authorization and native
-Eloquent configuration are covered in PHP. See the [012 report](../../../specs/012-hasmany-actions/review.md)
-for executed checks, preserved environments, preview and pending independent/Human UI reviews.
+Eloquent configuration are covered in PHP.
 
 ## Record deletion scenario
 
@@ -372,9 +356,6 @@ available, but Notes requires the additive `2026_10_27_000002_create_notes_table
 before use there. Applying pending migrations to a preserved manual database requires a separate
 authorized step after inspecting the actual target and pending migrations. Do not run the browser
 seeder or `migrate:fresh` on the manual database. No SQL table checks hide the Resource at boot.
-
-Qualification, tool limitations and pending independent/Human reviews are recorded in the
-[013 report](../../../specs/013-record-deletion/review.md).
 
 ## Related Tables scenario
 
@@ -407,9 +388,7 @@ empty, Create stays available and Save returns to the canonical Comments tab. Bu
 inherit the child Index-only query, and cannot reach another parent.
 
 Parent tabs, Related header and pagination remain visible while the table body scrolls on
-both desktop and mobile. The 021 layout uses fill height within AppShell. Current qualification
-and review status are in the [021 report](../../../specs/021-resource-ui-integration/review.md).
-UI Human approval remains separate.
+both desktop and mobile. The 021 layout uses fill height within AppShell. UI Human approval remains separate.
 
 ## Resource Forms in Dialog
 
@@ -418,7 +397,7 @@ The dedicated **Dialog posts** (`/admin/form-dialog-posts`) and **Dialog comment
 ordinary Posts/Comments page flows. They reuse those models and Form definitions; Dialog posts
 adds Content/Publication tabs and a longer publication layout for scroll checks. Its Edit action
 also appears inline on desktop. Dialog comments exercises the native Post Typeahead.
-These examples configure [record titles](../../../packages/laraloop/docs/resources.md#record-titles)
+These examples configure [record titles](../../docs/resources.md#record-titles)
 from Post title and Comment body, including Related Edit. Panel posts uses the same title
 attribute. The Form header shows Create/Edit with a loaded subtitle on Edit; compact touch
 uses a tall BottomSheet while mouse uses Dialog. Resize preserves the open Form draft.
@@ -459,8 +438,6 @@ manual database is required. The 020 demo is available at
 
 `resource-detail-dialogs.spec.ts` reuses the Laravel fixture and ResourceDetailDialog Page
 Object to check reads, list state, Related routes, cancellation, public errors and mobile scroll.
-See the [020 report](../../../specs/020-resource-detail-dialogs/review.md) for qualification and limits;
-independent review and Human UI approval remain separate.
 
 ## Resource UI integration (021)
 
@@ -487,8 +464,7 @@ filter state. View options remains the existing implementation.
 `resource-ui-integration.spec.ts` covers row/keyboard activation, resize, dirty close/replacement,
 viewport continuity, delayed/denied reads, validation/processing/success, Related parent binding,
 and quick/advanced filter equivalence. Existing Form and Dialog journeys cover the shared
-renderers. Actual qualification and environment limits are recorded in the
-[021 delivery report](../../../specs/021-resource-ui-integration/review.md).
+renderers.
 
 ### Action placement and compiled core styles
 
@@ -588,9 +564,7 @@ and offers page Edit; the empty tab offers page Create. Author is fixed in both 
 Try submitting an empty Job title, correcting it and saving; Save and Cancel return to
 the same tab. The existing Authored posts tab remains available.
 
-**Profiles** (`/admin/profiles`) is the ordinary destination Resource for comparison.
-The HasOne migration adds `profiles` with unique, non-null `user_id`, job title and an
+**Profiles** (`/admin/profiles`) is the ordinary destination Resource for comparison. The HasOne migration adds `profiles` with unique, non-null `user_id`, job title and an
 optional biography. It is applied only to the verified isolated demo; the manual DB is
 not migrated. HasOneRelationsSeeder is composed into PlaygroundDemoSeeder and also
-serves the focused browser scenario. Current demo URLs and qualification are in the
-[045 report](../../../specs/045-hasone-relations/review.md).
+serves the focused browser scenario.

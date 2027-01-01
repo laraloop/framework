@@ -7,13 +7,12 @@ frontend loader or plugin lifecycle. The Playground's local ParagraphTitle remai
 ## Install in a Laravel host
 
 Start with Laraloop installed in the host. For local qualification, enable the PHP `zip`
-extension and point an `artifact` repository at the directory containing a compatible
-core ZIP and the Paragraph ZIP. The version numbers in this example belong to Paragraph.
+extension and point an `artifact` repository at the directory containing the Paragraph ZIP. The version numbers in this example belong to Paragraph.
 
 ```sh
 composer config repositories.paragraph-example artifact /absolute/path/to/archives
 composer require laraloop-examples/paragraph:0.1.0
-pnpm add ./vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz ./vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-*.tgz
+pnpm add ./vendor/laraloop-examples/paragraph/frontend/laraloop-examples-paragraph-*.tgz
 ```
 
 Use a normal React/Vite Laravel entry. Install compatible peer dependencies from the
@@ -67,8 +66,7 @@ composition, including `horizontal-labels`.
 ## Author build and package
 
 Start in your plugin repository with its Composer manifest, PHP classes in `src/` and
-frontend project in `frontend/`. For a local release, put the Laraloop core ZIP in
-your Composer artifact repository. With pnpm 12, include the following build-script policy
+frontend project in `frontend/`. With pnpm 12, include the following build-script policy
 in the author's `frontend/pnpm-workspace.yaml`. Paragraph uses the precompiled Astryx package.
 
 ```yaml
@@ -80,9 +78,8 @@ allowBuilds:
 Install the author dependencies from the plugin root:
 
 ```sh
-composer config repositories.core artifact /absolute/path/to/archives
 composer install
-(cd frontend && pnpm add --save-dev ../vendor/laraloop/laraloop/frontend/laraloop-core-*.tgz)
+(cd frontend && pnpm add --save-dev @laraloop/core@1.0.0)
 ```
 
 From the plugin root, run the binary installed by Composer:
@@ -123,6 +120,7 @@ versioned filename, update both locks and rebuild. Keep PHP and JS versions pair
 ## Reproduce the isolated integration
 
 ```sh
+pnpm build:core
 node scripts/check-plugin-consumer.mjs --keep
 ```
 
@@ -140,6 +138,5 @@ runs stop their server and delete their own temporary environment. Failed runs s
 server but retain logs for diagnosis. HTTP tests use SQLite in memory; the demo uses its own
 SQLite file. No manual database, `.env`, previous preview or worker is reused.
 
-This is a local packaging and integration example, not a publication to npm, Satis or a
-commercial delivery qualification. Appearance, custom Action interactions, plugin discovery
+This example only creates local packages. Appearance, custom Action interactions, plugin discovery
 and a plugin manager are outside its scope.

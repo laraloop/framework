@@ -139,7 +139,7 @@ The package login examples are `/auth/login` (English) and `/auth-it/login` (Ita
 guard and Laravel password broker, reuse PostResource with its owner query, and retain
 `/admin` and `/localization` on the host login. The shell's Sign out / Esci button submits
 an ordinary POST; the host login also displays the standard recovery `status` flash.
-See the [package authentication guide](../../../packages/laraloop/docs/authentication.md#panel-authentication).
+See the [package authentication guide](../../docs/authentication.md#panel-authentication).
 
 For qualification, use the isolated environment from `tests/browser/environment.mjs`, whose
 mailer is `array`: no external mail is sent. With ports checked and after the CLI/HTTP isolation
@@ -191,15 +191,14 @@ Only the active Form is mounted. Navigating to another Form discards drafts and 
 sign-ins in this shared fixture; restoring the seeder restores the fixture password.
 
 Email verification is qualified in package tests with a compatible model and Notification fake;
-Playground User is not made MustVerifyEmail just for this demo. Runtime details and review status
-are in the [035 report](../../../specs/035-extensible-account/review.md).
+Playground User is not made MustVerifyEmail just for this demo.
 
 ## Localization scenario
 
 In `testing`/`browser-testing`, `/localization/posts` uses Italian; `/admin/posts` remains English. Both Panels reuse the
 existing records, policies and Resource implementations. The Italian Panel also exposes
 Extended posts, Related tables, Notes, Comments, attachments and the Dialog/panel examples.
-See the [package localization guide](../../../packages/laraloop/docs/localization.md#localization).
+See the [package localization guide](../../docs/localization.md#localization).
 
 The host keeps application labels in `lang/{en,it}/demo.php` and the exercised Italian
 validation rules in `lang/it/validation.php`. Login and a complete Laravel validation catalog
@@ -244,7 +243,7 @@ The browser fixture verifies CLI/HTTP environment, real SQLite path and uncached
 `storage/framework/testing/browser.sqlite` with `tests/browser/environment.mjs`; never run the
 reset against the manual database or change `.env` to make the demo work. The dedicated server
 is `node tests/browser/server.mjs` from the repository root, when port 8011 is free. Reuse an
-already running demo. The final spec report records qualification and the delivered preview.
+already running demo.
 
 ## Database notifications demo
 
@@ -391,15 +390,11 @@ for review, following [the isolated environment guide](testing.md). Sign in at
 `http://127.0.0.1:8011/login` as `editor@example.test` / `password`, then open
 `http://127.0.0.1:8011/admin/relation-posts`.
 
-## Temi del Panel
+## Panel themes
 
-- `/admin/posts`: Neutral predefinito, senza override PHP.
-- `/auth/login`, `/auth/forgot-password`, `/auth/posts`: Petrol, scelto da `AuthenticationPanel::theme()`.
-  Le sottoclassi Dashboard, Notifications, Operations e Account ereditano Petrol; i relativi
-  menu/Dialog/Drawer/sheet seguono lo stesso tema.
-- `/account-custom/account`: `app:ocean`, derivato dall'export compilato Petrol con radius
-  container di 16px. Appearance offre Sage e Ocean. «Panel default» ripristina il tema configurato.
+- `/admin/posts` uses Neutral by default.
+- `/auth/login`, `/auth/forgot-password` and `/auth/posts` use Petrol. Dashboard, Notifications, Operations and Account inherit it from `AuthenticationPanel`.
+- `/account-custom/account` uses `app:ocean`, derived from Petrol with a 16px container radius. Appearance offers Sage and Ocean. Choose Panel default to restore the configured theme.
 
-`resources/js/laraloop.tsx` registra il tema custom. La skin si salva nel browser per utente.
-Light/Dark/System si applica subito e si conserva sul dispositivo per Panel.
-[Preview di Appearance e verifiche](../../../specs/057-account-appearance/review.md).
+`resources/js/laraloop.tsx` registers the custom theme. Skin selection is saved locally per user.
+Light, Dark and System apply immediately and persist per Panel on the device.

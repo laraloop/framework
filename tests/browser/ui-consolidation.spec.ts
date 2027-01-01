@@ -1,10 +1,7 @@
 import type { NavigationNode } from '../../frontend/src/navigation/types';
 import { test, expect } from './fixtures';
 import { TableViewOptions } from './pages/TableViewOptions';
-import type {
-  ColumnData,
-  RowData,
-} from '../../frontend/src/tables/types';
+import type { ColumnData, RowData } from '../../frontend/src/tables/types';
 
 test.use({ seeder: 'ResourceActionsSeeder' });
 

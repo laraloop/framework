@@ -12,9 +12,7 @@ import process from 'node:process';
 import { URL } from 'node:url';
 const root = process.cwd();
 const directory = mkdtempSync(join(tmpdir(), 'laraloop-consumer-'));
-const core = JSON.parse(
-  readFileSync('frontend/package.json', 'utf8'),
-);
+const core = JSON.parse(readFileSync('frontend/package.json', 'utf8'));
 function run(command, args, cwd) {
   execFileSync(command, args, { cwd, env: process.env, stdio: 'inherit' });
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-[Package guide](../README.md)
+[Package guide](README.md)
 
 ## 1.0.0
 
@@ -12,21 +12,15 @@ your own extensions.
 
 ### Installation and updates
 
-Use PHP 8.3 or later in the 8.x series with `intl`, Composer 2, a configured
-database and session authentication. Copy the private repository address from
-your Laraloop account. Pair `laraloop/laraloop` 1.0.0 with `@laraloop/core`
-1.0.0 from the included `frontend/laraloop-core-1.0.0.tgz`. Install the peers
-listed in that archive, including Astryx Core and Neutral 0.7.24.
-
-Follow [Host integration](installation.md) to build your app. For updates and
-clean installs, keep both lockfiles and [install PHP first](installation.md#update-and-reinstall).
+Use PHP 8.3+ with intl and Laravel 13. Install `laraloop/laraloop` from Packagist
+and `@laraloop/core` from npm, both at 1.0.0. Follow [Installation](docs/guides/installation.md).
 
 ### Known limitations
 
 - A number, date or time control can reject your input locally. Saving immediately
   can show **Saved** for the previous value. If you changed a DateTime day and
   entered an invalid time, the new day can be saved with the previous time.
-  [Correct the input](forms.md#check-numbers-and-dates-before-saving) before
+  [Correct the input](docs/forms.md#check-numbers-and-dates-before-saving) before
   saving and reopen the record to check both values.
 - After you activate a record tab with Enter, keyboard focus can leave the tab
   list. Use Tab or Shift+Tab to focus the active tab again before using the arrow keys.

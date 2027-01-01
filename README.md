@@ -1,18 +1,50 @@
-# Laraloop PHP package
+# Laraloop
 
-PHP-first administration for Laravel, with Inertia, React and native Astryx components.
-Define Panels, Resources and reusable components in PHP; extend the frontend through its
-public renderer registries.
+Build Laravel admin panels in PHP. Define how Eloquent records are listed, edited and
+linked. Laravel checks access and validates writes. Inertia and React render the panel
+with Astryx components.
 
-Read the [release notes and known limitations](docs/changelog.md) and follow
-[host integration](docs/installation.md). The guides below are the technical
-reference shipped with the Composer package and remain usable without a monorepo checkout.
-These references focus on API behavior, host integration and operational boundaries.
+[Installation](docs/guides/installation.md) · [Quick Start](docs/guides/quick-start.md) · [Guides](docs/guides/README.md) · [Changelog](CHANGELOG.md)
 
-PHP requirements are in [composer.json](composer.json). The matching frontend archive under
-`frontend/` contains its own `package.json` and README with runtime peers and public exports.
+## Try it
 
-## Guides
+Use Laravel 13, PHP 8.3+ with intl, and a React 19 build. Install the matching packages,
+then follow [the Vite setup](docs/guides/installation.md#connect-the-frontend) to add the admin entry and its peers.
+
+```sh
+composer require laraloop/laraloop:1.0.0
+npm install @laraloop/core@1.0.0
+```
+
+In a Post Resource, a searchable table with its own actions looks like this:
+
+```php
+use Laraloop\Actions\CreateAction;
+use Laraloop\Actions\EditAction;
+use Laraloop\Tables\Columns\TextColumn;
+use Laraloop\Tables\Table;
+
+public function table(): Table
+{
+    return Table::make()
+        ->columns([TextColumn::make('title')->sortable()])
+        ->searchable(['title'])
+        ->standaloneActions([CreateAction::make()])
+        ->rowActions([EditAction::make()]);
+}
+```
+
+Follow the [complete example](docs/guides/quick-start.md) to connect the model, panel,
+policy, form and detail. You can add custom React renderers through the
+[extension registries](docs/guides/extensions.md).
+
+## Explore and contribute
+
+The [Playground](https://github.com/laraloop/framework/tree/main/playground) has eight panels with working examples, including dashboards, notifications and queued actions. See [Contributing](https://github.com/laraloop/framework/blob/main/CONTRIBUTING.md) for local setup, tests and the recommended Spec Kit workflow.
+
+Read the [known limitations](CHANGELOG.md#known-limitations) before using numeric, date or time controls.
+
+## Reference
 
 | Topic                                    | Guide                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------- |
@@ -36,13 +68,8 @@ PHP requirements are in [composer.json](composer.json). The matching frontend ar
 
 ## Frontend reference
 
-Install the versioned `frontend/laraloop-core-VERSION.tgz` shipped with this Composer release.
-Its README is available in the archive and in the installed `@laraloop/core` package. It covers
-bootstrap, extension registries, theme and compiled assets. Keep PHP and frontend versions paired.
-
-The packaged guides retain detailed serialization, query, authorization and failure boundaries.
-Contributor-only examples and delivery reports live in the development repository and are not
-required to follow the host integration instructions.
+See the [React package](https://github.com/laraloop/framework/tree/main/frontend)
+for bootstrap options, renderer registries, themes and compiled assets.
 
 ## Package a plugin
 
@@ -63,3 +90,7 @@ Composer applies `archive.exclude` to this payload. The generated tarball under
 The packer reads the final ZIP and checks the manifest, declared paths
 and tarball before publishing under `dist/`. If an exclusion removes a required file,
 the command reports the path. Each release needs its own version.
+
+## License
+
+[MIT](LICENSE). The frontend ships its own [third-party notices](https://github.com/laraloop/framework/blob/main/frontend/NOTICE.md).
